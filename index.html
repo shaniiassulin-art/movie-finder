@@ -245,7 +245,6 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <div class="chips" id="avoid"></div>
     <div id="avoidTBox" hidden><p class="hint" style="margin-top:12px">אזהרות מדויקות שבחרת מתוך הכרטיסים (לחיצה מסירה):</p><div class="chips" id="avoidT"></div></div>
     <p class="hint" style="margin-top:8px">רוצה לסנן משהו מדויק? בכרטיס של כל סרט, ברשימת "כל מה שהקהילה סימנה", אפשר ללחוץ "להימנע" ליד כל אזהרה.</p>
-    <label class="chk"><input type="checkbox" id="hide"> להסתיר כותרים שמכילים את מה שסימנתי</label>
     <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים בלי מידע על תכנים</label>
     <label class="chk"><input type="checkbox" id="hideSeen"> להסתיר מה שכבר צפיתי</label>
 
@@ -372,7 +371,8 @@ function renderFilters(){
   $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('');
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
   $('#notIL').checked=!st.onlyIL;$('#notIL').onchange=e=>{st.onlyIL=!e.target.checked;save();redrawAll()};
-  for(const id of['rent','noKids','hide','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
+  st.hide=true;
+  for(const id of['rent','noKids','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='150'||st.score!=='6')$('#adv').open=true;
 }
 $('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
