@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מה רואים הערב</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, quick, practical - a movie-night helper
+   IDEA: cinema tickets - every movie is a ticket stub with a perforated edge
+   PICTURE: the list of ticket cards is the picture
+   COLOUR/TYPE: velvet red band, paper tickets, teal for "yes", red for warnings; Rubik + Assistant
+   LAYOUT: red band, filter panel, tickets; one column on phones, two on wide screens */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f0f1,#140b0f);--panel:light-dark(#ffffff,#21141a);--ink:light-dark(#1d1216,#f3eaec);
+--mute:light-dark(#6b5a60,#b8a4aa);--line:light-dark(#e5dadd,#3a2830);--chip:light-dark(#f2eaec,#2e1d24);
+--red:#8a0f27;--link:light-dark(#8a0f27,#ff8da0);--teal:light-dark(#00756e,#2fb8ac);--warn:light-dark(#b5122f,#e2405e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--red);color:#fff;padding:22px max(5vw,16px) 24px}
+.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font:700 clamp(30px,7vw,46px)/1.05 Rubik,Arial,sans-serif;margin:0}
+.top p{margin:6px 0 0;opacity:.85}
+.icon{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff66;background:#ffffff14;color:#fff;display:grid;place-items:center;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.lbl{font:700 15px Rubik,Arial,sans-serif;margin:18px 0 8px;display:block}
+.lbl:first-child{margin-top:0}
+.hint{color:var(--mute);font-size:14px;margin:-4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.chip img{width:26px;height:26px;border-radius:7px}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip.av[aria-pressed=true]{background:var(--warn);border-color:var(--warn)}
+.field{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--warn)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.go{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 18px Rubik,Arial,sans-serif;cursor:pointer}
+.status{margin:14px 2px 0;color:var(--mute);min-height:1.5em}
+.status.err{color:var(--warn);font-weight:700}
+.hid{margin:6px 2px 0;color:var(--mute);font-size:15px}
+.hid button{background:none;border:0;color:var(--link);font-weight:700;cursor:pointer;padding:6px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:14px;margin-top:12px}
+.tk{display:grid;grid-template-columns:100px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.tk{animation:none}}
+.tk.flag{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.tk.gone{display:none}
+.list.all .tk.gone{display:grid;opacity:.7}
+.po{width:100px;height:100%;min-height:150px;object-fit:cover;background:var(--chip);display:block}
+.bd{padding:12px 14px;border-inline-start:2px dashed var(--line)}
+.tk h3{font:700 18px/1.2 Rubik,Arial,sans-serif;margin:0}
+.sub{color:var(--mute);font-size:14px}
+.ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:6px 0 0}
+.scs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sc{font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;background:var(--chip);white-space:nowrap;direction:ltr}
+.sc.c{background:transparent;border:1px solid var(--line)}
+.pv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.pv img{width:32px;height:32px;border-radius:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.t{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--chip)}
+.t.bad{background:var(--warn);color:#fff;font-weight:700}
+.t.ok{background:var(--teal);color:#fff;font-weight:700}
+details.all{margin-top:6px;font-size:13px;color:var(--mute)}
+details.all summary{cursor:pointer;min-height:32px;padding-top:4px}
+details.all ul{margin:4px 0;padding-inline-start:18px;direction:ltr;text-align:left}
+.lk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+.lk a{color:var(--link);font-weight:700;font-size:14px;text-decoration:none;padding:4px 0}
+.more{display:block;margin:18px auto 0;min-height:46px;padding:0 26px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:10px 16px 30px}
+footer a{color:var(--link)}
+.sheet-bg{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--panel);width:min(580px,100%);border-radius:18px 18px 0 0;padding:20px 18px 28px;max-height:92vh;overflow:auto}
+.sheet h2{font:700 22px Rubik,Arial,sans-serif;margin:0 0 6px}
+.sheet .field{direction:ltr;text-align:left;font-family:ui-monospace,monospace}
+.sheet a{color:var(--link);font-weight:700}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btns button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
+.btns .pri{background:var(--red);color:#fff;border-color:var(--red)}
+@media(max-width:600px){.tk{grid-template-columns:84px minmax(0,1fr)}.po{width:84px;min-height:126px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div><h1>מה רואים הערב?</h1><p>זמין בישראל · ציונים · בלי תכנים שלא בא לך לראות</p></div>
+  <button class="icon" id="gear" aria-label="הגדרות ומפתחות">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</div></header>
+
+<div class="wrap">
+  <form class="panel" id="f">
+    <label class="lbl" for="q">חיפוש לפי שם (לא חובה)</label>
+    <input class="field" id="q" type="search" placeholder="למשל: Paddington" autocomplete="off">
+    <p class="hint">בלי שם, מוצגים סרטים לפי הסינון שלמטה.</p>
+
+    <span class="lbl">שירותי סטרימינג</span>
+    <p class="hint">בלי בחירה, כל השירותים בישראל.</p>
+    <div class="chips" id="prov"><span class="hint">טוען…</span></div>
+
+    <span class="lbl">ז'אנר</span>
+    <div class="chips" id="gen"><span class="hint">טוען…</span></div>
+
+    <div class="row" style="margin-top:6px">
+      <div><label class="lbl" for="cert">הגבלת גיל (סיווג אמריקאי)</label>
+        <select class="field" id="cert"><option value="">הכל</option><option value="G">G – לכל המשפחה</option><option value="PG">PG ומטה</option><option value="PG-13">PG-13 ומטה</option><option value="R">R ומטה</option></select></div>
+      <div><label class="lbl" for="score">ציון TMDB מינימלי</label>
+        <select class="field" id="score"><option value="0">הכל</option><option>5</option><option>6</option><option>6.5</option><option>7</option><option>7.5</option><option>8</option></select></div>
+      <div><label class="lbl" for="sort">מיון</label>
+        <select class="field" id="sort"><option value="popularity.desc">הכי פופולריים</option><option value="vote_average.desc">הכי מדורגים</option><option value="primary_release_date.desc">הכי חדשים</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
+
+    <span class="lbl">מה לא בא לי לראות</span>
+    <p class="hint">נבדק מול Does The Dog Die לפי הצבעות קהילה.</p>
+    <div class="chips" id="avoid"></div>
+    <label class="chk"><input type="checkbox" id="hide"> להסתיר סרטים שמכילים את מה שסימנתי</label>
+    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם סרטים בלי מידע על תכנים</label>
+
+    <button class="go" type="submit">מצאי לי סרטים</button>
+  </form>
+
+  <p class="status" id="status" role="status"></p>
+  <p class="hid" id="hidLine" hidden></p>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" hidden>עוד סרטים</button>
+</div>
+
+<footer>
+  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג: JustWatch (דרך TMDB) · ציונים: OMDb ·
+  <a href="https://www.doesthedogdie.com" target="_blank" rel="noopener">Powered by DoesTheDogDie.com</a>
+</footer>
+
+<div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <div class="sheet">
+    <h2 id="sh">מפתחות API</h2>
+    <p class="hint">נשמרים רק בדפדפן שלך, במכשיר הזה.</p>
+    <label class="lbl" for="kT">TMDB – חובה</label>
+    <input class="field" id="kT" autocomplete="off" spellcheck="false" placeholder="API Key">
+    <p class="hint"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">איפה מוצאים</a> · המפתח הקצר (32 תווים)</p>
+    <label class="lbl" for="kD">Does The Dog Die – לבדיקת תכנים</label>
+    <input class="field" id="kD" autocomplete="off" spellcheck="false" placeholder="X-API-KEY">
+    <p class="hint"><a href="https://api.doesthedogdie.com" target="_blank" rel="noopener">api.doesthedogdie.com</a> · בעמוד הפרופיל אחרי הרשמה</p>
+    <label class="lbl" for="kO">OMDb – לציוני IMDb, RT ו-Metacritic</label>
+    <input class="field" id="kO" autocomplete="off" spellcheck="false" placeholder="apikey">
+    <p class="hint"><a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a> · לבחור FREE, המפתח מגיע במייל</p>
+    <div class="btns"><button type="button" id="cancel">ביטול</button><button type="button" class="pri" id="save">שמירה</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const keys=Object.assign({tmdb:'',omdb:'',ddd:''},LS.get('mf_keys',{}));
+const st=Object.assign({prov:[],genres:[],cert:'',score:'6',sort:'popularity.desc',rent:false,avoid:['sex','assault','violence'],hide:true,hideU:false},LS.get('mf_state',{}));
+const save=()=>LS.set('mf_state',st);
+
+const GROUPS=[
+ {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scene|sexual (content|activity|situation)|sexualiz|nud|naked|intercourse|orgy|stripp/i},
+ {id:'assault',he:'אונס ותקיפה מינית',re:/rape|sexual(ly)? (assault|abuse)|molest|incest|pedophil|groom/i},
+ {id:'violence',he:'אלימות ודם',re:/gore|blood|tortur|stab|shot|shoot|decapitat|dismember|beaten|murder|kill|violen|mutilat|squash|gun/i},
+ {id:'animals',he:'פגיעה בבעלי חיים',re:/\bdogs?\b|\bcats?\b|horse|animal|\bpets?\b|\bbirds?\b/i},
+ {id:'suicide',he:'התאבדות ופגיעה עצמית',re:/suicid|self[- ]?harm|overdos/i},
+ {id:'drugs',he:'סמים ואלכוהול',re:/drug|alcohol|drunk|addict/i},
+ {id:'scary',he:'פחדים וקפיצות',re:/jump ?scare|spider|clown|ghost|possess|demon/i}];
+
+let providers=[],genres=[],page=1,totalPages=1,runId=0,list=[];
+
+/* ---------- TMDB ---------- */
+async function T(path,params={}){
+  const u=new URL('https://api.themoviedb.org/3'+path);const h={};
+  if(keys.tmdb.startsWith('eyJ'))h.Authorization='Bearer '+keys.tmdb;else u.searchParams.set('api_key',keys.tmdb);
+  for(const[k,v]of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  const r=await fetch(u,{headers:h});if(!r.ok)throw new Error('tmdb '+r.status);return r.json();
+}
+
+/* ---------- filters UI ---------- */
+function chipHTML(id,label,on,cls='',img=''){return `<button type="button" class="chip ${cls}" data-id="${esc(id)}" aria-pressed="${on}">${img}${esc(label)}</button>`}
+function bindChips(box,arr,num){
+  box.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=num?+b.dataset.id:b.dataset.id;const i=arr.indexOf(id);
+    if(i<0)arr.push(id);else arr.splice(i,1);b.setAttribute('aria-pressed',i<0);save();if(box.id==='avoid')redrawAll()}}
+function renderFilters(){
+  $('#avoid').innerHTML=GROUPS.map(g=>chipHTML(g.id,g.he,st.avoid.includes(g.id),'av')).join('');bindChips($('#avoid'),st.avoid);
+  $('#cert').value=st.cert;$('#score').value=st.score;$('#sort').value=st.sort;$('#rent').checked=st.rent;$('#hide').checked=st.hide;$('#hideU').checked=st.hideU;
+  for(const id of['cert','score','sort'])$('#'+id).onchange=e=>{st[id]=e.target.value;save()};
+  for(const id of['rent','hide','hideU'])$('#'+id).onchange=e=>{st[id]=e.target.checked;save();if(id!=='rent')redrawAll()};
+}
+async function loadLists(){
+  try{
+    const[g,p]=await Promise.all([T('/genre/movie/list',{language:'he'}),T('/watch/providers/movie',{watch_region:'IL',language:'he-IL'})]);
+    genres=g.genres||[];
+    providers=(p.results||[]).sort((a,b)=>(a.display_priorities?.IL??999)-(b.display_priorities?.IL??999)).slice(0,24);
+    $('#gen').innerHTML=genres.map(x=>chipHTML(x.id,x.name,st.genres.includes(x.id))).join('');bindChips($('#gen'),st.genres,true);
+    $('#prov').innerHTML=providers.map(x=>chipHTML(x.provider_id,x.provider_name,st.prov.includes(x.provider_id),'',x.logo_path?`<img src="https://image.tmdb.org/t/p/w92${esc(x.logo_path)}" alt="">`:'')).join('');bindChips($('#prov'),st.prov,true);
+    setStatus('');return true;
+  }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
+}
+function setStatus(t,err){const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)}
+
+/* ---------- search ---------- */
+async function search(more){
+  if(!keys.tmdb)return openSheet();
+  if(!providers.length&&!(await loadLists()))return;
+  if(!more){runId++;page=1;list=[];$('#list').innerHTML='';$('#list').classList.remove('all')}
+  const my=runId,q=$('#q').value.trim();
+  setStatus('מחפשת…');$('#more').hidden=true;
+  let data;
+  try{
+    if(q)data=await T('/search/movie',{query:q,language:'he-IL',page,include_adult:'false'});
+    else{
+      const prov=(st.prov.length?st.prov:providers.map(p=>p.provider_id)).join('|');
+      const p={language:'he-IL',watch_region:'IL',with_watch_providers:prov,with_watch_monetization_types:st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads',
+        with_genres:st.genres.join('|'),'vote_average.gte':st.score==='0'?'':st.score,'vote_count.gte':st.sort==='primary_release_date.desc'?20:150,
+        sort_by:st.sort,include_adult:'false',page};
+      if(st.sort==='primary_release_date.desc')p['primary_release_date.lte']=new Date().toISOString().slice(0,10);
+      if(st.cert){p.certification_country='US';p['certification.lte']=st.cert}
+      data=await T('/discover/movie',p);
+    }
+  }catch(e){setStatus('משהו השתבש בחיפוש. נסי שוב.',true);return}
+  if(my!==runId)return;
+  totalPages=data.total_pages||1;
+  const ms=(data.results||[]).filter(m=>!m.adult);
+  if(!ms.length&&page===1){$('#list').innerHTML='<p class="empty">לא נמצאו סרטים. אפשר לרכך את הסינון.</p>';setStatus('');return}
+  setStatus(`נמצאו ${data.total_results.toLocaleString('he-IL')} סרטים`+(keys.ddd?' · בדיקת התכנים נטענת בהדרגה':''));
+  for(const r of ms){
+    const m={id:r.id,run:my,title:r.title,orig:r.original_title,year:(r.release_date||'').slice(0,4),poster:r.poster_path,vote:r.vote_average||0,ov:r.overview};
+    list.push(m);const el=document.createElement('article');el.className='tk';el.id='m'+m.id;$('#list').appendChild(el);draw(m);
+  }
+  $('#more').hidden=page>=totalPages;
+  for(const m of list.filter(x=>x.run===my&&!x.started)){m.started=true;enrich(m,my)}
+}
+
+async function enrich(m,my){
+  try{
+    const d=await T('/movie/'+m.id,{language:'he-IL',append_to_response:'external_ids,release_dates,watch/providers'});
+    m.imdb=d.external_ids?.imdb_id||d.imdb_id||'';m.runtime=d.runtime;m.lang=d.original_language;
+    const rd=d.release_dates?.results||[];const cert=c=>(rd.find(r=>r.iso_3166_1===c)?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
+    m.cert=cert('US');m.watch=d['watch/providers']?.results?.IL||null;m.det=true;
+  }catch(e){m.det='err'}
+  if(my!==runId)return;draw(m);
+  if(m.imdb&&keys.omdb)omdb(m).then(()=>draw(m));
+  if(keys.ddd)dddQueue(m);
+}
+
+/* ---------- OMDb ---------- */
+async function omdb(m){
+  const ck='om:'+m.imdb;let c=LS.get(ck,null);
+  if(!c||Date.now()-c.t>7*864e5){
+    try{const r=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}`);const j=await r.json();
+      if(j.Response==='False'){m.omdb={err:j.Error};return}c={t:Date.now(),r:j.Ratings||[]};LS.set(ck,c)}
+    catch(e){m.omdb={err:'net'};return}
+  }
+  m.omdb=c;
+}
+
+/* ---------- Does The Dog Die (free tier: 30 req/min) ---------- */
+const DDD='https://www.doesthedogdie.com/api/v3';let dq=[],busy=false,last=0,dddDown='';
+async function dget(path){
+  const w=last+2100-Date.now();if(w>0)await sleep(w);last=Date.now();
+  let r;try{r=await fetch(DDD+path,{headers:{'X-API-KEY':keys.ddd}})}catch(e){throw new Error('blocked')}
+  if(r.status===429){const ra=+r.headers.get('Retry-After')||30;if(ra>120)throw new Error('limit');await sleep(ra*1000);return dget(path)}
+  if(r.status===401)throw new Error('key');if(r.status===404)return null;if(!r.ok)throw new Error('http');return r.json();
+}
+const arr=a=>Array.isArray(a)?a:(a?.items||a?.data||a?.results||(a&&a.id?[a]:[]));
+async function dddFetch(m){
+  let it=arr(await dget('/items?tmdb='+m.id))[0];
+  if(!it&&m.imdb)it=arr(await dget('/items?imdb='+m.imdb))[0];
+  if(!it)return{t:Date.now(),none:true};
+  const d=await dget('/items/'+it.id);
+  const s=(d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',x.yesSum||0,x.noSum||0]).filter(x=>x[0]&&x[1]+x[2]>0);
+  return{t:Date.now(),id:it.id,s};
+}
+function dddQueue(m){
+  if(dddDown){m.ddd={err:dddDown};draw(m);return}
+  const c=LS.get('dd:'+m.id,null);if(c&&Date.now()-c.t<30*864e5){m.ddd=c;draw(m);return}
+  m.ddd={loading:true};draw(m);dq.push(m);pump();
+}
+async function pump(){
+  if(busy)return;busy=true;
+  while(dq.length){
+    const m=dq.shift();if(m.run!==runId)continue;
+    try{m.ddd=await dddFetch(m);LS.set('dd:'+m.id,m.ddd)}
+    catch(e){m.ddd={err:e.message};if(['blocked','key','limit'].includes(e.message)){dddDown=e.message;for(const x of dq){x.ddd={err:e.message};draw(x)}dq=[]}}
+    draw(m);
+  }
+  busy=false;
+}
+
+/* ---------- cards ---------- */
+function hits(m){
+  if(!m.ddd?.s)return{bad:[],yes:[]};
+  const yes=m.ddd.s.filter(([,y,n])=>y>n);const bad=[];
+  for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(([n])=>g.re.test(n));if(f.length)bad.push({g,f})}
+  return{bad,yes};
+}
+const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן הזה – אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
+function draw(m){
+  const el=document.getElementById('m'+m.id);if(!el)return;
+  const h=hits(m),w=m.watch;
+  const sc=[`<span class="sc">TMDB ${m.vote.toFixed(1)}</span>`];
+  if(m.omdb?.r)for(const r of m.omdb.r){const lab={'Internet Movie Database':'IMDb','Rotten Tomatoes':'RT','Metacritic':'MC'}[r.Source]||r.Source;sc.push(`<span class="sc">${esc(lab)} ${esc(String(r.Value).replace(/\/10+$/,''))}</span>`)}
+  if(m.cert)sc.push(`<span class="sc c">${esc(m.cert)}</span>`);
+  if(m.runtime)sc.push(`<span class="sc c">${esc(m.runtime)} דק'</span>`);
+  let pv='';
+  if(w){
+    const sub=[...(w.flatrate||[]),...(w.free||[]),...(w.ads||[])];const seen=new Set();
+    const logos=sub.filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id)).map(p=>`<img src="https://image.tmdb.org/t/p/w92${esc(p.logo_path)}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`).join('');
+    const pay=[...(w.rent||[]),...(w.buy||[])].filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id)).map(p=>esc(p.provider_name));
+    pv=`<div class="pv">${logos}${pay.length?`<span>להשכרה/קנייה: ${pay.join(', ')}</span>`:''}</div>`;
+  }else if(m.det===true)pv='<div class="pv">לא זמין בסטרימינג בישראל כרגע</div>';
+  let tags='';const d=m.ddd;
+  if(!keys.ddd)tags='';
+  else if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
+  else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
+  else if(d.none)tags='<span class="t">אין מידע על תכנים ב-DDD</span>';
+  else{
+    tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');
+    if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>';
+    if(h.yes.length)tags+=`</div><details class="all"><summary>כל האזהרות לפי הקהילה (${h.yes.length})</summary><ul>${h.yes.map(([n,y,no])=>`<li>${esc(n)} <small>(${y} כן / ${no} לא)</small></li>`).join('')}</ul></details><div>`;
+  }
+  const L=[];
+  if(w?.link)L.push(`<a href="${esc(w.link)}" target="_blank" rel="noopener">איפה לראות</a>`);
+  if(m.imdb)L.push(`<a href="https://www.imdb.com/title/${esc(m.imdb)}/parentalguide" target="_blank" rel="noopener">IMDb Parents Guide</a>`);
+  L.push(`<a href="https://www.commonsensemedia.org/search/${encodeURIComponent(m.orig||m.title)}" target="_blank" rel="noopener">Common Sense</a>`);
+  if(d?.id)L.push(`<a href="https://www.doesthedogdie.com/media/${esc(d.id)}" target="_blank" rel="noopener">DDD</a>`);
+  const poster=m.poster?`<img class="po" src="https://image.tmdb.org/t/p/w185${esc(m.poster)}" alt="" loading="lazy">`:'<div class="po"></div>';
+  el.innerHTML=`${poster}<div class="bd"><h3>${esc(m.title)}</h3>
+    <div class="sub">${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
+    <div class="scs">${sc.join('')}</div>${pv}
+    <div class="tags">${tags}</div>
+    ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
+    <div class="lk">${L.join('')}</div></div>`;
+  const gone=(st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||!!d.err));
+  el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
+  counts();
+}
+function redrawAll(){list.forEach(draw)}
+function counts(){
+  const n=list.filter(m=>document.getElementById('m'+m.id)?.classList.contains('gone')).length,line=$('#hidLine');
+  line.hidden=!n;if(n)line.innerHTML=`הוסתרו ${n} סרטים בגלל תוכן <button type="button" id="showAll">${$('#list').classList.contains('all')?'להסתיר שוב':'להציג בכל זאת'}</button>`;
+}
+$('#hidLine').onclick=e=>{if(e.target.id==='showAll'){$('#list').classList.toggle('all');counts()}};
+
+/* ---------- settings ---------- */
+function openSheet(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#sheet').classList.add('on');$('#kT').focus()}
+function closeSheet(){$('#sheet').classList.remove('on')}
+$('#gear').onclick=openSheet;$('#cancel').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#save').onclick=async()=>{
+  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();LS.set('mf_keys',keys);
+  dddDown='';closeSheet();if(keys.tmdb)loadLists();
+};
+
+$('#f').addEventListener('submit',e=>{e.preventDefault();search(false)});
+$('#more').onclick=()=>{page++;search(true)};
+
+renderFilters();
+if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSheet()}
+}
+</script>
+</body>
+</html>
