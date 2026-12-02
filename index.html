@@ -913,7 +913,7 @@ function renderDet(m){
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
         ${o.awards?`<p><b>פרסים:</b> <span dir="ltr"${trA(o.awards)}>${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
-      ${sec('איפה רואים בישראל',m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?'<p>לא זמין כרגע בסטרימינג בישראל.</p>':'')}
+      ${sec('איפה רואים בישראל',(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>':'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`)}
       ${sec('דיבוב וכתוביות',dub)}
       ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
       ${sec('עלילה',m.ov?`<p>${esc(m.ov)}</p>`:o.plot?`<p dir="ltr" style="text-align:left"${trA(o.plot)}>${esc(o.plot)}</p>`:'')}
