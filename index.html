@@ -97,9 +97,15 @@ footer a{color:var(--link)}
 .btns button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
 .btns .pri{background:var(--red);color:#fff;border-color:var(--red)}
 .det{background:var(--panel);width:min(780px,100%);height:94vh;border-radius:18px 18px 0 0;overflow:auto;overscroll-behavior:contain}
-.hero{position:relative;aspect-ratio:16/8;max-height:300px;width:100%;background:var(--chip)}
-.hero img{width:100%;height:100%;object-fit:cover;display:block}
-.x{position:sticky;top:10px;float:left;margin:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:22px;cursor:pointer}
+.hero{position:relative;overflow:hidden;background:#140b0f;display:grid;place-items:center;padding:56px 16px 20px}
+.hero .bgb{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(18px);opacity:.55}
+.hero a{position:relative;display:block;width:min(100%,460px)}
+.hero .pfull{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 12px 40px #000a}
+table.dub{width:100%;border-collapse:collapse;font-size:15px}
+table.dub th,table.dub td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--line)}
+table.dub th{font-size:13px;color:var(--mute);font-weight:600}
+.no{color:var(--mute)}
+.x{position:fixed;top:calc(6vh + 10px);left:calc(max(0px,(100vw - 780px)/2) + 10px);z-index:12;width:44px;height:44px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:22px;cursor:pointer}
 .din{padding:16px 18px 40px}
 .din h2{font:700 clamp(24px,6vw,34px)/1.1 Rubik,Arial,sans-serif;margin:0}
 .tagl{font-style:italic;color:var(--mute);margin:4px 0 0}
@@ -198,7 +204,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 </div>
 
 <footer>
-  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג ודיבוב: JustWatch · ציונים: OMDb ·
+  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג ודיבוב: JustWatch · דיבוב וכתוביות: Streaming Availability API by Movie of the Night · ציונים: OMDb ·
   <a href="https://www.doesthedogdie.com" target="_blank" rel="noopener">Powered by DoesTheDogDie.com</a>
 </footer>
 
@@ -215,6 +221,9 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <label class="lbl" for="kO">OMDb – לציוני IMDb, RT ו-Metacritic</label>
     <input class="field" id="kO" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a> · לבחור FREE, המפתח מגיע במייל</p>
+    <label class="lbl" for="kS">Streaming Availability – לבדיקת דיבוב וכתוביות</label>
+    <input class="field" id="kS" autocomplete="off" spellcheck="false" placeholder="API Key">
+    <p class="hint"><a href="https://developers.movieofthenight.com" target="_blank" rel="noopener">developers.movieofthenight.com</a> · תוכנית חינמית, בלי כרטיס אשראי</p>
     <div class="btns"><button type="button" id="cancel">ביטול</button><button type="button" class="pri" id="save">שמירה</button></div>
   </div>
 </div>
@@ -235,7 +244,7 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
-const keys=Object.assign({tmdb:'',omdb:'',ddd:''},LS.get('mf_keys',{}));
+const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:''},LS.get('mf_keys',{}));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'popularity',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['popularity','rating','new'].includes(st.sort))st.sort='popularity';
@@ -418,6 +427,29 @@ async function pump(){
   busy=false;
 }
 
+/* ---------- Streaming Availability API (Movie of the Night): audio & subtitles read from the services ---------- */
+const SA_HOSTS=[{u:'https://api.movieofthenight.com/v4',h:'X-API-Key'},{u:'https://streaming-availability.p.rapidapi.com',h:'X-RapidAPI-Key',x:{'X-RapidAPI-Host':'streaming-availability.p.rapidapi.com'}}];
+async function sa(m){
+  m.sa={loading:true};const ck='sa:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<5*864e5){m.sa=c;return}
+  let order=LS.get('sa_host',null);const hosts=order===1?[SA_HOSTS[1],SA_HOSTS[0]]:SA_HOSTS;
+  for(const H of hosts){
+    let r;try{r=await fetch(`${H.u}/shows/${m.type}/${m.id}?country=il`,{headers:Object.assign({[H.h]:keys.sa},H.x||{})})}catch(e){continue}
+    if(r.status===401||r.status===403)continue;
+    if(r.status===404){m.sa={t:Date.now(),rows:[]};LS.set(ck,m.sa);return}
+    if(r.status===429){m.sa={err:'limit'};return}
+    if(!r.ok){m.sa={err:'http'};return}
+    LS.set('sa_host',SA_HOSTS.indexOf(H));
+    const j=await r.json();const opts=j.streamingOptions?.il||[];const by=new Map();
+    for(const o of opts){
+      const name=o.service?.name||o.service?.id||'?';const row=by.get(name)||{name,types:new Set(),dub:false,sub:false,link:o.link};
+      row.types.add(o.type);if((o.audios||[]).some(a=>a.language==='heb'))row.dub=true;
+      if((o.subtitles||[]).some(x=>x.locale?.language==='heb'))row.sub=true;by.set(name,row);
+    }
+    m.sa={t:Date.now(),rows:[...by.values()].map(r=>({...r,types:[...r.types]}))};LS.set(ck,m.sa);return;
+  }
+  m.sa={err:'key'};
+}
+
 /* ---------- JustWatch: Hebrew dubbing & subtitles (unofficial, best effort) ---------- */
 async function jw(m){
   if(m.jw)return;m.jw={loading:true};
@@ -472,7 +504,7 @@ function draw(m){
     else if(d.none)tags='<span class="t">אין מידע על תכנים</span>';
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
-  if(m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
+  if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
   el.innerHTML=`${m.poster?`<img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
     <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
@@ -501,6 +533,7 @@ async function openDet(m){
   const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
   if(!m.reviews){m.reviews='loading';T(`/${m.type}/${m.id}/reviews`).then(r=>{m.reviews=r.results||[];draw(m)}).catch(()=>{m.reviews=[];draw(m)})}
   if(!m.jw){jw(m).then(()=>draw(m))}
+  if(keys.sa&&!m.sa){sa(m).then(()=>draw(m))}
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 function renderDet(m){
@@ -513,13 +546,21 @@ function renderDet(m){
   for(const r of o.r||[])boxes.push(`<div class="box"><span>${esc(RLAB[r.Source]||r.Source)}</span><b>${esc(String(r.Value).replace(/\/10+$/,''))}</b>${r.Source==='Internet Movie Database'&&o.votes?`<small>${esc(o.votes)} מדרגים</small>`:''}</div>`);
   const sortLab={popularity:'הפופולריים',rating:'המדורגים',new:'החדשים'}[st.sort];
   const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
-  let dub;const j=m.jw;
-  if(!j||j.loading)dub='<p class="note">בודקת דיבוב וכתוביות…</p>';
+  const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
+  let dub='',S=m.sa;
+  if(!keys.sa)dub='<p class="note">למידע מדויק על דיבוב וכתוביות מומלץ להוסיף מפתח Streaming Availability בהגדרות.</p>';
+  else if(!S||S.loading)dub='<p class="note">בודקת דיבוב וכתוביות בשירותים…</p>';
+  else if(S.err)dub=`<p class="note">${S.err==='key'?'מפתח Streaming Availability לא תקין':S.err==='limit'?'נגמרה המכסה היומית של Streaming Availability':'שגיאה בבדיקת דיבוב'}</p>`;
+  else if(!S.rows.length)dub='<p class="note">הכותר לא נמצא בשירותים שנבדקים בישראל (Netflix, Prime Video, HBO Max, Apple TV ועוד).</p>';
+  else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API, נתונים שנאספים מהשירותים עצמם ומתעדכנים מדי יום. דיסני+ ו-yes עדיין לא נכללים בו בישראל.</p>`;
+  const j=m.jw;let jwh='';
+  if(!j||j.loading)jwh='';
   else if(j.state==='ok'||j.state==='nodata'){
-    dub=(j.dub?.length?`<p><span class="yes">יש דיבוב לעברית</span> ב: ${j.dub.map(esc).join(', ')}</p>`:j.state==='ok'?'<p>לא נמצא דיבוב לעברית בשירותים בישראל.</p>':'')+
+    jwh=(j.dub?.length?`<p><span class="yes">יש דיבוב לעברית</span> ב: ${j.dub.map(esc).join(', ')}</p>`:j.state==='ok'?'<p>לא נמצא דיבוב לעברית בשירותים בישראל.</p>':'')+
       (j.sub?.length?`<p><span class="yes">כתוביות בעברית</span> ב: ${j.sub.map(esc).join(', ')}</p>`:'')+
       (j.state==='nodata'&&!j.dub?.length&&!j.sub?.length?'<p class="note">לשירותים של הכותר הזה אין מידע על שפות.</p>':'');
-  }else dub='<p class="note">אין לי מידע על דיבוב לכותר הזה.</p>';
+  }
+  if(jwh)dub+=`<p class="note" style="margin-top:10px"><b>השלמה מ-JustWatch (לא רשמי, פחות מדויק):</b></p>${jwh}`;
   dub+=`<p class="note">${ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' מדובב לעברית'),'לחפש בגוגל')}</p>`;
   let warn='';
   if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
@@ -548,7 +589,7 @@ function renderDet(m){
   L.push(ext(`https://www.themoviedb.org/${m.type}/${m.id}`,'TMDB'));
   const sec=(t,b)=>b?`<section class="sec"><h4>${t}</h4>${b}</section>`:'';
   $('#det').innerHTML=`<button class="x" id="x" aria-label="סגירה">✕</button>
-    <div class="hero">${m.backdrop?`<img src="${IMG(m.backdrop,'w780')}" alt="">`:''}</div>
+    <div class="hero">${m.backdrop?`<img class="bgb" src="${IMG(m.backdrop,'w780')}" alt="">`:''}${m.poster?`<a href="${IMG(m.poster,'original')}" target="_blank" rel="noopener" aria-label="תמונה בגודל מקורי"><img class="pfull" src="${IMG(m.poster,'w780')}" alt="${esc(m.title)}"></a>`:m.backdrop?`<img class="pfull" src="${IMG(m.backdrop,'w1280')}" alt="">`:''}</div>
     <div class="din"><h2>${esc(m.title)}</h2>
       ${m.orig&&m.orig!==m.title?`<div class="sub">${esc(m.orig)}</div>`:''}
       <div class="sub">${meta}</div>
@@ -575,13 +616,13 @@ function renderDet(m){
 $('#detBg').onclick=e=>{if(e.target.id==='detBg')closeDet()};
 
 /* ---------- settings ---------- */
-function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#sheet').classList.add('on')}
+function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;$('#cancel').onclick=closeSettings;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
 $('#save').onclick=()=>{
-  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();LS.set('mf_keys',keys);
+  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();LS.set('mf_keys',keys);
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
