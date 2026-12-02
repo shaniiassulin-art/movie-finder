@@ -195,6 +195,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים בלי מידע על תכנים</label>
 
     <button class="go" type="submit">מצאי לי מה לראות</button>
+    <button class="more" type="button" id="hot" style="width:100%;margin-top:10px">הטופ 10 בישראל עכשיו</button>
   </form>
 
   <p class="status" id="status" role="status"></p>
@@ -204,7 +205,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 </div>
 
 <footer>
-  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג ודיבוב: JustWatch · דיבוב וכתוביות: Streaming Availability API by Movie of the Night · ציונים: OMDb ·
+  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג ודיבוב: JustWatch · דיבוב וכתוביות: Streaming Availability API by Movie of the Night · ציונים: OMDb ו-MDBList ·
   <a href="https://www.doesthedogdie.com" target="_blank" rel="noopener">Powered by DoesTheDogDie.com</a>
 </footer>
 
@@ -224,6 +225,17 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <label class="lbl" for="kS">Streaming Availability – לבדיקת דיבוב וכתוביות</label>
     <input class="field" id="kS" autocomplete="off" spellcheck="false" placeholder="API Key">
     <p class="hint"><a href="https://developers.movieofthenight.com" target="_blank" rel="noopener">developers.movieofthenight.com</a> · תוכנית חינמית, בלי כרטיס אשראי</p>
+    <label class="lbl" for="kM">MDBList – ציוני Letterboxd, קהל RT, Trakt וגיל Common Sense</label>
+    <input class="field" id="kM" autocomplete="off" spellcheck="false" placeholder="apikey">
+    <p class="hint"><a href="https://mdblist.com/preferences/" target="_blank" rel="noopener">mdblist.com/preferences</a> · אחרי כניסה, תחת API Access · 1,000 בדיקות ביום בחינם</p>
+    <details class="adv"><summary>גיבוי ושחזור מפתחות</summary>
+      <p class="hint">מעבירים את כל המפתחות למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
+      <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת כל המפתחות</button>
+      <input class="field" id="impTxt" autocomplete="off" spellcheck="false" placeholder="להדביק כאן קוד גיבוי">
+      <button type="button" class="more" id="imp" style="margin:10px 0 0">שחזור מהקוד</button>
+      <p class="hint" id="bkMsg" style="margin-top:8px"></p>
+    </details>
+    <p class="hint" style="margin-top:12px">המפתחות נשמרים אוטומטית בדפדפן הזה, ולא צריך להזין אותם שוב.</p>
     <div class="btns"><button type="button" id="cancel">ביטול</button><button type="button" class="pri" id="save">שמירה</button></div>
   </div>
 </div>
@@ -244,7 +256,7 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
-const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:''},LS.get('mf_keys',{}));
+const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:''},LS.get('mf_keys',{}));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'popularity',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['popularity','rating','new'].includes(st.sort))st.sort='popularity';
@@ -367,6 +379,9 @@ async function enrich(m){
     const d=await T(`/${m.type}/${m.id}`,{language:'he-IL',include_video_language:'he,en,null',
       append_to_response:`external_ids,${tv?'content_ratings':'release_dates'},watch/providers,credits,videos,recommendations`});
     m.d=d;m.imdb=d.external_ids?.imdb_id||d.imdb_id||'';
+    m.title=d.title||d.name||m.title;m.orig=d.original_title||d.original_name||m.orig;m.lang=d.original_language||m.lang;
+    if(!m.year)m.year=(d.release_date||d.first_air_date||'').slice(0,4);if(!m.poster)m.poster=d.poster_path;
+    if(!m.vote){m.vote=d.vote_average||0;m.votes=d.vote_count||0}
     if(!m.ov)m.ov=d.overview;if(!m.backdrop)m.backdrop=d.backdrop_path;
     if(tv){const cr=d.content_ratings?.results||[];m.cert=(cr.find(r=>r.iso_3166_1==='US')||cr.find(r=>r.iso_3166_1==='IL'))?.rating||''}
     else{const rd=d.release_dates?.results||[];m.cert=(rd.find(r=>r.iso_3166_1==='US')?.release_dates||[]).map(x=>x.certification).find(Boolean)||''}
@@ -378,6 +393,7 @@ function afterDetails(m){
   if(m.det!==true)return;
   if(m.imdb&&keys.omdb&&!m.omdb)omdb(m).then(()=>draw(m));
   if(keys.ddd&&!m.ddd)dddQueue(m);
+  if(keys.mdb&&!m.mdb)mdb(m).then(()=>draw(m));
 }
 
 /* ---------- OMDb ---------- */
@@ -429,25 +445,84 @@ async function pump(){
 
 /* ---------- Streaming Availability API (Movie of the Night): audio & subtitles read from the services ---------- */
 const SA_HOSTS=[{u:'https://api.movieofthenight.com/v4',h:'X-API-Key'},{u:'https://streaming-availability.p.rapidapi.com',h:'X-RapidAPI-Key',x:{'X-RapidAPI-Host':'streaming-availability.p.rapidapi.com'}}];
+async function saFetch(path){
+  const hosts=LS.get('sa_host',0)===1?[SA_HOSTS[1],SA_HOSTS[0]]:SA_HOSTS;let code=401;
+  for(const H of hosts){
+    let r;try{r=await fetch(H.u+path,{headers:Object.assign({[H.h]:keys.sa},H.x||{})})}catch(e){code=-1;continue}
+    if(r.status===401||r.status===403){code=r.status;continue}
+    if(r.ok)LS.set('sa_host',SA_HOSTS.indexOf(H));
+    return{status:r.status,json:r.ok?await r.json():null};
+  }
+  return{status:code,json:null};
+}
 async function sa(m){
   m.sa={loading:true};const ck='sa:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<5*864e5){m.sa=c;return}
-  let order=LS.get('sa_host',null);const hosts=order===1?[SA_HOSTS[1],SA_HOSTS[0]]:SA_HOSTS;
-  for(const H of hosts){
-    let r;try{r=await fetch(`${H.u}/shows/${m.type}/${m.id}?country=il`,{headers:Object.assign({[H.h]:keys.sa},H.x||{})})}catch(e){continue}
-    if(r.status===401||r.status===403)continue;
-    if(r.status===404){m.sa={t:Date.now(),rows:[]};LS.set(ck,m.sa);return}
-    if(r.status===429){m.sa={err:'limit'};return}
-    if(!r.ok){m.sa={err:'http'};return}
-    LS.set('sa_host',SA_HOSTS.indexOf(H));
-    const j=await r.json();const opts=j.streamingOptions?.il||[];const by=new Map();
-    for(const o of opts){
-      const name=o.service?.name||o.service?.id||'?';const row=by.get(name)||{name,types:new Set(),dub:false,sub:false,link:o.link};
-      row.types.add(o.type);if((o.audios||[]).some(a=>a.language==='heb'))row.dub=true;
-      if((o.subtitles||[]).some(x=>x.locale?.language==='heb'))row.sub=true;by.set(name,row);
-    }
-    m.sa={t:Date.now(),rows:[...by.values()].map(r=>({...r,types:[...r.types]}))};LS.set(ck,m.sa);return;
+  const{status,json}=await saFetch(`/shows/${m.type}/${m.id}?country=il`);
+  if(status===404){m.sa={t:Date.now(),rows:[]};LS.set(ck,m.sa);return}
+  if(status===429){m.sa={err:'limit'};return}
+  if(status===401||status===403){m.sa={err:'key'};return}
+  if(!json){m.sa={err:'http'};return}
+  const by=new Map();
+  for(const o of json.streamingOptions?.il||[]){
+    const name=o.service?.name||o.service?.id||'?';const row=by.get(name)||{name,types:new Set(),dub:false,sub:false,link:o.link};
+    row.types.add(o.type);if((o.audios||[]).some(a=>a.language==='heb'))row.dub=true;
+    if((o.subtitles||[]).some(x=>x.locale?.language==='heb'))row.sub=true;by.set(name,row);
   }
-  m.sa={err:'key'};
+  m.sa={t:Date.now(),rows:[...by.values()].map(r=>({...r,types:[...r.types]}))};LS.set(ck,m.sa);
+}
+/* official top-10 lists of the services in Israel */
+const TOP_SVC=[['netflix','Netflix'],['prime','Prime Video'],['apple','Apple TV'],['hbo','HBO Max']];
+let tops=null;
+const saKey=x=>{const t=String(x.tmdbId||'');if(t.includes('/')){const[a,b]=t.split('/');return(a==='tv'?'tv':'movie')+':'+b}return t?((x.showType==='series'?'tv':'movie')+':'+t):''};
+async function loadTops(){
+  if(tops)return tops;const c=LS.get('tops',null);if(c&&Date.now()-c.t<12*36e5){tops=c.map;return tops}
+  const map={};let any=false;
+  for(const[id,name]of TOP_SVC){
+    const{json}=await saFetch(`/shows/top?country=il&service=${id}`);if(!Array.isArray(json))continue;any=true;
+    json.forEach((x,i)=>{const k=saKey(x);if(k)(map[k]=map[k]||[]).push({svc:name,rank:i+1,title:x.title,year:x.releaseYear||x.firstAirYear||''})});
+  }
+  tops=map;if(any)LS.set('tops',{t:Date.now(),map});return map;
+}
+async function hotNow(){
+  if(!keys.tmdb)return openSettings();
+  if(!keys.sa){setStatus('לטופ 10 צריך את מפתח Streaming Availability בהגדרות.',true);return}
+  runId++;list=[];$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;setStatus('טוענת את הטופ 10 של השירותים בישראל…');
+  const my=runId,map=await loadTops();if(my!==runId)return;
+  const ents=Object.entries(map).sort((a,b)=>Math.min(...a[1].map(x=>x.rank))-Math.min(...b[1].map(x=>x.rank)));
+  if(!ents.length){setStatus('לא הצלחתי לטעון את רשימות הטופ 10. בדקי את המפתח.',true);return}
+  setStatus(`${ents.length} כותרים מהטופ 10 של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל`);
+  for(const[k,arr]of ents){
+    const[type,id]=k.split(':');const m=makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type);
+    m.run=my;list.push(m);m.rank=list.length;
+    const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
+    $('#list').appendChild(el);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);
+  }
+}
+
+/* ---------- MDBList: more ratings + Common Sense age ---------- */
+async function mdb(m){
+  m.mdb={loading:true};const ck='mdb:'+m.key;let c=LS.get(ck,null);
+  if(!c||Date.now()-c.t>7*864e5){
+    const t=m.type==='tv'?'show':'movie',k=encodeURIComponent(keys.mdb);
+    try{
+      let r=await fetch(`https://api.mdblist.com/tmdb/${t}/${m.id}?apikey=${k}`);
+      if(!r.ok)r=await fetch(`https://mdblist.com/api/?apikey=${k}&tm=${m.id}&m=${t}`);
+      const j=await r.json();if(!r.ok||j.error||j.response===false){m.mdb={err:1};return}
+      c={t:Date.now(),r:(j.ratings||[]).filter(x=>x.value!=null&&x.value!==0).map(x=>({s:x.source,v:x.value,n:x.votes||0})),
+        age:typeof j.age_rating==='number'&&j.age_rating>0?j.age_rating:null};LS.set(ck,c);
+    }catch(e){m.mdb={err:1};return}
+  }
+  m.mdb=c;
+}
+const MDB_LAB={letterboxd:['Letterboxd','/5'],tomatoesaudience:['RT קהל','%'],popcorn:['RT קהל','%'],trakt:['Trakt','%'],rogerebert:['Roger Ebert','/4'],metacriticuser:['Metacritic קהל','/10'],myanimelist:['MyAnimeList','/10'],imdb:['IMDb',''],tomatoes:['Rotten Tomatoes','%'],metacritic:['Metacritic','']};
+function mdbBoxes(m){
+  const o=m.omdb?.r||[],has=n=>o.some(r=>r.Source===n);const out=[];
+  for(const x of m.mdb?.r||[]){
+    const L=MDB_LAB[x.s];if(!L)continue;
+    if((x.s==='imdb'&&has('Internet Movie Database'))||(x.s==='tomatoes'&&has('Rotten Tomatoes'))||(x.s==='metacritic'&&has('Metacritic')))continue;
+    if(out.some(b=>b[0]===L[0]))continue;out.push([L[0],x.v+L[1],x.n]);
+  }
+  return out;
 }
 
 /* ---------- JustWatch: Hebrew dubbing & subtitles (unofficial, best effort) ---------- */
@@ -493,7 +568,9 @@ function draw(m){
   const sc=[`<span class="sc">TMDB ${m.vote.toFixed(1)} <small>(${K(m.votes)})</small></span>`];
   if(m.omdb?.r)for(const r of m.omdb.r){const lab={'Internet Movie Database':'IMDb','Rotten Tomatoes':'RT','Metacritic':'MC'}[r.Source]||r.Source;
     sc.push(`<span class="sc">${esc(lab)} ${esc(String(r.Value).replace(/\/10+$/,''))}${lab==='IMDb'&&m.omdb.votes?` <small>(${esc(K(+m.omdb.votes.replace(/,/g,'')))})</small>`:''}</span>`)}
+  const lb=m.mdb?.r?.find(x=>x.s==='letterboxd');if(lb)sc.push(`<span class="sc">Letterboxd ${esc(lb.v)}</span>`);
   if(m.cert)sc.push(`<span class="sc c">${esc(m.cert)}</span>`);
+  if(m.mdb?.age)sc.push(`<span class="sc c">Common Sense ${esc(m.mdb.age)}+</span>`);
   let pv='';
   if(m.watch){pv=`<div class="pv">${w.sub.map(p=>`<img src="${IMG(p.logo_path,'w92')}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`).join('')}${[...w.rent,...w.buy].length?`<span>${w.sub.length?'+ ':''}השכרה/קנייה</span>`:''}</div>`}
   else if(m.det===true)pv='<div class="pv">לא זמין בסטרימינג בישראל כרגע</div>';
@@ -505,6 +582,7 @@ function draw(m){
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
+  const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
   el.innerHTML=`${m.poster?`<img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
     <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
@@ -544,6 +622,7 @@ function renderDet(m){
     tv&&d.status?({'Returning Series':'עוד ממשיכה','Ended':'הסתיימה','Canceled':'בוטלה'}[d.status]||''):''].filter(Boolean).map(esc).join(' · ');
   const boxes=[`<div class="box"><span>TMDB</span><b>${m.vote.toFixed(1)}</b><small>${K(m.votes)} מדרגים</small></div>`];
   for(const r of o.r||[])boxes.push(`<div class="box"><span>${esc(RLAB[r.Source]||r.Source)}</span><b>${esc(String(r.Value).replace(/\/10+$/,''))}</b>${r.Source==='Internet Movie Database'&&o.votes?`<small>${esc(o.votes)} מדרגים</small>`:''}</div>`);
+  for(const[l,v,n]of mdbBoxes(m))boxes.push(`<div class="box"><span>${esc(l)}</span><b>${esc(v)}</b>${n?`<small>${K(n)} מדרגים</small>`:''}</div>`);
   const sortLab={popularity:'הפופולריים',rating:'המדורגים',new:'החדשים'}[st.sort];
   const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
   const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
@@ -598,10 +677,11 @@ function renderDet(m){
       ${m.det!==true&&m.det!=='err'?'<p class="note">טוען פרטים…</p>':''}
       ${sec('ציונים',`<div class="boxes">${boxes.join('')}</div>
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
-        ${o.awards?`<p><b>פרסים:</b> <span dir="ltr">${esc(o.awards)}</span></p>`:''}${keys.omdb?'':'<p class="note">ציוני IMDb, RT ו-Metacritic יופיעו אחרי הוספת מפתח OMDb.</p>'}`)}
+        ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
+        ${o.awards?`<p><b>פרסים:</b> <span dir="ltr">${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
       ${sec('איפה רואים בישראל',m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?'<p>לא זמין כרגע בסטרימינג בישראל.</p>':'')}
       ${sec('דיבוב וכתוביות',dub)}
-      ${sec('תכנים רגישים',warn)}
+      ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
       ${sec('עלילה',m.ov?`<p>${esc(m.ov)}</p>`:o.plot?`<p dir="ltr" style="text-align:left">${esc(o.plot)}</p>`:'')}
       ${sec(tv?'יוצרים ושחקנים':'במאי ושחקנים',(dirs.length?`<p><b>${tv?'יוצרים':'בימוי'}:</b> ${dirs.map(esc).join(', ')}</p>`:'')+(cast.length?`<p><b>משחקים:</b> ${cast.map(esc).join(', ')}</p>`:''))}
       ${vid?sec('טריילר',`<p>${ext('https://www.youtube.com/watch?v='+encodeURIComponent(vid.key),'▶ לצפייה בטריילר ביוטיוב')}</p>`):''}
@@ -616,20 +696,26 @@ function renderDet(m){
 $('#detBg').onclick=e=>{if(e.target.id==='detBg')closeDet()};
 
 /* ---------- settings ---------- */
-function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#sheet').classList.add('on')}
+function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#kM').value=keys.mdb;$('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;$('#cancel').onclick=closeSettings;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
 $('#save').onclick=()=>{
-  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();LS.set('mf_keys',keys);
+  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();keys.mdb=$('#kM').value.trim();LS.set('mf_keys',keys);tops=null;if(keys.sa)loadTops().then(redrawAll);
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
+$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim()}))));
+  try{await navigator.clipboard.writeText(code);$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.'}catch(e){$('#impTxt').value=code;$('#impTxt').select();$('#bkMsg').textContent='לא הצלחתי להעתיק אוטומטית – הקוד בשדה, אפשר להעתיק אותו ידנית.'}};
+$('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
+  $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();search(false)});
 $('#more').onclick=()=>{page++;search(true)};
+$('#hot').onclick=()=>hotNow();
 
 renderFilters();
+if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
 if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSettings()}
 }
 </script>
