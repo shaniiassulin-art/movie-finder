@@ -741,7 +741,7 @@ function renderDet(m){
   else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span> <small>(${y}/${no})</small></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span> <small>(${y}/${no})</small></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
   const vid=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer')||(d.videos?.results||[]).find(v=>v.site==='YouTube');
@@ -761,7 +761,6 @@ function renderDet(m){
       ${m.orig&&m.orig!==m.title?`<div class="sub">${esc(m.orig)}</div>`:''}
       <div class="sub">${meta}</div>
       ${libBtns(m)}
-      <button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}" hidden>${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button>
       ${d.tagline?`<p class="tagl"${trA(d.tagline)}>${esc(d.tagline)}</p>`:''}
       ${(d.genres||[]).length?`<div class="tags">${d.genres.map(g=>`<span class="t">${esc(g.name)}</span>`).join('')}</div>`:''}
       ${m.det!==true&&m.det!=='err'?'<p class="note">טוען פרטים…</p>':''}
@@ -779,8 +778,7 @@ function renderDet(m){
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
     </div>`;
   $('#x').onclick=closeDet;
-  const trEls=document.querySelectorAll('#det [data-tr]');$('#trb').hidden=!trEls.length;
-  $('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
+  if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
   if(st.autoTr)applyTr();
   for(const b of document.querySelectorAll('#det .rec'))b.onclick=()=>{
