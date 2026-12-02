@@ -420,9 +420,18 @@ async function omdb(m){
 
 /* ---------- Does The Dog Die (free tier: 30 req/min) ---------- */
 const DDD='https://www.doesthedogdie.com/api/v3';let dq=[],busy=false,last=0,dddDown='';
+let viaProxy=location.protocol.startsWith('http');
+async function rawDdd(path){
+  if(viaProxy){
+    try{const r=await fetch('/.netlify/functions/ddd?path='+encodeURIComponent(path),{headers:{'X-API-KEY':keys.ddd}});
+      if(r.status!==404||(r.headers.get('content-type')||'').includes('json'))return r;}catch(e){}
+    viaProxy=false;
+  }
+  return fetch(DDD+path,{headers:{'X-API-KEY':keys.ddd}});
+}
 async function dget(path){
   const w=last+2100-Date.now();if(w>0)await sleep(w);last=Date.now();
-  let r;try{r=await fetch(DDD+path,{headers:{'X-API-KEY':keys.ddd}})}catch(e){throw new Error('blocked')}
+  let r;try{r=await rawDdd(path)}catch(e){throw new Error('blocked')}
   if(r.status===429){const ra=+r.headers.get('Retry-After')||30;if(ra>120)throw new Error('limit');await sleep(ra*1000);return dget(path)}
   if(r.status===401)throw new Error('key');if(r.status===404)return null;if(!r.ok)throw new Error('http');return r.json();
 }
