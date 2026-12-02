@@ -4,13 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מה רואים הערב</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#8a0f27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מה רואים">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, quick, practical - a movie-night helper
-   IDEA: cinema tickets - every movie is a ticket stub with a perforated edge
-   PICTURE: the list of ticket cards is the picture
+   IDEA: cinema tickets - every title is a ticket stub that opens into a full programme page
+   PICTURE: the list of ticket cards, and the detail sheet
    COLOUR/TYPE: velvet red band, paper tickets, teal for "yes", red for warnings; Rubik + Assistant
    LAYOUT: red band, filter panel, tickets; one column on phones, two on wide screens */
 :root{color-scheme:light dark;
@@ -19,7 +25,10 @@
 --red:#8a0f27;--link:light-dark(#8a0f27,#ff8da0);--teal:light-dark(#00756e,#2fb8ac);--warn:light-dark(#b5122f,#e2405e)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
 button,input,select{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .top{background:var(--red);color:#fff;padding:22px max(5vw,16px) 24px}
 .top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top h1{font:700 clamp(30px,7vw,46px)/1.05 Rubik,Arial,sans-serif;margin:0}
@@ -28,37 +37,44 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 40px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .lbl{font:700 15px Rubik,Arial,sans-serif;margin:18px 0 8px;display:block}
-.lbl:first-child{margin-top:0}
+.lbl.first{margin-top:0}
 .hint{color:var(--mute);font-size:14px;margin:-4px 0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--chip);margin-bottom:4px}
+.seg button{min-height:40px;padding:0 20px;border:0;border-radius:999px;background:none;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:42px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .chip img{width:26px;height:26px;border-radius:7px}
 .chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
-.chip.av[aria-pressed=true]{background:var(--warn);border-color:var(--warn)}
-.field{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.chip.av[aria-pressed=true],.chip.ex{background:var(--warn);border-color:var(--warn);color:#fff}
+.field{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px;transition:border-color .15s}
+.field:focus{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 12px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.chk input{width:22px;height:22px;accent-color:var(--warn)}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chk input{flex:none;width:22px;height:22px;accent-color:var(--teal)}
+details.adv{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+details.adv>summary{font:700 16px Rubik,Arial,sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .go{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 18px Rubik,Arial,sans-serif;cursor:pointer}
 .status{margin:14px 2px 0;color:var(--mute);min-height:1.5em}
 .status.err{color:var(--warn);font-weight:700}
 .hid{margin:6px 2px 0;color:var(--mute);font-size:15px}
 .hid button{background:none;border:0;color:var(--link);font-weight:700;cursor:pointer;padding:6px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:14px;margin-top:12px}
-.tk{display:grid;grid-template-columns:100px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;animation:in .35s ease both}
+.tk{display:grid;grid-template-columns:100px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;animation:in .35s ease both;position:relative}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.tk{animation:none}}
 .tk.flag{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .tk.gone{display:none}
-.list.all .tk.gone{display:grid;opacity:.7}
+.list.all .tk.gone{display:grid;opacity:.65}
 .po{width:100px;height:100%;min-height:150px;object-fit:cover;background:var(--chip);display:block}
 .bd{padding:12px 14px;border-inline-start:2px dashed var(--line)}
-.tk h3{font:700 18px/1.2 Rubik,Arial,sans-serif;margin:0}
+.rk{position:absolute;top:8px;inset-inline-end:10px;font:700 13px Rubik,Arial,sans-serif;color:var(--mute)}
+.tk h3{font:700 18px/1.2 Rubik,Arial,sans-serif;margin:0;padding-inline-end:34px}
 .sub{color:var(--mute);font-size:14px}
-.ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:6px 0 0}
+.ov{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:6px 0 0}
 .scs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .sc{font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;background:var(--chip);white-space:nowrap;direction:ltr}
+.sc small{font-weight:400;color:var(--mute)}
 .sc.c{background:transparent;border:1px solid var(--line)}
 .pv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
 .pv img{width:32px;height:32px;border-radius:8px}
@@ -66,11 +82,7 @@ button,input,select{font:inherit;color:inherit}
 .t{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--chip)}
 .t.bad{background:var(--warn);color:#fff;font-weight:700}
 .t.ok{background:var(--teal);color:#fff;font-weight:700}
-details.all{margin-top:6px;font-size:13px;color:var(--mute)}
-details.all summary{cursor:pointer;min-height:32px;padding-top:4px}
-details.all ul{margin:4px 0;padding-inline-start:18px;direction:ltr;text-align:left}
-.lk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
-.lk a{color:var(--link);font-weight:700;font-size:14px;text-decoration:none;padding:4px 0}
+.open{margin-top:8px;font-size:14px;font-weight:700;color:var(--link)}
 .more{display:block;margin:18px auto 0;min-height:46px;padding:0 26px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:10px 16px 30px}
@@ -84,12 +96,42 @@ footer a{color:var(--link)}
 .btns{display:flex;gap:10px;margin-top:18px}
 .btns button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
 .btns .pri{background:var(--red);color:#fff;border-color:var(--red)}
+.det{background:var(--panel);width:min(780px,100%);height:94vh;border-radius:18px 18px 0 0;overflow:auto;overscroll-behavior:contain}
+.hero{position:relative;aspect-ratio:16/8;max-height:300px;width:100%;background:var(--chip)}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.x{position:sticky;top:10px;float:left;margin:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:22px;cursor:pointer}
+.din{padding:16px 18px 40px}
+.din h2{font:700 clamp(24px,6vw,34px)/1.1 Rubik,Arial,sans-serif;margin:0}
+.tagl{font-style:italic;color:var(--mute);margin:4px 0 0}
+.sec{margin-top:22px}
+.sec h4{font:700 17px Rubik,Arial,sans-serif;margin:0 0 8px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.box{background:var(--chip);border-radius:10px;padding:8px 12px}
+.box span{font-size:13px;color:var(--mute);display:block}
+.box b{font:700 22px Rubik,Arial,sans-serif;direction:ltr;display:block;text-align:right}
+.box small{color:var(--mute);font-size:12px}
+.wl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.wl em{font-style:normal;font-weight:700;min-width:5.5em}
+.wl span{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:3px 10px 3px 4px;font-size:14px}
+.wl img{width:28px;height:28px;border-radius:7px}
+.note{font-size:14px;color:var(--mute)}
+.yes{color:var(--teal);font-weight:700}
+ul.warns{margin:6px 0;padding-inline-start:20px;direction:ltr;text-align:left;font-size:14px}
+ul.warns li.bad{color:var(--warn);font-weight:700}
+.rev{border-top:1px solid var(--line);padding:10px 0}
+.rev p{font-size:14px;direction:ltr;text-align:left;white-space:pre-line;margin:4px 0}
+.recs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.rec{flex:none;width:96px;scroll-snap-align:start;background:none;border:0;cursor:pointer;text-align:center;font-size:13px;padding:0}
+.rec img,.rec i{width:96px;height:144px;object-fit:cover;border-radius:8px;background:var(--chip);display:block}
+.det a{color:var(--link);font-weight:700}
+.lk{display:flex;flex-wrap:wrap;gap:4px 16px}
+.lk a{color:var(--link);font-weight:700;font-size:15px;text-decoration:none;padding:6px 0}
 @media(max-width:600px){.tk{grid-template-columns:84px minmax(0,1fr)}.po{width:84px;min-height:126px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
-  <div><h1>מה רואים הערב?</h1><p>זמין בישראל · ציונים · בלי תכנים שלא בא לך לראות</p></div>
+  <div><h1>מה רואים הערב?</h1><p>סרטים וסדרות בישראל · ציונים · בלי תכנים שלא בא לך לראות</p></div>
   <button class="icon" id="gear" aria-label="הגדרות ומפתחות">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
@@ -97,44 +139,66 @@ footer a{color:var(--link)}
 
 <div class="wrap">
   <form class="panel" id="f">
+    <div class="seg" id="type" role="group" aria-label="סוג">
+      <button type="button" data-v="movie">סרטים</button><button type="button" data-v="tv">סדרות</button>
+    </div>
+
     <label class="lbl" for="q">חיפוש לפי שם (לא חובה)</label>
-    <input class="field" id="q" type="search" placeholder="למשל: Paddington" autocomplete="off">
-    <p class="hint">בלי שם, מוצגים סרטים לפי הסינון שלמטה.</p>
+    <input class="field" id="q" type="search" placeholder="למשל: Paddington או שטיסל" autocomplete="off">
+    <p class="hint" style="margin-top:6px">חיפוש לפי שם מוצא גם סרטים וגם סדרות. בלי שם, מוצגים כותרים לפי הסינון.</p>
 
     <span class="lbl">שירותי סטרימינג</span>
     <p class="hint">בלי בחירה, כל השירותים בישראל.</p>
     <div class="chips" id="prov"><span class="hint">טוען…</span></div>
+    <label class="chk"><input type="checkbox" id="onlyIL"> רק מה שזמין לצפייה בישראל</label>
+    <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
 
     <span class="lbl">ז'אנר</span>
+    <p class="hint">לחיצה אחת: רק הז'אנר הזה · שתיים: בלי הז'אנר הזה · שלוש: ביטול</p>
     <div class="chips" id="gen"><span class="hint">טוען…</span></div>
 
-    <div class="row" style="margin-top:6px">
-      <div><label class="lbl" for="cert">הגבלת גיל (סיווג אמריקאי)</label>
-        <select class="field" id="cert"><option value="">הכל</option><option value="G">G – לכל המשפחה</option><option value="PG">PG ומטה</option><option value="PG-13">PG-13 ומטה</option><option value="R">R ומטה</option></select></div>
-      <div><label class="lbl" for="score">ציון TMDB מינימלי</label>
-        <select class="field" id="score"><option value="0">הכל</option><option>5</option><option>6</option><option>6.5</option><option>7</option><option>7.5</option><option>8</option></select></div>
+    <div class="row">
+      <div><label class="lbl" for="anim">אנימציה</label>
+        <select class="field" id="anim"><option value="">הכל</option><option value="no">בלי אנימציה</option><option value="only">רק אנימציה</option></select></div>
+      <div><label class="lbl" for="cert">הגבלת גיל</label>
+        <select class="field" id="cert"><option value="">הכל</option><option value="G">לכל המשפחה (G)</option><option value="PG">עד PG</option><option value="PG-13">עד 13+ (PG-13)</option><option value="R">עד 17+ (R)</option></select></div>
       <div><label class="lbl" for="sort">מיון</label>
-        <select class="field" id="sort"><option value="popularity.desc">הכי פופולריים</option><option value="vote_average.desc">הכי מדורגים</option><option value="primary_release_date.desc">הכי חדשים</option></select></div>
+        <select class="field" id="sort"><option value="popularity">הכי פופולריים</option><option value="rating">הכי מדורגים</option><option value="new">הכי חדשים</option></select></div>
     </div>
-    <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
+    <label class="chk"><input type="checkbox" id="noKids"> בלי תוכן לילדים ומשפחה</label>
+
+    <details class="adv" id="adv">
+      <summary>סינון מתקדם</summary>
+      <div class="row">
+        <div><label class="lbl" for="lang">שפת מקור</label><select class="field" id="lang"></select></div>
+        <div><label class="lbl" for="score">ציון TMDB מינימלי</label>
+          <select class="field" id="score"><option value="0">הכל</option><option>5</option><option>6</option><option>6.5</option><option>7</option><option>7.5</option><option>8</option></select></div>
+        <div><label class="lbl" for="votes">מינימום מדרגים</label>
+          <select class="field" id="votes"><option value="0">הכל</option><option value="50">50</option><option value="150">150</option><option value="500">500</option><option value="1000">1,000</option><option value="5000">5,000</option></select></div>
+        <div><label class="lbl" for="runtime">אורך (סרט / פרק)</label>
+          <select class="field" id="runtime"><option value="">הכל</option><option value="30">עד 30 דק'</option><option value="90">עד 90 דק'</option><option value="120">עד שעתיים</option><option value="121">מעל שעתיים</option></select></div>
+        <div><label class="lbl" for="yFrom">משנה</label><input class="field" id="yFrom" type="number" inputmode="numeric" min="1900" max="2100" placeholder="למשל 2015"></div>
+        <div><label class="lbl" for="yTo">עד שנה</label><input class="field" id="yTo" type="number" inputmode="numeric" min="1900" max="2100" placeholder="למשל 2026"></div>
+      </div>
+    </details>
 
     <span class="lbl">מה לא בא לי לראות</span>
     <p class="hint">נבדק מול Does The Dog Die לפי הצבעות קהילה.</p>
     <div class="chips" id="avoid"></div>
-    <label class="chk"><input type="checkbox" id="hide"> להסתיר סרטים שמכילים את מה שסימנתי</label>
-    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם סרטים בלי מידע על תכנים</label>
+    <label class="chk"><input type="checkbox" id="hide"> להסתיר כותרים שמכילים את מה שסימנתי</label>
+    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים בלי מידע על תכנים</label>
 
-    <button class="go" type="submit">מצאי לי סרטים</button>
+    <button class="go" type="submit">מצאי לי מה לראות</button>
   </form>
 
   <p class="status" id="status" role="status"></p>
   <p class="hid" id="hidLine" hidden></p>
   <div class="list" id="list"></div>
-  <button class="more" id="more" hidden>עוד סרטים</button>
+  <button class="more" id="more" hidden>עוד תוצאות</button>
 </div>
 
 <footer>
-  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג: JustWatch (דרך TMDB) · ציונים: OMDb ·
+  נתוני סרטים מ-TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. · נתוני סטרימינג ודיבוב: JustWatch · ציונים: OMDb ·
   <a href="https://www.doesthedogdie.com" target="_blank" rel="noopener">Powered by DoesTheDogDie.com</a>
 </footer>
 
@@ -155,15 +219,27 @@ footer a{color:var(--link)}
   </div>
 </div>
 
+<div class="sheet-bg" id="detBg" role="dialog" aria-modal="true" aria-label="פרטי הכותר">
+  <div class="det" id="det"></div>
+</div>
+
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const K=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(n<1e4?1:0)+'K':String(n||0);
+const IMG=(p,w)=>p?`https://image.tmdb.org/t/p/${w}${esc(p)}`:'';
+const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${txt}</a>`;
+let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
+const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:''},LS.get('mf_keys',{}));
-const st=Object.assign({prov:[],genres:[],cert:'',score:'6',sort:'popularity.desc',rent:false,avoid:['sex','assault','violence'],hide:true,hideU:false},LS.get('mf_state',{}));
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'popularity',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false};
+const st=Object.assign({},DEF,LS.get('mf_state',{}));
+if(!['popularity','rating','new'].includes(st.sort))st.sort='popularity';
+for(const k of['genres','noGenres','prov','avoid'])if(!Array.isArray(st[k]))st[k]=[];
 const save=()=>LS.set('mf_state',st);
 
 const GROUPS=[
@@ -174,8 +250,12 @@ const GROUPS=[
  {id:'suicide',he:'התאבדות ופגיעה עצמית',re:/suicid|self[- ]?harm|overdos/i},
  {id:'drugs',he:'סמים ואלכוהול',re:/drug|alcohol|drunk|addict/i},
  {id:'scary',he:'פחדים וקפיצות',re:/jump ?scare|spider|clown|ghost|possess|demon/i}];
+const LANGS=['','en','he','es','fr','ko','ja','tr','de','it','hi','da','sv','no','pt','zh','ar','ru','pl','nl'];
+const AGE={G:0,'TV-Y':0,'TV-G':0,PG:1,'TV-Y7':1,'TV-Y7-FV':1,'TV-PG':1,'PG-13':2,'TV-14':2,R:3,'TV-MA':3,'NC-17':4};
+const KIDS={movie:[10751],tv:[10762,10751]};
 
-let providers=[],genres=[],page=1,totalPages=1,runId=0,list=[];
+let providers={movie:[],tv:[]},genres={movie:[],tv:[]},page=1,totalPages=1,runId=0,list=[],openKey='';
+const store=new Map();
 
 /* ---------- TMDB ---------- */
 async function T(path,params={}){
@@ -186,79 +266,119 @@ async function T(path,params={}){
 }
 
 /* ---------- filters UI ---------- */
-function chipHTML(id,label,on,cls='',img=''){return `<button type="button" class="chip ${cls}" data-id="${esc(id)}" aria-pressed="${on}">${img}${esc(label)}</button>`}
-function bindChips(box,arr,num){
-  box.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=num?+b.dataset.id:b.dataset.id;const i=arr.indexOf(id);
-    if(i<0)arr.push(id);else arr.splice(i,1);b.setAttribute('aria-pressed',i<0);save();if(box.id==='avoid')redrawAll()}}
-function renderFilters(){
-  $('#avoid').innerHTML=GROUPS.map(g=>chipHTML(g.id,g.he,st.avoid.includes(g.id),'av')).join('');bindChips($('#avoid'),st.avoid);
-  $('#cert').value=st.cert;$('#score').value=st.score;$('#sort').value=st.sort;$('#rent').checked=st.rent;$('#hide').checked=st.hide;$('#hideU').checked=st.hideU;
-  for(const id of['cert','score','sort'])$('#'+id).onchange=e=>{st[id]=e.target.value;save()};
-  for(const id of['rent','hide','hideU'])$('#'+id).onchange=e=>{st[id]=e.target.checked;save();if(id!=='rent')redrawAll()};
+function setStatus(t,err){const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)}
+function renderType(){for(const b of document.querySelectorAll('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type)}
+function renderProv(){
+  const ps=providers[st.type];if(!ps.length)return;
+  $('#prov').innerHTML=ps.map(x=>`<button type="button" class="chip" data-id="${x.provider_id}" aria-pressed="${st.prov.includes(x.provider_id)}">${x.logo_path?`<img src="${IMG(x.logo_path,'w92')}" alt="">`:''}${esc(x.provider_name)}</button>`).join('');
 }
+function renderGenres(){
+  const gs=genres[st.type];if(!gs.length)return;
+  $('#gen').innerHTML=gs.map(g=>{const s=st.genres.includes(g.id)?'in':st.noGenres.includes(g.id)?'ex':'';
+    return `<button type="button" class="chip ${s==='ex'?'ex':''}" data-id="${g.id}" aria-pressed="${s==='in'}">${s==='ex'?'בלי ':''}${esc(g.name)}</button>`}).join('');
+}
+function renderFilters(){
+  renderType();
+  $('#lang').innerHTML=LANGS.map(c=>`<option value="${c}">${c?esc(langName(c)):'כל השפות'}</option>`).join('');
+  $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('');
+  for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(id==='cert')redrawAll()}}
+  for(const id of['rent','onlyIL','noKids','hide','hideU']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='hide'||id==='hideU')redrawAll()}}
+  if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='150'||st.score!=='6')$('#adv').open=true;
+}
+$('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
+$('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1);b.setAttribute('aria-pressed',i<0);save()};
+$('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id;
+  if(st.genres.includes(id)){st.genres=st.genres.filter(x=>x!==id);st.noGenres.push(id)}
+  else if(st.noGenres.includes(id))st.noGenres=st.noGenres.filter(x=>x!==id);else st.genres.push(id);save();renderGenres()};
+$('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id,i=st.avoid.indexOf(id);if(i<0)st.avoid.push(id);else st.avoid.splice(i,1);b.setAttribute('aria-pressed',i<0);save();redrawAll()};
+
 async function loadLists(){
   try{
-    const[g,p]=await Promise.all([T('/genre/movie/list',{language:'he'}),T('/watch/providers/movie',{watch_region:'IL',language:'he-IL'})]);
-    genres=g.genres||[];
-    providers=(p.results||[]).sort((a,b)=>(a.display_priorities?.IL??999)-(b.display_priorities?.IL??999)).slice(0,24);
-    $('#gen').innerHTML=genres.map(x=>chipHTML(x.id,x.name,st.genres.includes(x.id))).join('');bindChips($('#gen'),st.genres,true);
-    $('#prov').innerHTML=providers.map(x=>chipHTML(x.provider_id,x.provider_name,st.prov.includes(x.provider_id),'',x.logo_path?`<img src="https://image.tmdb.org/t/p/w92${esc(x.logo_path)}" alt="">`:'')).join('');bindChips($('#prov'),st.prov,true);
-    setStatus('');return true;
+    const sortP=a=>a.sort((x,y)=>(x.display_priorities?.IL??999)-(y.display_priorities?.IL??999)).slice(0,24);
+    const[gm,gt,pm,pt]=await Promise.all([T('/genre/movie/list',{language:'he'}),T('/genre/tv/list',{language:'he'}),
+      T('/watch/providers/movie',{watch_region:'IL',language:'he-IL'}),T('/watch/providers/tv',{watch_region:'IL',language:'he-IL'})]);
+    genres={movie:gm.genres||[],tv:gt.genres||[]};providers={movie:sortP(pm.results||[]),tv:sortP(pt.results||[])};
+    renderProv();renderGenres();setStatus('');return true;
   }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
 }
-function setStatus(t,err){const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)}
 
 /* ---------- search ---------- */
+function discoverParams(){
+  const tv=st.type==='tv',dk=tv?'first_air_date':'primary_release_date',p={language:'he-IL',include_adult:'false',page};
+  if(st.onlyIL){p.watch_region='IL';p.with_watch_providers=(st.prov.length?st.prov:providers[st.type].map(x=>x.provider_id)).join('|');
+    p.with_watch_monetization_types=st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads'}
+  const inc=[...st.genres],ex=[...st.noGenres];
+  if(st.anim==='no')ex.push(16);if(st.noKids)ex.push(...KIDS[st.type]);
+  if(st.anim==='only')p.with_genres=[16,...inc].join(',');else if(inc.length)p.with_genres=inc.join('|');
+  if(ex.length)p.without_genres=[...new Set(ex)].join(',');
+  if(st.score!=='0')p['vote_average.gte']=st.score;
+  p['vote_count.gte']=st.votes;
+  if(st.lang)p.with_original_language=st.lang;
+  if(st.yFrom)p[dk+'.gte']=st.yFrom+'-01-01';
+  if(st.yTo)p[dk+'.lte']=st.yTo+'-12-31';else if(st.sort==='new')p[dk+'.lte']=new Date().toISOString().slice(0,10);
+  if(st.runtime==='121')p['with_runtime.gte']=121;else if(st.runtime)p['with_runtime.lte']=st.runtime;
+  p.sort_by={popularity:'popularity.desc',rating:'vote_average.desc',new:dk+'.desc'}[st.sort];
+  if(!tv&&st.cert){p.certification_country='US';p['certification.lte']=st.cert}
+  return p;
+}
+function makeItem(r,type){
+  const key=type+':'+r.id;if(store.has(key))return store.get(key);
+  const m={key,type,id:r.id,title:r.title||r.name,orig:r.original_title||r.original_name,year:(r.release_date||r.first_air_date||'').slice(0,4),
+    poster:r.poster_path,backdrop:r.backdrop_path,vote:r.vote_average||0,votes:r.vote_count||0,ov:r.overview,lang:r.original_language};
+  store.set(key,m);return m;
+}
 async function search(more){
-  if(!keys.tmdb)return openSheet();
-  if(!providers.length&&!(await loadLists()))return;
+  if(!keys.tmdb)return openSettings();
+  if(!providers.movie.length&&!(await loadLists()))return;
   if(!more){runId++;page=1;list=[];$('#list').innerHTML='';$('#list').classList.remove('all')}
   const my=runId,q=$('#q').value.trim();
   setStatus('מחפשת…');$('#more').hidden=true;
-  let data;
+  let data,rows;
   try{
-    if(q)data=await T('/search/movie',{query:q,language:'he-IL',page,include_adult:'false'});
-    else{
-      const prov=(st.prov.length?st.prov:providers.map(p=>p.provider_id)).join('|');
-      const p={language:'he-IL',watch_region:'IL',with_watch_providers:prov,with_watch_monetization_types:st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads',
-        with_genres:st.genres.join('|'),'vote_average.gte':st.score==='0'?'':st.score,'vote_count.gte':st.sort==='primary_release_date.desc'?20:150,
-        sort_by:st.sort,include_adult:'false',page};
-      if(st.sort==='primary_release_date.desc')p['primary_release_date.lte']=new Date().toISOString().slice(0,10);
-      if(st.cert){p.certification_country='US';p['certification.lte']=st.cert}
-      data=await T('/discover/movie',p);
-    }
+    if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
+    else{data=await T('/discover/'+st.type,discoverParams());rows=(data.results||[]).map(r=>[r,st.type])}
   }catch(e){setStatus('משהו השתבש בחיפוש. נסי שוב.',true);return}
   if(my!==runId)return;
-  totalPages=data.total_pages||1;
-  const ms=(data.results||[]).filter(m=>!m.adult);
-  if(!ms.length&&page===1){$('#list').innerHTML='<p class="empty">לא נמצאו סרטים. אפשר לרכך את הסינון.</p>';setStatus('');return}
-  setStatus(`נמצאו ${data.total_results.toLocaleString('he-IL')} סרטים`+(keys.ddd?' · בדיקת התכנים נטענת בהדרגה':''));
-  for(const r of ms){
-    const m={id:r.id,run:my,title:r.title,orig:r.original_title,year:(r.release_date||'').slice(0,4),poster:r.poster_path,vote:r.vote_average||0,ov:r.overview};
-    list.push(m);const el=document.createElement('article');el.className='tk';el.id='m'+m.id;$('#list').appendChild(el);draw(m);
+  totalPages=Math.min(data.total_pages||1,500);
+  if(!rows.length&&page===1){$('#list').innerHTML='<p class="empty">לא נמצא כלום. אפשר לרכך את הסינון.</p>';setStatus('');return}
+  setStatus(`נמצאו ${(data.total_results||0).toLocaleString('he-IL')} תוצאות`+(keys.ddd?' · בדיקת התכנים נטענת בהדרגה':''));
+  for(const[r,type]of rows){
+    if(r.adult)continue;const m=makeItem(r,type);if(list.includes(m))continue;
+    m.run=my;list.push(m);m.rank=list.length;
+    const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
+    $('#list').appendChild(el);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);
   }
   $('#more').hidden=page>=totalPages;
-  for(const m of list.filter(x=>x.run===my&&!x.started)){m.started=true;enrich(m,my)}
 }
+const cid=m=>'c_'+m.type+'_'+m.id;
 
-async function enrich(m,my){
+async function enrich(m){
   try{
-    const d=await T('/movie/'+m.id,{language:'he-IL',append_to_response:'external_ids,release_dates,watch/providers'});
-    m.imdb=d.external_ids?.imdb_id||d.imdb_id||'';m.runtime=d.runtime;m.lang=d.original_language;
-    const rd=d.release_dates?.results||[];const cert=c=>(rd.find(r=>r.iso_3166_1===c)?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
-    m.cert=cert('US');m.watch=d['watch/providers']?.results?.IL||null;m.det=true;
+    const tv=m.type==='tv';
+    const d=await T(`/${m.type}/${m.id}`,{language:'he-IL',include_video_language:'he,en,null',
+      append_to_response:`external_ids,${tv?'content_ratings':'release_dates'},watch/providers,credits,videos,recommendations`});
+    m.d=d;m.imdb=d.external_ids?.imdb_id||d.imdb_id||'';
+    if(!m.ov)m.ov=d.overview;if(!m.backdrop)m.backdrop=d.backdrop_path;
+    if(tv){const cr=d.content_ratings?.results||[];m.cert=(cr.find(r=>r.iso_3166_1==='US')||cr.find(r=>r.iso_3166_1==='IL'))?.rating||''}
+    else{const rd=d.release_dates?.results||[];m.cert=(rd.find(r=>r.iso_3166_1==='US')?.release_dates||[]).map(x=>x.certification).find(Boolean)||''}
+    m.watch=d['watch/providers']?.results?.IL||null;m.det=true;
   }catch(e){m.det='err'}
-  if(my!==runId)return;draw(m);
-  if(m.imdb&&keys.omdb)omdb(m).then(()=>draw(m));
-  if(keys.ddd)dddQueue(m);
+  draw(m);afterDetails(m);
+}
+function afterDetails(m){
+  if(m.det!==true)return;
+  if(m.imdb&&keys.omdb&&!m.omdb)omdb(m).then(()=>draw(m));
+  if(keys.ddd&&!m.ddd)dddQueue(m);
 }
 
 /* ---------- OMDb ---------- */
 async function omdb(m){
-  const ck='om:'+m.imdb;let c=LS.get(ck,null);
+  m.omdb={loading:true};const ck='om2:'+m.imdb;let c=LS.get(ck,null);
   if(!c||Date.now()-c.t>7*864e5){
-    try{const r=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}`);const j=await r.json();
-      if(j.Response==='False'){m.omdb={err:j.Error};return}c={t:Date.now(),r:j.Ratings||[]};LS.set(ck,c)}
+    try{const r=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}&plot=full`);const j=await r.json();
+      if(j.Response==='False'){m.omdb={err:j.Error};return}
+      const nv=v=>v&&v!=='N/A'?v:'';
+      c={t:Date.now(),r:j.Ratings||[],votes:nv(j.imdbVotes),awards:nv(j.Awards),plot:nv(j.Plot),box:nv(j.BoxOffice),country:nv(j.Country)};LS.set(ck,c)}
     catch(e){m.omdb={err:'net'};return}
   }
   m.omdb=c;
@@ -274,8 +394,9 @@ async function dget(path){
 }
 const arr=a=>Array.isArray(a)?a:(a?.items||a?.data||a?.results||(a&&a.id?[a]:[]));
 async function dddFetch(m){
-  let it=arr(await dget('/items?tmdb='+m.id))[0];
-  if(!it&&m.imdb)it=arr(await dget('/items?imdb='+m.imdb))[0];
+  const okType=it=>!it.itemTypeName||(m.type==='tv'?/tv|show|series/i:/movie|film/i).test(it.itemTypeName);
+  let it=m.imdb?arr(await dget('/items?imdb='+m.imdb)).find(okType):null;
+  if(!it)it=arr(await dget('/items?tmdb='+m.id)).find(okType);
   if(!it)return{t:Date.now(),none:true};
   const d=await dget('/items/'+it.id);
   const s=(d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',x.yesSum||0,x.noSum||0]).filter(x=>x[0]&&x[1]+x[2]>0);
@@ -283,91 +404,192 @@ async function dddFetch(m){
 }
 function dddQueue(m){
   if(dddDown){m.ddd={err:dddDown};draw(m);return}
-  const c=LS.get('dd:'+m.id,null);if(c&&Date.now()-c.t<30*864e5){m.ddd=c;draw(m);return}
+  const c=LS.get('dd2:'+m.key,null);if(c&&Date.now()-c.t<30*864e5){m.ddd=c;draw(m);return}
   m.ddd={loading:true};draw(m);dq.push(m);pump();
 }
 async function pump(){
   if(busy)return;busy=true;
   while(dq.length){
-    const m=dq.shift();if(m.run!==runId)continue;
-    try{m.ddd=await dddFetch(m);LS.set('dd:'+m.id,m.ddd)}
+    const m=dq.shift();if(m.run!==runId&&m.key!==openKey){m.ddd=null;continue}
+    try{m.ddd=await dddFetch(m);LS.set('dd2:'+m.key,m.ddd)}
     catch(e){m.ddd={err:e.message};if(['blocked','key','limit'].includes(e.message)){dddDown=e.message;for(const x of dq){x.ddd={err:e.message};draw(x)}dq=[]}}
     draw(m);
   }
   busy=false;
 }
 
-/* ---------- cards ---------- */
+/* ---------- JustWatch: Hebrew dubbing & subtitles (unofficial, best effort) ---------- */
+async function jw(m){
+  if(m.jw)return;m.jw={loading:true};
+  const ck='jw:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<7*864e5){m.jw=c;return}
+  const query=`query($f:TitleFilter!,$c:Country!,$l:Language!){popularTitles(country:$c,filter:$f,first:8){edges{node{objectType content(country:$c,language:$l){title externalIds{imdbId tmdbId}} offers(country:$c,platform:WEB){monetizationType package{clearName} audioLanguages subtitleLanguages}}}}}`;
+  try{
+    const r=await fetch('https://apis.justwatch.com/graphql',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query,variables:{f:{searchQuery:m.orig||m.title},c:'IL',l:'he'}})});
+    const j=await r.json();const nodes=(j.data?.popularTitles?.edges||[]).map(e=>e.node);
+    if(!j.data){m.jw={state:'err'};return}
+    const want=m.type==='tv'?'SHOW':'MOVIE';
+    const n=nodes.find(x=>x.objectType===want&&(String(x.content?.externalIds?.tmdbId)===String(m.id)||(m.imdb&&x.content?.externalIds?.imdbId===m.imdb)));
+    if(!n){m.jw={t:Date.now(),state:'nf'};LS.set(ck,m.jw);return}
+    const he=l=>(l||[]).some(x=>/^(he|iw)\b/i.test(x));const offers=n.offers||[];
+    const names=f=>[...new Set(offers.filter(f).map(o=>o.package?.clearName).filter(Boolean))];
+    m.jw={t:Date.now(),state:offers.some(o=>(o.audioLanguages||[]).length)?'ok':'nodata',dub:names(o=>he(o.audioLanguages)),sub:names(o=>he(o.subtitleLanguages))};
+    LS.set(ck,m.jw);
+  }catch(e){m.jw={state:'err'}}
+}
+
+/* ---------- shared bits ---------- */
 function hits(m){
   if(!m.ddd?.s)return{bad:[],yes:[]};
   const yes=m.ddd.s.filter(([,y,n])=>y>n);const bad=[];
   for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(([n])=>g.re.test(n));if(f.length)bad.push({g,f})}
   return{bad,yes};
 }
-const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן הזה – אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
+const tooOld=m=>st.cert&&m.cert&&AGE[m.cert]!=null&&AGE[m.cert]>AGE[st.cert];
+const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן – אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
+const RLAB={'Internet Movie Database':'IMDb','Rotten Tomatoes':'Rotten Tomatoes','Metacritic':'Metacritic'};
+function subs(w){
+  const seen=new Set(),u=a=>(a||[]).filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id));
+  return{sub:u([...(w?.flatrate||[]),...(w?.free||[]),...(w?.ads||[])]),rent:u(w?.rent),buy:u(w?.buy)};
+}
+
+/* ---------- card ---------- */
 function draw(m){
-  const el=document.getElementById('m'+m.id);if(!el)return;
-  const h=hits(m),w=m.watch;
-  const sc=[`<span class="sc">TMDB ${m.vote.toFixed(1)}</span>`];
-  if(m.omdb?.r)for(const r of m.omdb.r){const lab={'Internet Movie Database':'IMDb','Rotten Tomatoes':'RT','Metacritic':'MC'}[r.Source]||r.Source;sc.push(`<span class="sc">${esc(lab)} ${esc(String(r.Value).replace(/\/10+$/,''))}</span>`)}
+  if(openKey===m.key)renderDet(m);
+  const el=document.getElementById(cid(m));if(!el)return;
+  const h=hits(m),w=subs(m.watch),d=m.ddd;
+  const sc=[`<span class="sc">TMDB ${m.vote.toFixed(1)} <small>(${K(m.votes)})</small></span>`];
+  if(m.omdb?.r)for(const r of m.omdb.r){const lab={'Internet Movie Database':'IMDb','Rotten Tomatoes':'RT','Metacritic':'MC'}[r.Source]||r.Source;
+    sc.push(`<span class="sc">${esc(lab)} ${esc(String(r.Value).replace(/\/10+$/,''))}${lab==='IMDb'&&m.omdb.votes?` <small>(${esc(K(+m.omdb.votes.replace(/,/g,'')))})</small>`:''}</span>`)}
   if(m.cert)sc.push(`<span class="sc c">${esc(m.cert)}</span>`);
-  if(m.runtime)sc.push(`<span class="sc c">${esc(m.runtime)} דק'</span>`);
   let pv='';
-  if(w){
-    const sub=[...(w.flatrate||[]),...(w.free||[]),...(w.ads||[])];const seen=new Set();
-    const logos=sub.filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id)).map(p=>`<img src="https://image.tmdb.org/t/p/w92${esc(p.logo_path)}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`).join('');
-    const pay=[...(w.rent||[]),...(w.buy||[])].filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id)).map(p=>esc(p.provider_name));
-    pv=`<div class="pv">${logos}${pay.length?`<span>להשכרה/קנייה: ${pay.join(', ')}</span>`:''}</div>`;
-  }else if(m.det===true)pv='<div class="pv">לא זמין בסטרימינג בישראל כרגע</div>';
-  let tags='';const d=m.ddd;
-  if(!keys.ddd)tags='';
-  else if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
-  else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
-  else if(d.none)tags='<span class="t">אין מידע על תכנים ב-DDD</span>';
-  else{
-    tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');
-    if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>';
-    if(h.yes.length)tags+=`</div><details class="all"><summary>כל האזהרות לפי הקהילה (${h.yes.length})</summary><ul>${h.yes.map(([n,y,no])=>`<li>${esc(n)} <small>(${y} כן / ${no} לא)</small></li>`).join('')}</ul></details><div>`;
+  if(m.watch){pv=`<div class="pv">${w.sub.map(p=>`<img src="${IMG(p.logo_path,'w92')}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`).join('')}${[...w.rent,...w.buy].length?`<span>${w.sub.length?'+ ':''}השכרה/קנייה</span>`:''}</div>`}
+  else if(m.det===true)pv='<div class="pv">לא זמין בסטרימינג בישראל כרגע</div>';
+  let tags='';
+  if(keys.ddd){
+    if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
+    else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
+    else if(d.none)tags='<span class="t">אין מידע על תכנים</span>';
+    else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
-  const L=[];
-  if(w?.link)L.push(`<a href="${esc(w.link)}" target="_blank" rel="noopener">איפה לראות</a>`);
-  if(m.imdb)L.push(`<a href="https://www.imdb.com/title/${esc(m.imdb)}/parentalguide" target="_blank" rel="noopener">IMDb Parents Guide</a>`);
-  L.push(`<a href="https://www.commonsensemedia.org/search/${encodeURIComponent(m.orig||m.title)}" target="_blank" rel="noopener">Common Sense</a>`);
-  if(d?.id)L.push(`<a href="https://www.doesthedogdie.com/media/${esc(d.id)}" target="_blank" rel="noopener">DDD</a>`);
-  const poster=m.poster?`<img class="po" src="https://image.tmdb.org/t/p/w185${esc(m.poster)}" alt="" loading="lazy">`:'<div class="po"></div>';
-  el.innerHTML=`${poster}<div class="bd"><h3>${esc(m.title)}</h3>
-    <div class="sub">${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
+  if(m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
+  el.innerHTML=`${m.poster?`<img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}
+    <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
+    <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
     <div class="scs">${sc.join('')}</div>${pv}
-    <div class="tags">${tags}</div>
+    ${tags?`<div class="tags">${tags}</div>`:''}
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
-    <div class="lk">${L.join('')}</div></div>`;
-  const gone=(st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||!!d.err));
+    <div class="open">לכל הפרטים ›</div></div>`;
+  const gone=(st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||!!d.err))||tooOld(m);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
 }
 function redrawAll(){list.forEach(draw)}
 function counts(){
-  const n=list.filter(m=>document.getElementById('m'+m.id)?.classList.contains('gone')).length,line=$('#hidLine');
-  line.hidden=!n;if(n)line.innerHTML=`הוסתרו ${n} סרטים בגלל תוכן <button type="button" id="showAll">${$('#list').classList.contains('all')?'להסתיר שוב':'להציג בכל זאת'}</button>`;
+  const n=list.filter(m=>document.getElementById(cid(m))?.classList.contains('gone')).length,line=$('#hidLine');
+  line.hidden=!n;if(n)line.innerHTML=`הוסתרו ${n} כותרים בגלל תוכן או גיל <button type="button" id="showAll">${$('#list').classList.contains('all')?'להסתיר שוב':'להציג בכל זאת'}</button>`;
 }
 $('#hidLine').onclick=e=>{if(e.target.id==='showAll'){$('#list').classList.toggle('all');counts()}};
+$('#list').onclick=e=>{const c=e.target.closest('.tk');if(c)openDet(store.get(c.dataset.k))};
+$('#list').onkeydown=e=>{if(e.key==='Enter'){const c=e.target.closest('.tk');if(c)openDet(store.get(c.dataset.k))}};
+
+/* ---------- detail sheet ---------- */
+async function openDet(m){
+  if(!m)return;openKey=m.key;$('#detBg').classList.add('on');document.body.classList.add('lock');
+  renderDet(m);$('#det').scrollTop=0;
+  if(!m.started){m.started=true;m.run=runId;await enrich(m)}
+  const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
+  if(!m.reviews){m.reviews='loading';T(`/${m.type}/${m.id}/reviews`).then(r=>{m.reviews=r.results||[];draw(m)}).catch(()=>{m.reviews=[];draw(m)})}
+  if(!m.jw){jw(m).then(()=>draw(m))}
+}
+function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
+function renderDet(m){
+  const d=m.d||{},tv=m.type==='tv',h=hits(m),w=subs(m.watch),o=m.omdb||{},dd=m.ddd;
+  const meta=[tv?'סדרה':'סרט',m.year,
+    tv?(d.number_of_seasons?`${d.number_of_seasons} עונות · ${d.number_of_episodes||'?'} פרקים`:''):(d.runtime?`${d.runtime} דק'`:''),
+    tv&&d.episode_run_time?.[0]?`${d.episode_run_time[0]} דק' לפרק`:'',m.cert,m.lang?langName(m.lang):'',
+    tv&&d.status?({'Returning Series':'עוד ממשיכה','Ended':'הסתיימה','Canceled':'בוטלה'}[d.status]||''):''].filter(Boolean).map(esc).join(' · ');
+  const boxes=[`<div class="box"><span>TMDB</span><b>${m.vote.toFixed(1)}</b><small>${K(m.votes)} מדרגים</small></div>`];
+  for(const r of o.r||[])boxes.push(`<div class="box"><span>${esc(RLAB[r.Source]||r.Source)}</span><b>${esc(String(r.Value).replace(/\/10+$/,''))}</b>${r.Source==='Internet Movie Database'&&o.votes?`<small>${esc(o.votes)} מדרגים</small>`:''}</div>`);
+  const sortLab={popularity:'הפופולריים',rating:'המדורגים',new:'החדשים'}[st.sort];
+  const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
+  let dub;const j=m.jw;
+  if(!j||j.loading)dub='<p class="note">בודקת דיבוב וכתוביות…</p>';
+  else if(j.state==='ok'||j.state==='nodata'){
+    dub=(j.dub?.length?`<p><span class="yes">יש דיבוב לעברית</span> ב: ${j.dub.map(esc).join(', ')}</p>`:j.state==='ok'?'<p>לא נמצא דיבוב לעברית בשירותים בישראל.</p>':'')+
+      (j.sub?.length?`<p><span class="yes">כתוביות בעברית</span> ב: ${j.sub.map(esc).join(', ')}</p>`:'')+
+      (j.state==='nodata'&&!j.dub?.length&&!j.sub?.length?'<p class="note">לשירותים של הכותר הזה אין מידע על שפות.</p>':'');
+  }else dub='<p class="note">אין לי מידע על דיבוב לכותר הזה.</p>';
+  dub+=`<p class="note">${ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' מדובב לעברית'),'לחפש בגוגל')}</p>`;
+  let warn='';
+  if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
+  else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
+  else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
+  else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
+  else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
+    warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
+      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}">${esc(n)} <small>(${y}/${no})</small></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+  const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
+  const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
+  const vid=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer')||(d.videos?.results||[]).find(v=>v.site==='YouTube');
+  let revs='';
+  if(m.reviews==='loading')revs='<p class="note">טוען ביקורות…</p>';
+  else if(Array.isArray(m.reviews)&&m.reviews.length)revs=m.reviews.slice(0,4).map(r=>{const t=String(r.content||'');
+    return `<div class="rev"><b>${esc(r.author)}</b>${r.author_details?.rating?` · ${esc(r.author_details.rating)}/10`:''}<p>${esc(t.slice(0,500))}${t.length>500?'…':''}</p>${r.url?ext(r.url,'לביקורת המלאה'):''}</div>`}).join('');
+  else revs='<p class="note">אין ביקורות ב-TMDB.</p>';
+  const recs=(d.recommendations?.results||[]).filter(r=>!r.adult).slice(0,15);
+  const L=[];
+  if(m.watch?.link)L.push(ext(m.watch.link,'איפה לראות (JustWatch)'));
+  if(m.imdb){L.push(ext(`https://www.imdb.com/title/${m.imdb}/`,'IMDb'),ext(`https://www.imdb.com/title/${m.imdb}/parentalguide`,'IMDb Parents Guide'),ext(`https://www.imdb.com/title/${m.imdb}/reviews`,'ביקורות IMDb'))}
+  L.push(ext('https://www.commonsensemedia.org/search/'+encodeURIComponent(m.orig||m.title),'Common Sense Media'));
+  L.push(ext('https://www.rottentomatoes.com/search?search='+encodeURIComponent(m.orig||m.title),'Rotten Tomatoes'));
+  if(!tv)L.push(ext('https://letterboxd.com/tmdb/'+m.id,'Letterboxd'));
+  if(dd?.id)L.push(ext('https://www.doesthedogdie.com/media/'+dd.id,'Does The Dog Die'));
+  L.push(ext(`https://www.themoviedb.org/${m.type}/${m.id}`,'TMDB'));
+  const sec=(t,b)=>b?`<section class="sec"><h4>${t}</h4>${b}</section>`:'';
+  $('#det').innerHTML=`<button class="x" id="x" aria-label="סגירה">✕</button>
+    <div class="hero">${m.backdrop?`<img src="${IMG(m.backdrop,'w780')}" alt="">`:''}</div>
+    <div class="din"><h2>${esc(m.title)}</h2>
+      ${m.orig&&m.orig!==m.title?`<div class="sub">${esc(m.orig)}</div>`:''}
+      <div class="sub">${meta}</div>
+      ${d.tagline?`<p class="tagl">${esc(d.tagline)}</p>`:''}
+      ${(d.genres||[]).length?`<div class="tags">${d.genres.map(g=>`<span class="t">${esc(g.name)}</span>`).join('')}</div>`:''}
+      ${m.det!==true&&m.det!=='err'?'<p class="note">טוען פרטים…</p>':''}
+      ${sec('ציונים',`<div class="boxes">${boxes.join('')}</div>
+        ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
+        ${o.awards?`<p><b>פרסים:</b> <span dir="ltr">${esc(o.awards)}</span></p>`:''}${keys.omdb?'':'<p class="note">ציוני IMDb, RT ו-Metacritic יופיעו אחרי הוספת מפתח OMDb.</p>'}`)}
+      ${sec('איפה רואים בישראל',m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?'<p>לא זמין כרגע בסטרימינג בישראל.</p>':'')}
+      ${sec('דיבוב וכתוביות',dub)}
+      ${sec('תכנים רגישים',warn)}
+      ${sec('עלילה',m.ov?`<p>${esc(m.ov)}</p>`:o.plot?`<p dir="ltr" style="text-align:left">${esc(o.plot)}</p>`:'')}
+      ${sec(tv?'יוצרים ושחקנים':'במאי ושחקנים',(dirs.length?`<p><b>${tv?'יוצרים':'בימוי'}:</b> ${dirs.map(esc).join(', ')}</p>`:'')+(cast.length?`<p><b>משחקים:</b> ${cast.map(esc).join(', ')}</p>`:''))}
+      ${vid?sec('טריילר',`<p>${ext('https://www.youtube.com/watch?v='+encodeURIComponent(vid.key),'▶ לצפייה בטריילר ביוטיוב')}</p>`):''}
+      ${sec('ביקורות',revs)}
+      ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
+      ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
+    </div>`;
+  $('#x').onclick=closeDet;
+  for(const b of document.querySelectorAll('#det .rec'))b.onclick=()=>{
+    const r=recs.find(x=>String(x.id)===b.dataset.id);if(r){const t=b.dataset.t==='tv'?'tv':'movie';openDet(makeItem(r,t))}};
+}
+$('#detBg').onclick=e=>{if(e.target.id==='detBg')closeDet()};
 
 /* ---------- settings ---------- */
-function openSheet(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#sheet').classList.add('on');$('#kT').focus()}
-function closeSheet(){$('#sheet').classList.remove('on')}
-$('#gear').onclick=openSheet;$('#cancel').onclick=closeSheet;
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-$('#save').onclick=async()=>{
+function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#sheet').classList.add('on')}
+function closeSettings(){$('#sheet').classList.remove('on')}
+$('#gear').onclick=openSettings;$('#cancel').onclick=closeSettings;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
+$('#save').onclick=()=>{
   keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();LS.set('mf_keys',keys);
-  dddDown='';closeSheet();if(keys.tmdb)loadLists();
+  dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
-$('#f').addEventListener('submit',e=>{e.preventDefault();search(false)});
+$('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();search(false)});
 $('#more').onclick=()=>{page++;search(true)};
 
 renderFilters();
-if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSheet()}
+if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSettings()}
 }
 </script>
 </body>
