@@ -282,6 +282,9 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <label class="lbl" for="kM">MDBList – ציוני Letterboxd, קהל RT, Trakt וגיל Common Sense</label>
     <input class="field" id="kM" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://mdblist.com/preferences/" target="_blank" rel="noopener">mdblist.com/preferences</a> · אחרי כניסה, תחת API Access · 1,000 בדיקות ביום בחינם</p>
+    <label class="lbl" for="kV">Tavily – חיפוש ברשת אם כותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר</label>
+    <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
+    <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי ומה שצפיתי למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
@@ -310,7 +313,7 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
-const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:''},LS.get('mf_keys',{}));
+const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
@@ -563,8 +566,50 @@ function dubState(m){
   if(m.sa?.rows?.length||m.jw?.state==='ok')return'no';
   return'unknown';
 }
+/* ---------- Israeli TV services (Cellcom TV, HOT, yes, Partner) – not in any streaming database ---------- */
+const IL_TV=[['סלקום TV',/סלקום|cellcom/i],['yes',/\byes\+?(?=[\s.,)]|$)|\bיס\b|סטינג|sting ?tv/i],['HOT',/\bHOT\b|הוט\b|נקסט ?TV|next ?tv/i],['פרטנר TV',/פרטנר|partner ?tv/i],
+  ['כאן 11',/כאן ?11|כאן חינוכית/],['קשת 12',/קשת ?12|\bקשת\b/],['רשת 13',/רשת ?13|ערוץ 13/],['ערוץ 14',/ערוץ 14/]];
+const ilFromText=t=>IL_TV.filter(([,re])=>re.test(t)).map(([n])=>n);
+/* 1. Hebrew Wikipedia (via the Wikidata id TMDB gives): sentences about broadcast in Israel */
+async function wikiIL(m){
+  if(m.wk)return;m.wk={loading:true};
+  const ck='wk:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<14*864e5){m.wk=c;return}
+  try{
+    const qid=m.d?.external_ids?.wikidata_id;let title='';
+    if(qid){const j=await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=sitelinks&sitefilter=hewiki&format=json&origin=*`)).json();title=j.entities?.[qid]?.sitelinks?.hewiki?.title||''}
+    if(!title){m.wk={t:Date.now(),prov:[],hits:[]};LS.set(ck,m.wk);return}
+    const p=await (await fetch(`https://he.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(title)}&prop=wikitext&format=json&origin=*&redirects=1`)).json();
+    const wt=(p.parse?.wikitext?.['*']||'').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'').replace(/\{\{[^{}]*\}\}/g,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}/g,'').replace(/<[^>]+>/g,'');
+    const sents=wt.split(/(?<=[.\n])/).map(x=>x.trim()).filter(x=>/בישראל|ישראלי/.test(x)&&x.length<400);
+    const prov=new Set(),hits=[];
+    for(const x of sents){const f=ilFromText(x);if(f.length){f.forEach(n=>prov.add(n));if(hits.length<3)hits.push(x)}}
+    m.wk={t:Date.now(),title,prov:[...prov],hits};LS.set(ck,m.wk);
+  }catch(e){m.wk={t:Date.now(),prov:[],hits:[],err:1}}
+}
+/* 2. Web search (Tavily, user's key) for pages that mention the title together with an Israeli service */
+async function netIL(m){
+  if(m.net||!keys.tv)return;m.net={loading:true};
+  const ck='net:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<7*864e5){m.net=c;return}
+  const he=m.title||'',en=m.orig||'';
+  const q=`"${he}" ${en&&en!==he?`"${en}" `:''}סלקום tv OR yes OR hot OR פרטנר צפייה`;
+  try{
+    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q),{headers:{'X-Tavily-Key':keys.tv}});
+    if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432){m.net={err:'limit'};return}
+    if(!r.ok){m.net={err:'http'};return}
+    const j=await r.json();const low=x=>String(x||'').toLowerCase();
+    const found=[];
+    for(const x of j.results||[]){
+      const txt=`${x.title} ${x.content}`;if(!(txt.includes(he)||(en&&low(txt).includes(low(en)))))continue;
+      const f=ilFromText(`${x.url} ${txt}`).filter(n=>['סלקום TV','yes','HOT','פרטנר TV'].includes(n));
+      if(f.length)found.push({url:x.url,title:x.title,prov:f});
+    }
+    m.net={t:Date.now(),prov:[...new Set(found.flatMap(x=>x.prov))],found:found.slice(0,5)};LS.set(ck,m.net);
+  }catch(e){m.net={err:'http'}}
+}
+const ilAlt=m=>[...new Set([...(m.wk?.prov||[]),...(m.net?.prov||[])])];
 function afterDetails(m){
   needDub(m);
+  if(m.det===true&&!subs(m.watch).sub.length&&!m.wk)wikiIL(m).then(()=>draw(m));
   if(m.det!==true)return;
   if(m.imdb&&keys.omdb&&!m.omdb)omdb(m).then(()=>draw(m));
   if(keys.ddd&&!m.ddd)dddQueue(m);
@@ -763,7 +808,7 @@ function filteredOut(m){
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(tooOld(m))return true;
   if(m.det===true&&st.onlyIL){const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
-    if(!ids.length)return true;if(st.prov.length&&!ids.some(i=>st.prov.includes(i)))return true}
+    if(!ids.length&&!ilAlt(m).length)return true;if(ids.length&&st.prov.length&&!ids.some(i=>st.prov.includes(i)))return true}
   if(st.binge&&m.type==='tv'&&m.d){const d=m.d,ended=d.status==='Ended',n=d.number_of_seasons||0;
     if(st.binge==='ended'&&!ended)return true;if(st.binge==='short'&&(!ended||n>3))return true;
     if(st.binge==='mini'&&!(d.type==='Miniseries'||(ended&&n===1)))return true;}
@@ -818,6 +863,7 @@ function draw(m){
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
+  if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
   const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
   el.innerHTML=`<div class="pw">${m.poster?`<img class="pb" src="${IMG(m.poster,'w92')}" alt="" aria-hidden="true" loading="lazy"><img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}</div>
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
@@ -848,10 +894,24 @@ async function openDet(m){
   if(!m.started){m.started=true;m.run=runId;await enrich(m)}
   const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
   if(!m.jw){jw(m).then(()=>draw(m))}
+  if(!m.wk)wikiIL(m).then(()=>draw(m));
+  if(keys.tv&&!m.net)netIL(m).then(()=>draw(m));
   if(keys.sa&&!m.sa){sa(m).then(()=>draw(m))}
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 const isHe=t=>/[\u0590-\u05FF]/.test(t);const trA=t=>isHe(t)?'':` data-tr="${esc(t)}"`;
+function ilBox(m){
+  let h='';const wk=m.wk,n=m.net;
+  if(wk?.prov?.length)h+=`<p><span class="yes">לפי ויקיפדיה העברית: ${esc(wk.prov.join(', '))}</span></p>${wk.hits.length?`<details class="all"><summary>מה כתוב שם</summary>${wk.hits.map(x=>`<p>${esc(x)}</p>`).join('')}${ext('https://he.wikipedia.org/wiki/'+encodeURIComponent(wk.title),'לערך בוויקיפדיה')}</details>`:''}`;
+  else if(wk&&!wk.loading)h+='<p class="note">בוויקיפדיה העברית לא מוזכר שירות ישראלי לכותר הזה.</p>';
+  else h+='<p class="note">בודקת בוויקיפדיה העברית…</p>';
+  if(!keys.tv)h+='<p class="note">לבדיקה אוטומטית ברשת אם הכותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר צריך מפתח Tavily בהגדרות.</p>';
+  else if(!n||n.loading)h+='<p class="note">מחפשת ברשת אזכורים בסלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
+  else if(n.err)h+=`<p class="note">${n.err==='key'?'מפתח Tavily לא תקין':n.err==='limit'?'נגמרה המכסה החודשית של Tavily':'החיפוש ברשת נכשל'}</p>`;
+  else if(n.found.length)h+=`<p><span class="yes">נמצא ברשת: ${esc(n.prov.join(', '))}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul><p class="note">אלה אזכורים ברשת ולא אישור מהשירות עצמו – כדאי להציץ בקישור.</p>`;
+  else h+='<p class="note">לא נמצאו ברשת אזכורים של הכותר בסלקום TV, ‏HOT, ‏yes או פרטנר.</p>';
+  return h;
+}
 function renderDet(m){
   const d=m.d||{},tv=m.type==='tv',h=hits(m),w=subs(m.watch),o=m.omdb||{},dd=m.ddd;
   const meta=[tv?'סדרה':'סרט',m.year,
@@ -913,7 +973,7 @@ function renderDet(m){
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
         ${o.awards?`<p><b>פרסים:</b> <span dir="ltr"${trA(o.awards)}>${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
-      ${sec('איפה רואים בישראל',(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>':'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`)}
+      ${sec('איפה רואים בישראל',(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?(ilAlt(m).length?'<p>לא נמצא בשירותי הסטרימינג הבינלאומיים, אבל ראו למטה.</p>':'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>'):'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`+ilBox(m))}
       ${sec('דיבוב וכתוביות',dub)}
       ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
       ${sec('עלילה',m.ov?`<p>${esc(m.ov)}</p>`:o.plot?`<p dir="ltr" style="text-align:left"${trA(o.plot)}>${esc(o.plot)}</p>`:'')}
@@ -950,7 +1010,7 @@ async function applyTr(){
 }
 
 /* ---------- settings ---------- */
-function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#kM').value=keys.mdb;$('#bkMsg').textContent='';$('#sheet').classList.add('on')}
+function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#kM').value=keys.mdb;$('#kV').value=keys.tv;$('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
 $('#reload').onclick=()=>location.reload();
@@ -959,14 +1019,14 @@ addEventListener('scroll',()=>{$('#toTop').hidden=scrollY<500},{passive:true});$
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
 $('#save').onclick=()=>{
-  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();keys.mdb=$('#kM').value.trim();LS.set('mf_keys',keys);tops=null;if(keys.sa)loadTops().then(redrawAll);
+  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();keys.mdb=$('#kM').value.trim();keys.tv=$('#kV').value.trim();LS.set('mf_keys',keys);tops=null;if(keys.sa)loadTops().then(redrawAll);
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
-$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),list:lib.list,seen:lib.seen}))));
+$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),tv:$('#kV').value.trim(),list:lib.list,seen:lib.seen}))));
   try{await navigator.clipboard.writeText(code);$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.'}catch(e){$('#impTxt').value=code;$('#impTxt').select();$('#bkMsg').textContent='לא הצלחתי להעתיק אוטומטית – הקוד בשדה, אפשר להעתיק אותו ידנית.'}};
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
-  $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
+  $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();search(false)});
 $('#more').onclick=()=>{page++;search(true)};
 $('#hot').onclick=()=>hotNow();
