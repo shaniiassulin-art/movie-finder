@@ -40,6 +40,12 @@ button,input,select{font:inherit;color:inherit}
 .ab[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .abs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tk.seen .pw{opacity:.55}
+.aisum{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.aisum .t{background:var(--chip)}
+textarea.field{resize:vertical;line-height:1.5;font-family:inherit}
+details.how{margin-top:8px;font-size:14px;color:var(--mute)}
+details.how summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--link);font-weight:700}
+details.how ul{padding-inline-start:18px;margin:6px 0}
 .acts{display:flex;gap:8px;flex:none}
 #toTop{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0005;cursor:pointer}
 #toTop[hidden]{display:none}
@@ -172,6 +178,25 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <button type="button" data-v="movie">סרטים</button><button type="button" data-v="tv">סדרות</button>
     </div>
 
+    <label class="lbl" for="ai">מה בא לך? (תיאור חופשי)</label>
+    <textarea class="field" id="ai" rows="2" placeholder="למשל: סרט קליל ומצחיק בלי עצב · סדרה קוריאנית רומנטית לבינג · מותחן בריטי חדש וקצר"></textarea>
+    <button type="button" class="go" id="aiGo" style="margin-top:10px">חפשי לפי התיאור</button>
+    <div id="aiSum" class="aisum" hidden></div>
+    <details class="how"><summary>איך החיפוש לפי תיאור עובד?</summary>
+      <p>אני קורא את התיאור ומחפש בו מילים מוכרות, ומתרגם כל אחת לסינון אמיתי. אחר כך מעדכן את הסינון למטה ומריץ חיפוש רגיל, כך שתמיד אפשר לראות ולשנות מה נקבע:</p>
+      <ul>
+        <li><b>ז'אנר:</b> מצחיק ← קומדיה, רומנטי ← רומנטיקה, מותח ← מותחן, מפחיד ← אימה, בלש ← פשע ועוד. כמה ז'אנרים ביחד ("רומנטי ומצחיק") צריכים להתקיים כולם.</li>
+        <li><b>שלילה:</b> "בלי אימה", "לא דרמה" ← הז'אנר מוחרג.</li>
+        <li><b>מצב רוח:</b> קליל, משמח, לא עצוב ← בלי אימה, מלחמה ומותחנים, ומסננים מוות של דמות ראשית, מחלה סופנית, סוף עצוב והתאבדות.</li>
+        <li><b>אורך ותקופה:</b> קצר, ארוך, ישן, קלאסי, חדש, שנות ה-90, שנה מסוימת.</li>
+        <li><b>שפה ומקור:</b> ישראלי, קוריאני, יפני, ספרדי, צרפתי, טורקי, הודי ועוד. "מדובב" ← רק עם דיבוב לעברית.</li>
+        <li><b>סוג:</b> סרט, סדרה, בינג, מיני-סדרה, לילדים.</li>
+        <li><b>איכות:</b> מעולה, חובה, מומלץ ← ציון 7.5 ומעלה. פופולרי ← מיון לפי פופולריות.</li>
+        <li><b>נושאים:</b> חג המולד, שוד, ספורט, חתונה, תיכון, סיפור אמיתי, חלל, מסע בזמן, גיבורי על, ריגול, הישרדות ועוד. אלה מחפשים מילות מפתח ב-TMDB.</li>
+      </ul>
+      <p>זה לא בינה מלאכותית אלא מילון של ביטויים, אז ניסוח פשוט עובד הכי טוב. מה שלא כתבת נשאר לפי ההגדרות האישיות שלך (שירותים, תכנים להימנע, דיבוב).</p>
+    </details>
+
     <label class="lbl" for="q">חיפוש לפי שם (לא חובה)</label>
     <input class="field" id="q" type="search" placeholder="למשל: Paddington או שטיסל" autocomplete="off">
     <p class="hint" style="margin-top:6px">חיפוש לפי שם מוצא גם סרטים וגם סדרות. בלי שם, מוצגים כותרים לפי הסינון.</p>
@@ -195,7 +220,10 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <div><label class="lbl" for="sort">מיון</label>
         <select class="field" id="sort"><option value="must">סרטי חובה קודם</option><option value="popularity">הכי פופולריים</option><option value="rating">הכי מדורגים</option><option value="new">הכי חדשים</option></select></div>
     </div>
+    <div id="bingeBox"><label class="lbl" for="binge">סדרות לבינג</label>
+      <select class="field" id="binge"><option value="">כל הסדרות</option><option value="ended">רק סדרות שהסתיימו (כל העונות כבר בחוץ)</option><option value="short">הסתיימו ועד 3 עונות</option><option value="mini">מיני-סדרות (עונה אחת)</option></select></div>
     <label class="chk"><input type="checkbox" id="noKids"> בלי תוכן לילדים ומשפחה</label>
+    <div id="kwBox" hidden><span class="lbl">נושאים מהתיאור</span><div class="chips" id="kw"></div></div>
 
     <details class="adv" id="adv">
       <summary>סינון מתקדם</summary>
@@ -284,10 +312,10 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
-for(const k of['genres','noGenres','prov','avoid','avoidT'])if(!Array.isArray(st[k]))st[k]=[];
+for(const k of['genres','noGenres','prov','avoid','avoidT','kw'])if(!Array.isArray(st[k]))st[k]=[];
 const save=()=>LS.set('mf_state',st);
 
 const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
@@ -327,7 +355,8 @@ async function T(path,params={}){
 
 /* ---------- filters UI ---------- */
 function setStatus(t,err){const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)}
-function renderType(){for(const b of document.querySelectorAll('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type)}
+function renderType(){for(const b of document.querySelectorAll('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type);$('#bingeBox').hidden=st.type!=='tv'}
+function renderKw(){$('#kwBox').hidden=!st.kw.length;$('#kw').innerHTML=st.kw.map((k,i)=>`<button type="button" class="chip" aria-pressed="true" data-i="${i}">${esc(k.he)} ✕</button>`).join('')}
 function renderProv(){
   const ps=providers[st.type];if(!ps.length)return;
   $('#prov').innerHTML=ps.map(x=>`<button type="button" class="chip" data-id="${x.provider_id}" aria-pressed="${st.prov.includes(x.provider_id)}">${x.logo_path?`<img src="${IMG(x.logo_path,'w92')}" alt="">`:''}${esc(x.provider_name)}</button>`).join('');
@@ -341,14 +370,15 @@ function renderFilters(){
   renderType();
   $('#lang').innerHTML=LANGS.map(c=>`<option value="${c}">${c?esc(langName(c)):'כל השפות'}</option>`).join('');
   $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('');
-  for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
+  for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
   $('#notIL').checked=!st.onlyIL;$('#notIL').onchange=e=>{st.onlyIL=!e.target.checked;save();redrawAll()};
   for(const id of['rent','noKids','hide','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='150'||st.score!=='6')$('#adv').open=true;
 }
 $('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
 $('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1);b.setAttribute('aria-pressed',i<0);save()};
-$('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id;
+$('#kw').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.kw.splice(+b.dataset.i,1);save();renderKw()};
+$('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.gAnd=false;const id=+b.dataset.id;
   if(st.genres.includes(id)){st.genres=st.genres.filter(x=>x!==id);st.noGenres.push(id)}
   else if(st.noGenres.includes(id))st.noGenres=st.noGenres.filter(x=>x!==id);else st.genres.push(id);save();renderGenres()};
 $('#avoidT').onclick=e=>{const b=e.target.closest('.chip');if(b)toggleAvoidT(st.avoidT[+b.dataset.i])};
@@ -364,6 +394,82 @@ async function loadLists(){
   }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
 }
 
+/* ---------- free-text description -> filters (a phrase dictionary, not AI) ---------- */
+const NEG=/(^|\s)(בלי|ללא|לא|אין|בלא|ולא|ובלי|וללא)\s+(\S+\s+)?$/;
+const GEN=[
+ [/מצחיק|קומדי|הומור|צחוק|קורע|משעשע/,35,35,'קומדיה'],[/רומנטי|אהבה|רומקום|רומנטיק/,10749,null,'רומנטיקה','romance'],
+ [/מותח|מתח|ת'?רילר/,53,null,'מותחן','suspense'],[/אקשן|פעולה|מכות|קרבות/,28,10759,'אקשן'],[/הרפתק/,12,10759,'הרפתקאות'],
+ [/אימה|מפחיד|הורור|מבהיל/,27,null,'אימה','horror'],[/מדע ?בדיוני|מד"ב|עתידני/,878,10765,'מדע בדיוני'],[/פנטזי|קסם|קסומ|כשפ/,14,10765,'פנטזיה'],
+ [/פשע|בלש|משטר|גנגסטר|מאפיה|פשיע/,80,80,'פשע'],[/מסתורי|תעלומ/,9648,9648,'מסתורין'],[/תיעוד|דוקו/,99,99,'תיעודי'],
+ [/היסטורי|תקופתי/,36,null,'היסטוריה','period drama'],[/מלחמ/,10752,10768,'מלחמה'],[/מוזיק|מחזמר/,10402,null,'מוזיקה','musical'],
+ [/מערבון|קאובוי/,37,37,'מערבון'],[/דרמ/,18,18,'דרמה']];
+const LANGW=[[/ישראלי|ישראלית/,'he','ישראלי'],[/קוריאנ/,'ko','קוריאני'],[/יפני|אנימה/,'ja','יפני'],[/ספרדי|ספרדית/,'es','ספרדי'],
+ [/צרפתי|צרפתית/,'fr','צרפתי'],[/טורקי/,'tr','טורקי'],[/הודי|בוליווד/,'hi','הודי'],[/איטלקי/,'it','איטלקי'],[/גרמני/,'de','גרמני'],
+ [/דני|דנית/,'da','דני'],[/שוודי/,'sv','שוודי'],[/נורווגי/,'no','נורווגי'],[/סיני|סינית/,'zh','סיני']];
+const TOPICS=[[/חג המולד|כריסמס/,'christmas','חג המולד'],[/שוד/,'heist','שוד'],[/ספורט/,'sport','ספורט'],[/כדורגל/,'soccer','כדורגל'],
+ [/חתונ/,'wedding','חתונה'],[/תיכון|בית ספר/,'high school','תיכון'],[/סיפור אמיתי|מבוסס על/,'based on true story','סיפור אמיתי'],
+ [/חלל|חללית|אסטרונאוט/,'space','חלל'],[/זומבי/,'zombie','זומבים'],[/מסע בזמן|מסעות בזמן/,'time travel','מסע בזמן'],
+ [/גיבורי על|גיבור על/,'superhero','גיבורי על'],[/ריגול|מרגל/,'spy','ריגול'],[/הישרדות|לשרוד/,'survival','הישרדות'],
+ [/ערפד/,'vampire','ערפדים'],[/חייזר/,'alien','חייזרים'],[/דינוזאור/,'dinosaur','דינוזאורים'],[/פיראט/,'pirate','פיראטים'],
+ [/נקמה/,'revenge','נקמה'],[/בישול|שף|מטבח/,'cooking','בישול'],[/ריקוד|רוקד/,'dance','ריקוד'],[/בית משפט|עורך דין|עורכי דין/,'lawyer','עורכי דין'],
+ [/בית חולים|רופא/,'hospital','בית חולים'],[/טיול בדרכים|רואד טריפ/,'road trip','טיול בדרכים'],[/חברות אמיתית|חברים טובים/,'friendship','חברות'],
+ [/התבגרות/,'coming of age','התבגרות'],[/קיץ/,'summer','קיץ'],[/אי בודד/,'deserted island','אי בודד']];
+const SAD=['death','illness','grief','suicide'];
+async function kwId(q){
+  const c=LS.get('kwid:'+q,null);if(c)return c;
+  try{const r=await T('/search/keyword',{query:q});const k=(r.results||[]).find(x=>x.name.toLowerCase()===q)||(r.results||[])[0];if(k){LS.set('kwid:'+q,k.id);return k.id}}catch(e){}
+  return null;
+}
+async function fromText(){
+  const raw=$('#ai').value.trim();if(!raw)return;
+  if(!keys.tmdb)return openSettings();
+  if(!providers.movie.length&&!(await loadLists()))return;
+  const t=' '+raw.replace(/[֑-ׇ]/g,'').replace(/[.,!?;:()\-–"]/g,' ').replace(/\s+/g,' ')+' ';
+  const at=re=>{const m=re.exec(t);return m?{i:m.index,neg:NEG.test(t.slice(Math.max(0,m.index-16),m.index))}:null};
+  const said=[];
+  // type
+  let type=st.type;const ser=at(/סדר(ה|ות)|עונות|בינג|מיני ?סדר/),mov=at(/סרט/);
+  if(ser&&(!mov||ser.i<mov.i))type='tv';else if(mov)type='movie';
+  if(type!==st.type){st.type=type}said.push(type==='tv'?'סדרות':'סרטים');
+  // reset content filters (personal settings stay)
+  Object.assign(st,{genres:[],noGenres:[],gAnd:false,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',binge:'',kw:[],sort:'must'});
+  const tv=type==='tv';
+  for(const[re,mg,tg,he,en]of GEN){const h=at(re);if(!h)continue;const id=tv?tg:mg;
+    if(!id){if(!h.neg&&en){const k=await kwId(en);if(k){st.kw.push({id:k,he});said.push(he+' (לפי מילת מפתח)')}}continue}
+    if(h.neg){st.noGenres.push(id);said.push('בלי '+he)}else{st.genres.push(id);said.push(he)}}
+  st.genres=[...new Set(st.genres)];st.noGenres=[...new Set(st.noGenres)].filter(x=>!st.genres.includes(x));
+  if(st.genres.length>1){st.gAnd=true;said.push('(כל הז\'אנרים ביחד)')}
+  const anim=at(/מצויר|אנימצי/);if(anim){st.anim=anim.neg?'no':'only';said.push(anim.neg?'בלי אנימציה':'אנימציה')}
+  const light=at(/קליל|\sקלה?\s|לא כבד|רגוע|נעים|פיל ?גוד|משמח|שמח|אופטימי|כיפי|כייפי|חמוד|מחמם/),notSad=at(/לא עצוב|בלי עצב|לא מדכא|לא בוכים|בלי דמעות|לא טרגי/);
+  if((light&&!light.neg)||notSad){
+    if(light&&!light.neg){for(const x of tv?[]:[27,10752,53])if(!st.genres.includes(x))st.noGenres.push(x);said.push('קליל: בלי אימה, מלחמה ומותחנים')}
+    for(const g of SAD)if(!st.avoid.includes(g))st.avoid.push(g);st.hide=true;said.push('בלי מוות של דמות ראשית, מחלה סופנית, סוף עצוב והתאבדות');
+  }
+  const kids=at(/לילדים|עם הילדים|לכל המשפחה|משפחתי/);if(kids&&!kids.neg){st.noKids=false;st.genres.push(tv?10762:10751);if(!tv)st.cert='PG';said.push('לכל המשפחה')}
+  if(at(/בינג/)){st.binge='short';said.push('לבינג: הסתיימה ועד 3 עונות')}
+  if(at(/מיני ?סדר/)){st.binge='mini';said.push('מיני-סדרה')}
+  const sh=at(/קצר|קצרה|קצרים/),lo=at(/ארוך|ארוכה|אפי/);
+  if(sh&&!sh.neg){st.runtime=tv?'30':'90';said.push(tv?'פרקים קצרים (עד 30 דק\')':'קצר (עד 90 דק\')')}
+  else if(lo&&!lo.neg){st.runtime='121';said.push('ארוך')}
+  const y=new Date().getFullYear(),dec=/שנות ה ?(\d0|2000)/.exec(t)||/(\d0)'?s/.exec(t),yr=/(19[2-9]\d|20[0-3]\d)/.exec(t);
+  if(dec){const d=dec[1]==='2000'?2000:(+dec[1]>=30?1900:2000)+ +dec[1];st.yFrom=String(d);st.yTo=String(d+9);said.push(`${d}–${d+9}`)}
+  else if(yr){st.yFrom=st.yTo=yr[1];said.push(yr[1])}
+  else if(at(/ישן|קלאסי|נוסטלג/)){st.yTo='1999';said.push('ישן (עד 1999)')}
+  else if(at(/חדש|עדכני|אחרונ/)){st.yFrom=String(y-3);said.push(`חדש (מ-${y-3})`)}
+  for(const[re,code,he]of LANGW){const h=at(re);if(h&&!h.neg){st.lang=code;said.push('שפה: '+he);break}}
+  if(at(/מדובב|דיבוב/)){st.dubOnly=true;said.push('רק עם דיבוב לעברית')}
+  if(at(/מעולה|הכי טוב|מומלץ|איכותי|חובה|קאלט|מושלם|מופת|יצירת/)){st.score='7.5';said.push('ציון 7.5 ומעלה')}
+  if(at(/פופולרי|מפורסם|כולם מדברים|להיט|טרנד/)){st.sort='popularity';said.push('הכי פופולריים')}
+  const topics=TOPICS.filter(([re])=>at(re));
+  for(const[,en,he]of topics){const id=await kwId(en);if(id){st.kw.push({id,he});said.push('נושא: '+he)}}
+  save();renderFilters();renderType();renderProv();renderGenres();renderKw();
+  const box=$('#aiSum');box.hidden=false;
+  box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('')+(said.length<2?'<span class="note">לא זיהיתי הרבה – נסי מילים כמו מצחיק, רומנטי, קצר, קוריאני.</span>':'');
+  $('#q').value='';search(false);
+}
+$('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
+$('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
+
 /* ---------- search ---------- */
 function discoverParams(pg){
   const tv=st.type==='tv',dk=tv?'first_air_date':'primary_release_date',p={language:'he-IL',include_adult:'false',page:pg};
@@ -371,7 +477,7 @@ function discoverParams(pg){
     p.with_watch_monetization_types=st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads'}
   const inc=[...st.genres],ex=[...st.noGenres];
   if(st.anim==='no')ex.push(16);if(st.noKids)ex.push(...KIDS[st.type]);
-  if(st.anim==='only')p.with_genres=[16,...inc].join(',');else if(inc.length)p.with_genres=inc.join('|');
+  if(st.anim==='only')p.with_genres=[16,...inc].join(',');else if(inc.length)p.with_genres=inc.join(st.gAnd?',':'|');
   if(ex.length)p.without_genres=[...new Set(ex)].join(',');
   if(st.score!=='0')p['vote_average.gte']=st.score;
   p['vote_count.gte']=st.sort==='must'?Math.max(+st.votes,tv?100:300):st.votes;
@@ -381,6 +487,8 @@ function discoverParams(pg){
   if(st.runtime==='121')p['with_runtime.gte']=121;else if(st.runtime)p['with_runtime.lte']=st.runtime;
   p.sort_by={must:'vote_average.desc',popularity:'popularity.desc',rating:'vote_average.desc',new:dk+'.desc'}[st.sort];
   if(!tv&&st.cert){p.certification_country='US';p['certification.lte']=st.cert}
+  if(tv&&st.binge){if(st.binge==='mini')p.with_type=2;else p.with_status=3}
+  if(st.kw.length)p.with_keywords=st.kw.map(k=>k.id).join('|');
   return p;
 }
 function makeItem(r,type){
@@ -656,6 +764,9 @@ function filteredOut(m){
   if(tooOld(m))return true;
   if(m.det===true&&st.onlyIL){const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
     if(!ids.length)return true;if(st.prov.length&&!ids.some(i=>st.prov.includes(i)))return true}
+  if(st.binge&&m.type==='tv'&&m.d){const d=m.d,ended=d.status==='Ended',n=d.number_of_seasons||0;
+    if(st.binge==='ended'&&!ended)return true;if(st.binge==='short'&&(!ended||n>3))return true;
+    if(st.binge==='mini'&&!(d.type==='Miniseries'||(ended&&n===1)))return true;}
   if(mode==='search'&&!$('#q').value.trim())return false;
   if(mode==='hot'&&m.type!==st.type)return true;
   const g=m.g||[];
@@ -710,7 +821,7 @@ function draw(m){
   const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
   el.innerHTML=`<div class="pw">${m.poster?`<img class="pb" src="${IMG(m.poster,'w92')}" alt="" aria-hidden="true" loading="lazy"><img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}</div>
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
-    <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}</div>
+    <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}${m.type==='tv'&&m.d?.number_of_seasons?` · ${m.d.number_of_seasons} עונות${m.d.status==='Ended'?' · הסתיימה':m.d.status==='Returning Series'?' · עוד ממשיכה':''}`:''}</div>
     <div class="scs">${sc.join('')}</div>${pv}
     ${tags?`<div class="tags">${tags}</div>`:''}
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
@@ -862,7 +973,7 @@ $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
 updMine();
 
-renderFilters();renderAvoidT();
+renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
 if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSettings()}
 }
