@@ -137,6 +137,9 @@ table.dub th{font-size:13px;color:var(--mute);font-weight:600}
 .note{font-size:14px;color:var(--mute)}
 .yes{color:var(--teal);font-weight:700}
 ul.warns{margin:6px 0;padding-inline-start:20px;direction:ltr;text-align:left;font-size:14px}
+ul.warns li{margin:4px 0}
+.av1{margin-inline-start:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:600 12px Assistant,Arial,sans-serif;cursor:pointer;vertical-align:middle}
+.av1[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
 ul.warns li.bad{color:var(--warn);font-weight:700}
 .rev{border-top:1px solid var(--line);padding:10px 0}
 .rev p{font-size:14px;direction:ltr;text-align:left;white-space:pre-line;margin:4px 0}
@@ -211,6 +214,8 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <span class="lbl">מה לא בא לי לראות</span>
     <p class="hint">נבדק מול Does The Dog Die לפי הצבעות קהילה.</p>
     <div class="chips" id="avoid"></div>
+    <div id="avoidTBox" hidden><p class="hint" style="margin-top:12px">אזהרות מדויקות שבחרת מתוך הכרטיסים (לחיצה מסירה):</p><div class="chips" id="avoidT"></div></div>
+    <p class="hint" style="margin-top:8px">רוצה לסנן משהו מדויק? בכרטיס של כל סרט, ברשימת "כל מה שהקהילה סימנה", אפשר ללחוץ "להימנע" ליד כל אזהרה.</p>
     <label class="chk"><input type="checkbox" id="hide"> להסתיר כותרים שמכילים את מה שסימנתי</label>
     <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים בלי מידע על תכנים</label>
     <label class="chk"><input type="checkbox" id="hideSeen"> להסתיר מה שכבר צפיתי</label>
@@ -278,20 +283,25 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,avoidT:[]};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
-for(const k of['genres','noGenres','prov','avoid'])if(!Array.isArray(st[k]))st[k]=[];
+for(const k of['genres','noGenres','prov','avoid','avoidT'])if(!Array.isArray(st[k]))st[k]=[];
 const save=()=>LS.set('mf_state',st);
 
+const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
 const GROUPS=[
- {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scene|sexual (content|activity|situation)|sexualiz|nud|naked|intercourse|orgy|stripp/i},
- {id:'assault',he:'אונס ותקיפה מינית',re:/rape|sexual(ly)? (assault|abuse)|molest|incest|pedophil|groom/i},
- {id:'violence',he:'אלימות ודם',re:/gore|blood|tortur|stab|shot|shoot|decapitat|dismember|beaten|murder|kill|violen|mutilat|squash|gun/i},
- {id:'animals',he:'פגיעה בבעלי חיים',re:/\bdogs?\b|\bcats?\b|horse|animal|\bpets?\b|\bbirds?\b/i},
- {id:'suicide',he:'התאבדות ופגיעה עצמית',re:/suicid|self[- ]?harm|overdos/i},
- {id:'drugs',he:'סמים ואלכוהול',re:/drug|alcohol|drunk|addict/i},
- {id:'scary',he:'פחדים וקפיצות',re:/jump ?scare|spider|clown|ghost|possess|demon/i}];
+ {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scenes?|sexual (content|activity|situation)|sexualiz|\bnud(e|ity)|naked|intercourse|orgy|stripp/i},
+ {id:'assault',he:'אונס ותקיפה מינית',re:/\brap(e|ed|ist)\b|sexual(ly)? (assault|abuse)|molest|incest|pedophil|grooming/i},
+ {id:'violence',he:'אלימות ודם',re:/\bgore\b|\bblood(y)?\b|tortur|\bstabb?(ed|ing)?\b|\bshot\b|shooting|gunfire|\bguns?\b|decapitat|dismember|beaten|\bbeat(en)? up\b|murder|violen|mutilat|massacre|genocide/i},
+ {id:'death',he:'מוות של דמות',re:/\bdies?\b|\bdeath\b|\bdead\b|\bkill(ed|s)?\b|funeral|\bdying\b/i,not:ANIMAL},
+ {id:'illness',he:'מחלה קשה',re:/cancer|terminal|\bill(ness)?\b|disease|dementia|alzheim|chemo|\bcoma\b|paraly|hospice|seizure|\bals\b|disabilit/i},
+ {id:'grief',he:'אבל ועצב כבד',re:/grie[fv]|mourn|sad ending|bittersweet|depress|\bcry(ing)?\b|loss of a|widow|orphan/i},
+ {id:'suicide',he:'התאבדות והמתת חסד',re:/suicid|self[- ]?harm|overdos|euthan|assisted (death|dying)|kills? (him|her|them)self/i},
+ {id:'kids',he:'פגיעה בילדים',re:/\b(child|kid|baby|infant|babies|children)\b.*\b(dies?|death|abuse|harm|hurt|kidnap|killed)|miscarr|stillb/i},
+ {id:'animals',he:'פגיעה בבעלי חיים',re:ANIMAL},
+ {id:'drugs',he:'סמים ואלכוהול',re:/\bdrugs?\b|alcohol|drunk|addict/i},
+ {id:'scary',he:'פחדים וקפיצות',re:/jump ?scares?|spiders?|clowns?|ghosts?|possess|demon/i}];
 const LANGS=['','en','he','es','fr','ko','ja','tr','de','it','hi','da','sv','no','pt','zh','ar','ru','pl','nl'];
 const AGE={G:0,'TV-Y':0,'TV-G':0,PG:1,'TV-Y7':1,'TV-Y7-FV':1,'TV-PG':1,'PG-13':2,'TV-14':2,R:3,'TV-MA':3,'NC-17':4};
 const KIDS={movie:[10751],tv:[10762,10751]};
@@ -340,6 +350,7 @@ $('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+
 $('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id;
   if(st.genres.includes(id)){st.genres=st.genres.filter(x=>x!==id);st.noGenres.push(id)}
   else if(st.noGenres.includes(id))st.noGenres=st.noGenres.filter(x=>x!==id);else st.genres.push(id);save();renderGenres()};
+$('#avoidT').onclick=e=>{const b=e.target.closest('.chip');if(b)toggleAvoidT(st.avoidT[+b.dataset.i])};
 $('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id,i=st.avoid.indexOf(id);if(i<0)st.avoid.push(id);else st.avoid.splice(i,1);b.setAttribute('aria-pressed',i<0);save();redrawAll()};
 
 async function loadLists(){
@@ -610,10 +621,14 @@ async function jw(m){
 }
 
 /* ---------- shared bits ---------- */
+function trLabel(t){return trCache?.[t]||t}
+function renderAvoidT(){$('#avoidTBox').hidden=!st.avoidT.length;$('#avoidT').innerHTML=st.avoidT.map((t,i)=>`<button type="button" class="chip ex" data-i="${i}">${esc(trLabel(t))} ✕</button>`).join('')}
+function toggleAvoidT(t){const i=st.avoidT.indexOf(t);if(i<0)st.avoidT.push(t);else st.avoidT.splice(i,1);save();renderAvoidT();redrawAll()}
 function hits(m){
   if(!m.ddd?.s)return{bad:[],yes:[]};
   const yes=m.ddd.s.filter(([,y,n])=>y>n);const bad=[];
-  for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(([n])=>g.re.test(n));if(f.length)bad.push({g,f})}
+  for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(([n])=>g.re.test(n)&&!(g.not&&g.not.test(n)));if(f.length)bad.push({g,f})}
+  for(const t of st.avoidT){const f=yes.filter(([n])=>n===t);if(f.length)bad.push({g:{he:trLabel(t)},f})}
   return{bad,yes};
 }
 /* same filters as the panel, applied in the browser to the top-10 list and name searches */
@@ -741,7 +756,7 @@ function renderDet(m){
   else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span> <small>(${y}/${no})</small></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span> <small>(${y}/${no})</small> <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
   const vid=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer')||(d.videos?.results||[]).find(v=>v.site==='YouTube');
@@ -780,6 +795,7 @@ function renderDet(m){
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
+  for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{toggleAvoidT(b.dataset.t);renderDet(m)};
   if(st.autoTr)applyTr();
   for(const b of document.querySelectorAll('#det .rec'))b.onclick=()=>{
     const r=recs.find(x=>String(x.id)===b.dataset.id);if(r){const t=b.dataset.t==='tv'?'tv':'movie';openDet(makeItem(r,t))}};
@@ -827,7 +843,7 @@ $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
 updMine();
 
-renderFilters();
+renderFilters();renderAvoidT();
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
 if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSettings()}
 }
