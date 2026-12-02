@@ -181,6 +181,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <div class="chips" id="prov"><span class="hint">טוען…</span></div>
     <label class="chk"><input type="checkbox" id="notIL"> להציג גם מה שלא זמין בסטרימינג בישראל</label>
     <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
+    <label class="chk"><input type="checkbox" id="dubOnly"> רק כותרים עם דיבוב לעברית</label>
 
     <span class="lbl">ז'אנר</span>
     <p class="hint">לחיצה אחת: רק הז'אנר הזה · שתיים: בלי הז'אנר הזה · שלוש: ביטול</p>
@@ -283,7 +284,7 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,avoidT:[]};
 const st=Object.assign({},DEF,LS.get('mf_state',{}));
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
 for(const k of['genres','noGenres','prov','avoid','avoidT'])if(!Array.isArray(st[k]))st[k]=[];
@@ -342,7 +343,7 @@ function renderFilters(){
   $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('');
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
   $('#notIL').checked=!st.onlyIL;$('#notIL').onchange=e=>{st.onlyIL=!e.target.checked;save();redrawAll()};
-  for(const id of['rent','noKids','hide','hideU','hideSeen']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id!=='rent'&&id!=='noKids')redrawAll()}}
+  for(const id of['rent','noKids','hide','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='150'||st.score!=='6')$('#adv').open=true;
 }
 $('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
@@ -439,7 +440,23 @@ async function enrich(m){
   }catch(e){m.det='err'}
   draw(m);afterDetails(m);
 }
+/* Hebrew-dub filter: Streaming Availability first (reliable), JustWatch for services it doesn't cover */
+const dubQ=[];let dubBusy=0;
+function needDub(m){if(!st.dubOnly||m.dubChecked||m.det!==true)return;m.dubChecked=true;dubQ.push(m);pumpDub()}
+function pumpDub(){
+  while(dubBusy<2&&dubQ.length){
+    const m=dubQ.shift();if(m.run!==runId&&m.key!==openKey){m.dubChecked=false;continue}
+    dubBusy++;(async()=>{try{if(keys.sa&&!m.sa)await sa(m);if(!m.sa?.rows?.some(r=>r.dub)&&!m.jw)await jw(m)}catch(e){}dubBusy--;draw(m);pumpDub()})();
+  }
+}
+function dubState(m){
+  if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)return'yes';
+  if((keys.sa&&(!m.sa||m.sa.loading))||!m.jw||m.jw.loading)return'pending';
+  if(m.sa?.rows?.length||m.jw?.state==='ok')return'no';
+  return'unknown';
+}
 function afterDetails(m){
+  needDub(m);
   if(m.det!==true)return;
   if(m.imdb&&keys.omdb&&!m.omdb)omdb(m).then(()=>draw(m));
   if(keys.ddd&&!m.ddd)dddQueue(m);
@@ -635,6 +652,7 @@ function hits(m){
 function filteredOut(m){
   if(mode==='mine')return false;
   if(st.hideSeen&&lib.seen[m.key])return true;
+  if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(tooOld(m))return true;
   if(m.det===true&&st.onlyIL){const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
     if(!ids.length)return true;if(st.prov.length&&!ids.some(i=>st.prov.includes(i)))return true}
@@ -686,6 +704,7 @@ function draw(m){
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
+  else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
