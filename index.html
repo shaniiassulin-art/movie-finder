@@ -202,7 +202,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <p class="hint" style="margin-top:6px">חיפוש לפי שם מוצא גם סרטים וגם סדרות. בלי שם, מוצגים כותרים לפי הסינון.</p>
 
     <span class="lbl">שירותי סטרימינג</span>
-    <p class="hint">בלי בחירה, כל השירותים בישראל.</p>
+    <p class="hint">בלי בחירה, כל השירותים. בשירותים הישראליים הזמינות נבדקת לפי ויקיפדיה העברית וחיפוש ברשת, אז החיפוש איטי יותר ועלול לפספס כותרים.</p>
     <div class="chips" id="prov"><span class="hint">טוען…</span></div>
     <label class="chk"><input type="checkbox" id="notIL"> להציג גם מה שלא זמין בסטרימינג בישראל</label>
     <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
@@ -361,7 +361,7 @@ function renderType(){for(const b of document.querySelectorAll('#type button'))b
 function renderKw(){$('#kwBox').hidden=!st.kw.length;$('#kw').innerHTML=st.kw.map((k,i)=>`<button type="button" class="chip" aria-pressed="true" data-i="${i}">${esc(k.he)} ✕</button>`).join('')}
 function renderProv(){
   const ps=providers[st.type];if(!ps.length)return;
-  $('#prov').innerHTML=ps.map(x=>`<button type="button" class="chip" data-id="${x.provider_id}" aria-pressed="${st.prov.includes(x.provider_id)}">${x.logo_path?`<img src="${IMG(x.logo_path,'w92')}" alt="">`:''}${esc(x.provider_name)}</button>`).join('');
+  $('#prov').innerHTML=IL_SVC.map(x=>`<button type="button" class="chip" data-id="${x.id}" aria-pressed="${st.prov.includes(x.id)}">${esc(x.name)}</button>`).join('')+'<span class="hint" style="flex-basis:100%;margin:2px 0 0">שירותים בינלאומיים:</span>'+ps.map(x=>`<button type="button" class="chip" data-id="${x.provider_id}" aria-pressed="${st.prov.includes(x.provider_id)}">${x.logo_path?`<img src="${IMG(x.logo_path,'w92')}" alt="">`:''}${esc(x.provider_name)}</button>`).join('');
 }
 function renderGenres(){
   const gs=genres[st.type];if(!gs.length)return;
@@ -379,7 +379,7 @@ function renderFilters(){
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='150'||st.score!=='6')$('#adv').open=true;
 }
 $('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
-$('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1);b.setAttribute('aria-pressed',i<0);save()};
+$('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const d=b.dataset.id,id=/^il_/.test(d)?d:+d,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1);b.setAttribute('aria-pressed',i<0);save()};
 $('#kw').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.kw.splice(+b.dataset.i,1);save();renderKw()};
 $('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.gAnd=false;const id=+b.dataset.id;
   if(st.genres.includes(id)){st.genres=st.genres.filter(x=>x!==id);st.noGenres.push(id)}
@@ -476,7 +476,8 @@ $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preve
 /* ---------- search ---------- */
 function discoverParams(pg){
   const tv=st.type==='tv',dk=tv?'first_air_date':'primary_release_date',p={language:'he-IL',include_adult:'false',page:pg};
-  if(st.onlyIL){p.watch_region='IL';p.with_watch_providers=(st.prov.length?st.prov:providers[st.type].map(x=>x.provider_id)).join('|');
+  const intlSel=st.prov.filter(x=>typeof x==='number');
+  if(st.onlyIL&&!st.prov.some(x=>typeof x==='string')){p.watch_region='IL';p.with_watch_providers=(intlSel.length?intlSel:providers[st.type].map(x=>x.provider_id)).join('|');
     p.with_watch_monetization_types=st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads'}
   const inc=[...st.genres],ex=[...st.noGenres];
   if(st.anim==='no')ex.push(16);if(st.noKids)ex.push(...KIDS[st.type]);
@@ -569,6 +570,15 @@ function dubState(m){
 /* ---------- Israeli TV services (Cellcom TV, HOT, yes, Partner) – not in any streaming database ---------- */
 const IL_TV=[['סלקום TV',/סלקום|cellcom/i],['yes',/\byes\+?(?=[\s.,)]|$)|\bיס\b|סטינג|sting ?tv/i],['HOT',/\bHOT\b|הוט\b|נקסט ?TV|next ?tv/i],['פרטנר TV',/פרטנר|partner ?tv/i],
   ['כאן 11',/כאן ?11|כאן חינוכית/],['קשת 12',/קשת ?12|\bקשת\b/],['רשת 13',/רשת ?13|ערוץ 13/],['ערוץ 14',/ערוץ 14/]];
+const IL_SVC=[{id:'il_cellcom',name:'סלקום TV'},{id:'il_hot',name:'HOT'},{id:'il_yes',name:'yes'},{id:'il_partner',name:'פרטנר TV'}];
+const FREE_CH=['כאן 11','קשת 12','רשת 13','ערוץ 14'];
+/* HBO Max in Israel is also offered inside Cellcom TV+, HOT and yes (as an add-on) */
+const VIA_HBO=['סלקום TV','HOT','yes'];
+function ilMatch(m,names){
+  const alt=ilAlt(m);if(alt.some(n=>names.includes(n)||FREE_CH.includes(n)))return 'direct';
+  if(subs(m.watch).sub.some(p=>/hbo|^max$/i.test(p.provider_name))&&names.some(n=>VIA_HBO.includes(n)))return 'hbo';
+  return '';
+}
 const ilFromText=t=>IL_TV.filter(([,re])=>re.test(t)).map(([n])=>n);
 /* 1. Hebrew Wikipedia (via the Wikidata id TMDB gives): sentences about broadcast in Israel */
 async function wikiIL(m){
@@ -609,7 +619,7 @@ async function netIL(m){
 const ilAlt=m=>[...new Set([...(m.wk?.prov||[]),...(m.net?.prov||[])])];
 function afterDetails(m){
   needDub(m);
-  if(m.det===true&&!subs(m.watch).sub.length&&!m.wk)wikiIL(m).then(()=>draw(m));
+  if(m.det===true&&!m.wk&&(!subs(m.watch).sub.length||st.prov.some(x=>typeof x==='string')))wikiIL(m).then(()=>draw(m));
   if(m.det!==true)return;
   if(m.imdb&&keys.omdb&&!m.omdb)omdb(m).then(()=>draw(m));
   if(keys.ddd&&!m.ddd)dddQueue(m);
@@ -807,8 +817,14 @@ function filteredOut(m){
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(tooOld(m))return true;
-  if(m.det===true&&st.onlyIL){const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
-    if(!ids.length&&!ilAlt(m).length)return true;if(ids.length&&st.prov.length&&!ids.some(i=>st.prov.includes(i)))return true}
+  if(m.det===true&&st.onlyIL){
+    const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
+    const intlSel=st.prov.filter(x=>typeof x==='number'),ilNames=IL_SVC.filter(x=>st.prov.includes(x.id)).map(x=>x.name);
+    const any=!st.prov.length;
+    const okIntl=ids.length&&(any||ids.some(i=>intlSel.includes(i)));
+    const okIL=any?ilAlt(m).length>0:(ilNames.length&&!!ilMatch(m,ilNames));
+    if(!okIntl&&!okIL)return true;
+  }
   if(st.binge&&m.type==='tv'&&m.d){const d=m.d,ended=d.status==='Ended',n=d.number_of_seasons||0;
     if(st.binge==='ended'&&!ended)return true;if(st.binge==='short'&&(!ended||n>3))return true;
     if(st.binge==='mini'&&!(d.type==='Miniseries'||(ended&&n===1)))return true;}
@@ -864,6 +880,7 @@ function draw(m){
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
+  else{const sel=IL_SVC.filter(x=>st.prov.includes(x.id)).map(x=>x.name);if(sel.length&&ilMatch(m,sel)==='hbo')tags+=`<span class="t ok">דרך HBO Max גם ב: ${esc(sel.filter(n=>VIA_HBO.includes(n)).join(', '))}</span>`}
   const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
   el.innerHTML=`<div class="pw">${m.poster?`<img class="pb" src="${IMG(m.poster,'w92')}" alt="" aria-hidden="true" loading="lazy"><img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}</div>
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
