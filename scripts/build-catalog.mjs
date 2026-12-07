@@ -74,6 +74,7 @@ await pool(need, 10, async (x) => {
 
 const list = [...items.values()].sort((a, b) => b.pop - a.pop);
 fs.mkdirSync('data', { recursive: true });
+for (const x of list) { x.v = Math.round(x.v * 10) / 10; if (x.o === x.t) delete x.o; }
 fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, items: list }));
 console.log('wrote catalog', list.length);
 
@@ -102,10 +103,11 @@ if (DDD) {
       if (!it) it = arr(await get('/items?tmdb=' + x.k.split(':')[1])).find(ok);
       if (!it) { db.items[x.k] = 0; continue; }
       const d = await get('/items/' + it.id);
-      db.items[x.k] = [it.id, (d?.topicItemStats || []).map((s) => [topicId(s.topicName || s.topic?.name || ''), s.yesSum || 0, s.noSum || 0]).filter((s) => s[1] + s[2] > 0)];
+      // keep only warnings the community confirmed (more yes than no votes), as topic numbers, to keep the file small
+      db.items[x.k] = [it.id, (d?.topicItemStats || []).filter((s) => (s.yesSum || 0) > (s.noSum || 0)).map((s) => topicId(s.topicName || s.topic?.name || ''))];
     } catch (e) { console.warn('DDD stop:', e.message); break; }
   }
-  db.updated = new Date().toISOString();
+  db.updated = new Date().toISOString(); db.format = 'yes-only';
   fs.writeFileSync('data/ddd.json', JSON.stringify(db));
   console.log('DDD titles known', Object.keys(db.items).length);
 }

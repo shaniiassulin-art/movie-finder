@@ -542,13 +542,13 @@ function localCandidates(){
     if(st.cert&&d.c&&AGE[d.c]!=null&&AGE[d.c]>AGE[st.cert])return false;
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
-    if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v===0){if(st.hideU)return false}else if(badOf(v[1].map(([i,y,n])=>[DDB.topics[i],y,n])).bad.length)return false}
+    if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v===0){if(st.hideU)return false}else if(badOf(dbStats(v)).bad.length)return false}
     return true;
   });
   const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},type),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
   return arr.map(x=>[sc(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 }
-const fromCat=x=>{const[type,id]=x.k.split(':');return makeItem({id:+id,title:x.t,name:x.t,original_title:x.o,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type)};
+const fromCat=x=>{const[type,id]=x.k.split(':');return makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type)};
 
 /* ---------- search ---------- */
 function discoverParams(pg){
@@ -786,7 +786,8 @@ async function dddFetch(m){
   const s=(d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',x.yesSum||0,x.noSum||0]).filter(x=>x[0]&&x[1]+x[2]>0);
   return{t:Date.now(),id:it.id,s};
 }
-const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];return v===0?{t:Date.now(),none:true}:{t:Date.now(),id:v[0],s:v[1].map(([i,y,n])=>[DDB.topics[i],y,n])}};
+const dbStats=v=>v[1].map(e=>Array.isArray(e)?[DDB.topics[e[0]],e[1],e[2]]:[DDB.topics[e],1,0]);
+const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];return v===0?{t:Date.now(),none:true}:{t:Date.now(),id:v[0],s:dbStats(v),db:true}};
 function dddQueue(m){
   const fromDB=dddFromDB(m.key);if(fromDB){m.ddd=fromDB;draw(m);return}
   if(dddDown){m.ddd={err:dddDown};draw(m);return}
@@ -1091,7 +1092,7 @@ function renderDet(m){
   else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span> <small>(${y}/${no})</small> <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
   const vid=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer')||(d.videos?.results||[]).find(v=>v.site==='YouTube');

@@ -25,6 +25,8 @@ jobs:
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY || vars.TMDB_KEY }}
           DDD_KEY: ${{ secrets.DDD_KEY || vars.DDD_KEY }}
+          # Does The Dog Die free plan: 5,000 requests a month. 50 titles a night (~100 requests) leaves room for live checks.
+          DDD_PER_RUN: '50'
         run: node scripts/build-catalog.mjs
       - name: Commit if changed
         run: |
