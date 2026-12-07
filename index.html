@@ -47,6 +47,21 @@ details.how{margin-top:8px;font-size:14px;color:var(--mute)}
 details.how summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--link);font-weight:700}
 details.how ul{padding-inline-start:18px;margin:6px 0}
 .simrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.simrow .more{margin:0;padding:0 16px}
+.hdr2{display:flex;gap:8px;margin-top:14px}
+.pill{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;font-weight:700;cursor:pointer}
+.dd{position:relative}
+.ddb{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;cursor:pointer}
+.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb svg{flex:none;transition:transform .15s}.ddb[aria-expanded=true] svg{transform:rotate(180deg)}
+.ddp{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;max-height:330px;overflow:auto;padding:6px}
+.ddo{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:0;background:none;border-radius:8px;text-align:start;cursor:pointer;font-size:15px}
+.ddo img{width:26px;height:26px;border-radius:6px}
+.ddo i{margin-inline-start:auto;font-style:normal;font-weight:700;color:var(--teal);visibility:hidden}
+.ddo[aria-pressed=true]{background:var(--chip)}.ddo[aria-pressed=true] i{visibility:visible}
+.ddo.clr{color:var(--link);font-weight:700}
+.ddh{font-size:12px;color:var(--mute);padding:8px 10px 2px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
 .acts{display:flex;gap:8px;flex:none}
 #toTop{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0005;cursor:pointer}
 #toTop[hidden]{display:none}
@@ -172,14 +187,15 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
   </div>
-</div></header>
+</div>
+<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="mine">הרשימה שלי</button></div>
+</header>
 <button id="toTop" aria-label="חזרה למעלה" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 
 <div class="wrap">
   <form class="panel" id="f">
-    <div class="seg" id="type" role="group" aria-label="סוג">
-      <button type="button" data-v="movie">סרטים</button><button type="button" data-v="tv">סדרות</button>
-    </div>
+    <label class="lbl first" for="typeSel">מה מחפשים</label>
+    <select class="field" id="typeSel"><option value="movie">סרטים</option><option value="tv">סדרות</option></select>
 
     <label class="lbl" for="ai">מה בא לך? (תיאור חופשי)</label>
     <textarea class="field" id="ai" rows="2" placeholder="למשל: סרט קליל ומצחיק בלי עצב · סדרה קוריאנית רומנטית לבינג · מותחן בריטי חדש וקצר"></textarea>
@@ -210,16 +226,16 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 
     <span class="lbl">שירותי סטרימינג</span>
     <p class="hint">בלי בחירה, כל השירותים. בשירותים הישראליים הזמינות נבדקת לפי ויקיפדיה העברית וחיפוש ברשת, אז החיפוש איטי יותר ועלול לפספס כותרים.</p>
-    <div class="chips" id="prov"><span class="hint">טוען…</span></div>
-    <label class="chk"><input type="checkbox" id="notIL"> להציג גם מה שלא זמין בסטרימינג בישראל</label>
-    <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
-
-    <span class="lbl">דיבוב לעברית</span>
-    <label class="chk"><input type="checkbox" id="dubOnly"> להציג רק כותרים עם דיבוב לעברית</label>
-
-    <span class="lbl">ז'אנר</span>
-    <p class="hint">לחיצה אחת: רק הז'אנר הזה · שתיים: בלי הז'אנר הזה · שלוש: ביטול</p>
-    <div class="chips" id="gen"><span class="hint">טוען…</span></div>
+    <div class="dd" id="ddProv"></div>
+    <div class="row">
+      <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">רק מה שזמין בישראל</option><option value="all">גם מה שלא זמין בישראל</option></select></div>
+      <div><label class="lbl" for="rent">סוג צפייה</label><select class="field" id="rent"><option value="0">מנוי וחינם</option><option value="1">גם השכרה וקנייה</option></select></div>
+      <div><label class="lbl" for="dubOnly">דיבוב לעברית</label><select class="field" id="dubOnly"><option value="0">לא משנה</option><option value="1">רק עם דיבוב לעברית</option></select></div>
+    </div>
+    <div class="row">
+      <div><span class="lbl">ז'אנרים</span><div class="dd" id="ddGen"></div></div>
+      <div><span class="lbl">בלי ז'אנרים</span><div class="dd" id="ddNoGen"></div></div>
+    </div>
 
     <div class="row">
       <div><label class="lbl" for="anim">אנימציה</label>
@@ -231,7 +247,8 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     </div>
     <div id="bingeBox"><label class="lbl" for="binge">סדרות לבינג</label>
       <select class="field" id="binge"><option value="">כל הסדרות</option><option value="ended">רק סדרות שהסתיימו (כל העונות כבר בחוץ)</option><option value="short">הסתיימו ועד 3 עונות</option><option value="mini">מיני-סדרות (עונה אחת)</option></select></div>
-    <label class="chk"><input type="checkbox" id="noKids"> בלי תוכן לילדים ומשפחה</label>
+    <label class="lbl" for="noKids">תוכן לילדים ומשפחה</label>
+    <select class="field" id="noKids"><option value="1">בלי</option><option value="0">כולל</option></select>
     <div id="kwBox" hidden><span class="lbl">נושאים מהתיאור</span><div class="chips" id="kw"></div></div>
 
     <details class="adv" id="adv">
@@ -250,16 +267,15 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     </details>
 
     <span class="lbl">מה לא בא לי לראות</span>
-    <p class="hint">נבדק מול Does The Dog Die לפי הצבעות קהילה.</p>
-    <div class="chips" id="avoid"></div>
-    <div id="avoidTBox" hidden><p class="hint" style="margin-top:12px">אזהרות מדויקות שבחרת מתוך הכרטיסים (לחיצה מסירה):</p><div class="chips" id="avoidT"></div></div>
-    <p class="hint" style="margin-top:8px">רוצה לסנן משהו מדויק? בכרטיס של כל סרט, ברשימת "כל מה שהקהילה סימנה", אפשר ללחוץ "להימנע" ליד כל אזהרה.</p>
-    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים שהתכנים שלהם עוד לא נבדקו או שאין עליהם מידע</label>
-    <label class="chk"><input type="checkbox" id="hideSeen"> להסתיר מה שכבר צפיתי</label>
+    <div class="dd" id="ddAvoid"></div>
+    <p class="hint" style="margin-top:6px">נבדק מול Does The Dog Die לפי הצבעות קהילה. לסינון מדויק: בכרטיס של כל סרט, ברשימת "כל מה שהקהילה סימנה", לוחצים "להימנע" ליד אזהרה, והיא מתווספת לכאן.</p>
+    <div class="row">
+      <div><label class="lbl" for="hideU">כותרים שעוד לא נבדקו</label><select class="field" id="hideU"><option value="0">להציג</option><option value="1">להסתיר</option></select></div>
+      <div><label class="lbl" for="hideSeen">מה שכבר צפיתי</label><select class="field" id="hideSeen"><option value="0">להציג</option><option value="1">להסתיר</option></select></div>
+    </div>
 
     <button class="go" type="submit">מצאי לי מה לראות</button>
     <p class="hint" id="catInfo" style="margin-top:8px"></p>
-    <div class="two"><button class="more" type="button" id="hot">הטופ 10 בישראל עכשיו</button><button class="more" type="button" id="mine">הרשימה שלי</button></div>
   </form>
 
   <p class="status" id="status" role="status"></p>
@@ -370,35 +386,41 @@ async function T(path,params={}){
 
 /* ---------- filters UI ---------- */
 function setStatus(t,err){const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)}
-function renderType(){for(const b of document.querySelectorAll('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type);$('#bingeBox').hidden=st.type!=='tv'}
+/* dropdown menus with several choices */
+const DDS={};
+const CHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+function closeAllDD(){for(const p of document.querySelectorAll('.dd .ddp'))p.hidden=true;for(const b of document.querySelectorAll('.dd .ddb'))b.setAttribute('aria-expanded','false')}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeAllDD()});
+function dd(id,cfg){
+  DDS[id]=cfg;const root=$('#'+id);
+  root.innerHTML='<button type="button" class="field ddb" aria-expanded="false"></button><div class="ddp" hidden></div>';
+  root.querySelector('.ddb').onclick=()=>{const p=root.querySelector('.ddp'),open=p.hidden;closeAllDD();if(open){p.hidden=false;root.querySelector('.ddb').setAttribute('aria-expanded','true')}};
+  root.querySelector('.ddp').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='__clr')cfg.clear();else cfg.toggle(b.dataset.v);save();ddRender(id);cfg.after&&cfg.after()};
+  ddRender(id);
+}
+function ddRender(id){
+  const cfg=DDS[id],root=$('#'+id);if(!cfg||!root)return;
+  const groups=cfg.opts(),sel=cfg.sel().map(String),all=groups.flatMap(g=>g.items);
+  const names=all.filter(o=>sel.includes(String(o.v))).map(o=>o.l);
+  root.querySelector('.ddb').innerHTML=`<span>${names.length?esc(names.slice(0,2).join(', '))+(names.length>2?` +${names.length-2}`:''):esc(cfg.none)}</span>${CHEV}`;
+  root.querySelector('.ddp').innerHTML=(all.length?`<button type="button" class="ddo clr" data-v="__clr">${esc(cfg.clrLabel||'ניקוי הבחירה')}</button>`:'<p class="hint" style="padding:8px">טוען…</p>')+
+    groups.map(g=>(g.h?`<div class="ddh">${esc(g.h)}</div>`:'')+g.items.map(o=>`<button type="button" class="ddo" data-v="${esc(o.v)}" aria-pressed="${sel.includes(String(o.v))}">${o.img?`<img src="${o.img}" alt="">`:''}<span>${esc(o.l)}</span><i>✓</i></button>`).join('')).join('');
+}
+function renderType(){$('#typeSel').value=st.type;$('#bingeBox').hidden=st.type!=='tv'}
+$('#typeSel').onchange=e=>{st.type=e.target.value;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
 function renderKw(){$('#kwBox').hidden=!st.kw.length;$('#kw').innerHTML=st.kw.map((k,i)=>`<button type="button" class="chip" aria-pressed="true" data-i="${i}">${esc(k.he)} ✕</button>`).join('')}
-function renderProv(){
-  const ps=providers[st.type];if(!ps.length)return;
-  $('#prov').innerHTML=IL_SVC.map(x=>`<button type="button" class="chip" data-id="${x.id}" aria-pressed="${st.prov.includes(x.id)}">${esc(x.name)}</button>`).join('')+'<span class="hint" style="flex-basis:100%;margin:2px 0 0">שירותים בינלאומיים:</span>'+ps.map(x=>`<button type="button" class="chip" data-id="${x.provider_id}" aria-pressed="${st.prov.includes(x.provider_id)}">${x.logo_path?`<img src="${IMG(x.logo_path,'w92')}" alt="">`:''}${esc(x.provider_name)}</button>`).join('');
-}
-function renderGenres(){
-  const gs=genres[st.type];if(!gs.length)return;
-  $('#gen').innerHTML=gs.map(g=>{const s=st.genres.includes(g.id)?'in':st.noGenres.includes(g.id)?'ex':'';
-    return `<button type="button" class="chip ${s==='ex'?'ex':''}" data-id="${g.id}" aria-pressed="${s==='in'}">${s==='ex'?'בלי ':''}${esc(g.name)}</button>`}).join('');
-}
+function renderProv(){ddRender('ddProv')}
+function renderGenres(){ddRender('ddGen');ddRender('ddNoGen')}
 function renderFilters(){
   renderType();
   $('#lang').innerHTML=LANGS.map(c=>`<option value="${c}">${c?esc(langName(c)):'כל השפות'}</option>`).join('');
-  $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('');
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
-  $('#notIL').checked=!st.onlyIL;$('#notIL').onchange=e=>{st.onlyIL=!e.target.checked;save();redrawAll()};
+  $('#notIL').value=st.onlyIL?'only':'all';$('#notIL').onchange=e=>{st.onlyIL=e.target.value==='only';save();redrawAll()};
   st.hide=true;
-  for(const id of['rent','noKids','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.checked=st[id];el.onchange=e=>{st[id]=e.target.checked;save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
+  for(const id of['rent','noKids','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='0'||st.score!=='0')$('#adv').open=true;
 }
-$('#type').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.type)return;st.type=b.dataset.v;st.genres=[];st.noGenres=[];save();renderType();renderProv();renderGenres()};
-$('#prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const d=b.dataset.id,id=/^il_/.test(d)?d:+d,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1);b.setAttribute('aria-pressed',i<0);save()};
 $('#kw').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.kw.splice(+b.dataset.i,1);save();renderKw()};
-$('#gen').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.gAnd=false;const id=+b.dataset.id;
-  if(st.genres.includes(id)){st.genres=st.genres.filter(x=>x!==id);st.noGenres.push(id)}
-  else if(st.noGenres.includes(id))st.noGenres=st.noGenres.filter(x=>x!==id);else st.genres.push(id);save();renderGenres()};
-$('#avoidT').onclick=e=>{const b=e.target.closest('.chip');if(b)toggleAvoidT(st.avoidT[+b.dataset.i])};
-$('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id,i=st.avoid.indexOf(id);if(i<0)st.avoid.push(id);else st.avoid.splice(i,1);b.setAttribute('aria-pressed',i<0);save();redrawAll()};
 
 async function loadLists(){
   try{
@@ -859,7 +881,7 @@ async function hotNow(){
   for(const[k,arr]of ents){const[type,id]=k.split(':');buffer.push(makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type))}
   while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
   revealCards();
-  setStatus(`${visCount} כותרים מהטופ 10 של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל מתאימים לכל הסינונים (מתוך ${ents.length})`);
+  setStatus(`הטופ 10 הרשמי של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל – סרטים וסדרות, בלי סינון. תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`);
 }
 
 async function showMine(){
@@ -926,7 +948,7 @@ async function jw(m){
 
 /* ---------- shared bits ---------- */
 function trLabel(t){return trCache?.[t]||t}
-function renderAvoidT(){$('#avoidTBox').hidden=!st.avoidT.length;$('#avoidT').innerHTML=st.avoidT.map((t,i)=>`<button type="button" class="chip ex" data-i="${i}">${esc(trLabel(t))} ✕</button>`).join('')}
+function renderAvoidT(){ddRender('ddAvoid')}
 function toggleAvoidT(t){const i=st.avoidT.indexOf(t);if(i<0)st.avoidT.push(t);else st.avoidT.splice(i,1);save();renderAvoidT();redrawAll()}
 function badOf(stats){
   const yes=stats.filter(([,y,n])=>y>n);const bad=[];
@@ -943,7 +965,7 @@ function hits(m){
 }
 /* same filters as the panel, applied in the browser to the top-10 list and name searches */
 function filteredOut(m){
-  if(mode==='mine')return false;
+  if(mode==='mine'||mode==='hot')return false;
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(tooOld(m))return true;
@@ -1021,7 +1043,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err))||filteredOut(m));
+  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err))||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1055,9 +1077,9 @@ function ilBox(m){
   let h='';const wk=m.wk,n=m.net;
   if(wk?.prov?.length)h+=`<p><span class="yes">לפי ויקיפדיה העברית: ${esc(wk.prov.join(', '))}</span></p>${wk.hits.length?`<details class="all"><summary>מה כתוב שם</summary>${wk.hits.map(x=>`<p>${esc(x)}</p>`).join('')}${ext('https://he.wikipedia.org/wiki/'+encodeURIComponent(wk.title),'לערך בוויקיפדיה')}</details>`:''}`;
   else if(wk&&!wk.loading)h+='<p class="note">בוויקיפדיה העברית לא מוזכר שירות ישראלי לכותר הזה.</p>';
-  else h+='<p class="note">בודקת בוויקיפדיה העברית…</p>';
+  else h+='<p class="note"><span class="spin"></span>בודקת בוויקיפדיה העברית…</p>';
   if(!keys.tv)h+='<p class="note">לבדיקה אוטומטית ברשת אם הכותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר צריך מפתח Tavily בהגדרות.</p>';
-  else if(!n||n.loading)h+='<p class="note">מחפשת ברשת אזכורים בסלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
+  else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת ברשת אזכורים בסלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
   else if(n.err)h+=`<p class="note">${n.err==='key'?'מפתח Tavily לא תקין':n.err==='limit'?'נגמרה המכסה החודשית של Tavily':'החיפוש ברשת נכשל'}</p>`;
   else if(n.found.length)h+=`<p><span class="yes">נמצא ברשת: ${esc(n.prov.join(', '))}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul><p class="note">אלה אזכורים ברשת ולא אישור מהשירות עצמו – כדאי להציץ בקישור.</p>`;
   else h+='<p class="note">לא נמצאו ברשת אזכורים של הכותר בסלקום TV, ‏HOT, ‏yes או פרטנר.</p>';
@@ -1077,7 +1099,7 @@ function renderDet(m){
   const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
   let dub='',S=m.sa;
   if(!keys.sa)dub='<p class="note">למידע מדויק על דיבוב וכתוביות מומלץ להוסיף מפתח Streaming Availability בהגדרות.</p>';
-  else if(!S||S.loading)dub='<p class="note">בודקת דיבוב וכתוביות בשירותים…</p>';
+  else if(!S||S.loading)dub='<p class="note"><span class="spin"></span>בודקת דיבוב וכתוביות בשירותים…</p>';
   else if(S.err)dub=`<p class="note">${S.err==='key'?'מפתח Streaming Availability לא תקין':S.err==='limit'?'נגמרה המכסה היומית של Streaming Availability':'שגיאה בבדיקת דיבוב'}</p>`;
   else if(!S.rows.length)dub='<p class="note">הכותר לא נמצא בשירותים שנבדקים בישראל (Netflix, Prime Video, HBO Max, Apple TV ועוד).</p>';
   else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API, נתונים שנאספים מהשירותים עצמם ומתעדכנים מדי יום. דיסני+ ו-yes עדיין לא נכללים בו בישראל.</p>`;
@@ -1094,7 +1116,7 @@ function renderDet(m){
   if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
   else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
   else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
-  else if(dd.unchecked)warn='<p class="note">בודקת עכשיו…</p>';
+  else if(dd.unchecked)warn='<p class="note"><span class="spin"></span>בודקת עכשיו…</p>';
   else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
@@ -1120,7 +1142,7 @@ function renderDet(m){
       ${libBtns(m)}
       ${d.tagline?`<p class="tagl"${trA(d.tagline)}>${esc(d.tagline)}</p>`:''}
       ${(d.genres||[]).length?`<div class="tags">${d.genres.map(g=>`<span class="t">${esc(g.name)}</span>`).join('')}</div>`:''}
-      ${m.det!==true&&m.det!=='err'?'<p class="note">טוען פרטים…</p>':''}
+      ${m.det!==true&&m.det!=='err'?'<p class="note"><span class="spin"></span>טוען פרטים…</p>':''}
       ${sec('ציונים',`<div class="boxes">${boxes.join('')}</div>
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
@@ -1185,9 +1207,20 @@ $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
 updMine();
 
+dd('ddProv',{none:'כל השירותים',clrLabel:'כל השירותים (ניקוי)',
+  opts:()=>[{h:'שירותים ישראליים (לפי ויקיפדיה וחיפוש ברשת)',items:IL_SVC.map(x=>({v:x.id,l:x.name}))},{h:'שירותי סטרימינג',items:providers[st.type].map(x=>({v:x.provider_id,l:x.provider_name,img:x.logo_path?IMG(x.logo_path,'w92'):''}))}],
+  sel:()=>st.prov,toggle:v=>{const id=/^il_/.test(v)?v:+v,i=st.prov.indexOf(id);if(i<0)st.prov.push(id);else st.prov.splice(i,1)},clear:()=>{st.prov=[]}});
+dd('ddGen',{none:'כל הז\'אנרים',opts:()=>[{items:genres[st.type].map(g=>({v:g.id,l:g.name}))}],sel:()=>st.genres,
+  toggle:v=>{v=+v;st.gAnd=false;st.noGenres=st.noGenres.filter(x=>x!==v);const i=st.genres.indexOf(v);if(i<0)st.genres.push(v);else st.genres.splice(i,1)},clear:()=>{st.genres=[]},after:()=>ddRender('ddNoGen')});
+dd('ddNoGen',{none:'בלי החרגות',opts:()=>[{items:genres[st.type].map(g=>({v:g.id,l:g.name}))}],sel:()=>st.noGenres,
+  toggle:v=>{v=+v;st.genres=st.genres.filter(x=>x!==v);const i=st.noGenres.indexOf(v);if(i<0)st.noGenres.push(v);else st.noGenres.splice(i,1)},clear:()=>{st.noGenres=[]},after:()=>ddRender('ddGen')});
+dd('ddAvoid',{none:'אין הגבלות',opts:()=>[{items:GROUPS.map(g=>({v:g.id,l:g.he}))},...(st.avoidT.length?[{h:'אזהרות מדויקות שבחרת',items:st.avoidT.map(t=>({v:'t:'+t,l:trLabel(t)}))}]:[])],
+  sel:()=>[...st.avoid,...st.avoidT.map(t=>'t:'+t)],
+  toggle:v=>{if(v.startsWith('t:')){const t=v.slice(2);st.avoidT=st.avoidT.filter(x=>x!==t)}else{const i=st.avoid.indexOf(v);if(i<0)st.avoid.push(v);else st.avoid.splice(i,1)}},
+  clear:()=>{st.avoid=[];st.avoidT=[]},after:()=>redrawAll()});
 renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
-if(keys.tmdb)loadLists();else{$('#prov').innerHTML=$('#gen').innerHTML='<span class="hint">צריך קודם מפתח TMDB</span>';openSettings()}
+if(keys.tmdb)loadLists();else{openSettings()}
 }
 </script>
 </body>
