@@ -72,6 +72,8 @@ details.adv>summary{font:700 16px Rubik,Arial,sans-serif;cursor:pointer;min-heig
 .go{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 18px Rubik,Arial,sans-serif;cursor:pointer}
 .status{margin:14px 2px 0;color:var(--mute);min-height:1.5em}
 .status.err{color:var(--warn);font-weight:700}
+.prog{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin:8px 2px 0}.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.tk.stage{display:none!important}
 .hid{margin:6px 2px 0;color:var(--mute);font-size:15px}
 .hid button{background:none;border:0;color:var(--link);font-weight:700;cursor:pointer;padding:6px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:14px;margin-top:12px}
@@ -255,6 +257,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </form>
 
   <p class="status" id="status" role="status"></p>
+  <div class="prog" id="prog" hidden><i></i></div>
   <p class="hid" id="hidLine" hidden></p>
   <div class="list" id="list"></div>
   <button class="more" id="more" hidden>עוד תוצאות</button>
@@ -317,10 +320,12 @@ const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'6',votes:'150',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
-const st=Object.assign({},DEF,LS.get('mf_state',{}));
+const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+try{localStorage.removeItem('mf_state')}catch(e){}
+const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr',false)});
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
 for(const k of['genres','noGenres','prov','avoid','avoidT','kw'])if(!Array.isArray(st[k]))st[k]=[];
-const save=()=>LS.set('mf_state',st);
+const save=()=>{SS.set('mf_state',st);LS.set('mf_tr',!!st.autoTr)};
 
 const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
 const GROUPS=[
@@ -506,35 +511,74 @@ function makeItem(r,type){
     poster:r.poster_path,backdrop:r.backdrop_path,vote:r.vote_average||0,votes:r.vote_count||0,ov:r.overview,lang:r.original_language,g:r.genre_ids};
   store.set(key,m);return m;
 }
+/* Results are checked first (details, content warnings, dub, Israeli services) and only then shown */
+let buffer=[],visCount=0,checked=0,lastTotal=0;
+function readyFor(m){
+  if(!m.det)return false;if(m.det!==true)return true;
+  if(keys.ddd&&!dddDown&&(st.avoid.length||st.avoidT.length||st.hideU)&&(!m.ddd||m.ddd.loading))return false;
+  if(st.dubOnly&&dubState(m)==='pending')return false;
+  if(m.wk&&m.wk.loading)return false;
+  return true;
+}
+const cosmeticReady=m=>!(m.omdb&&m.omdb.loading)&&!(m.mdb&&m.mdb.loading);
+function setProgress(done,total,extra){
+  const pr=$('#prog');pr.hidden=false;pr.firstElementChild.style.width=(total?Math.round(done/total*100):0)+'%';
+  setStatus(`בודקת כותרים… ${checked+done} נבדקו · ${visCount} מתאימים עד עכשיו${extra||''}`);
+}
+function newCard(m){const el=document.createElement('article');el.className='tk stage';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');$('#list').appendChild(el);return el}
+async function processBatch(my,n){
+  const items=buffer.splice(0,n);if(!items.length)return 0;
+  for(const m of items){m.run=my;if(!m.started){m.started=true;enrich(m)}else afterDetails(m)}
+  const t0=Date.now();
+  while(true){
+    if(my!==runId)return -1;
+    const done=items.filter(readyFor).length;setProgress(done,items.length);
+    if(done===items.length&&(items.every(cosmeticReady)||Date.now()-t0>8000))break;
+    if(Date.now()-t0>300000)break;
+    await sleep(400);
+  }
+  for(const m of items){
+    if(list.includes(m))continue;list.push(m);newCard(m);draw(m);
+    if(!document.getElementById(cid(m)).classList.contains('gone')){m.rank=++visCount;draw(m)}
+  }
+  checked+=items.length;return items.length;
+}
+function revealCards(){for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
+async function fetchMore(my,q){
+  let data,rows;page++;
+  if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
+  else{
+    data=await T('/discover/'+st.type,discoverParams(page));rows=(data.results||[]).map(r=>[r,st.type]);
+    if(st.sort==='must'){
+      const extra=[];for(let i=1;i<5&&page+i<=Math.min(data.total_pages||1,500);i++)extra.push(T('/discover/'+st.type,discoverParams(page+i)));
+      for(const d of await Promise.all(extra))rows.push(...(d.results||[]).map(r=>[r,st.type]));page+=extra.length;
+    }
+  }
+  if(my!==runId)return;
+  totalPages=Math.min(data.total_pages||1,500);lastTotal=data.total_results||0;
+  if(st.sort==='must'||q)rows.sort((a,b)=>mustScore(b[0],b[1])-mustScore(a[0],a[1]));
+  for(const[r,type]of rows){if(r.adult)continue;const m=makeItem(r,type);if(!list.includes(m)&&!buffer.includes(m))buffer.push(m)}
+}
 async function search(more){
   if(!keys.tmdb)return openSettings();
   if(!providers.movie.length&&!(await loadLists()))return;
-  if(!more){runId++;page=1;list=[];mode='search';$('#list').innerHTML='';$('#list').classList.remove('all')}
-  const my=runId,q=$('#q').value.trim();
-  setStatus('מחפשת…');$('#more').hidden=true;if(!more)$('#status').scrollIntoView({behavior:'smooth'});
-  let data,rows;
+  const q=$('#q').value.trim();
+  if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
+  const my=runId,target=visCount+(q?50:15);
+  $('#more').hidden=true;setStatus('מחפשת…');
   try{
-    if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
-    else{
-      data=await T('/discover/'+st.type,discoverParams(page));rows=(data.results||[]).map(r=>[r,st.type]);
-      if(st.sort==='must'){
-        const extra=[];for(let i=1;i<5&&page+i<=Math.min(data.total_pages||1,500);i++)extra.push(T('/discover/'+st.type,discoverParams(page+i)));
-        for(const d of await Promise.all(extra))rows.push(...(d.results||[]).map(r=>[r,st.type]));page+=extra.length;
-      }
+    while(visCount<target){
+      if(!buffer.length){if(page>=totalPages)break;await fetchMore(my,q);if(my!==runId)return;if(!buffer.length&&page>=totalPages)break}
+      const r=await processBatch(my,20);if(r<0)return;if(r===0&&page>=totalPages)break;
+      if(q&&!buffer.length)break;
     }
-  }catch(e){setStatus('משהו השתבש בחיפוש. נסי שוב.',true);return}
-  if(st.sort==='must'||q)rows.sort((a,b)=>mustScore(b[0],b[1])-mustScore(a[0],a[1]));
+  }catch(e){if(my===runId){$('#prog').hidden=true;setStatus('משהו השתבש בחיפוש. נסי שוב.',true)}return}
   if(my!==runId)return;
-  totalPages=Math.min(data.total_pages||1,500);
-  if(!rows.length&&page===1){$('#list').innerHTML='<p class="empty">לא נמצא כלום. אפשר לרכך את הסינון.</p>';setStatus('');return}
-  setStatus(`נמצאו ${(data.total_results||0).toLocaleString('he-IL')} תוצאות`+(keys.ddd?' · בדיקת התכנים נטענת בהדרגה':''));
-  for(const[r,type]of rows){
-    if(r.adult)continue;const m=makeItem(r,type);if(list.includes(m))continue;
-    m.run=my;list.push(m);m.rank=list.length;
-    const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
-    $('#list').appendChild(el);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);
-  }
-  $('#more').hidden=page>=totalPages;
+  revealCards();
+  const moreLeft=buffer.length>0||page<totalPages;
+  if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
+  setStatus(`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
+  $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
 /* "must-watch" score: TMDB rating weighted by how many people rated it (Bayesian average) */
@@ -734,13 +778,11 @@ async function hotNow(){
   const my=runId,map=await loadTops();if(my!==runId)return;
   const ents=Object.entries(map).sort((a,b)=>Math.min(...a[1].map(x=>x.rank))-Math.min(...b[1].map(x=>x.rank)));
   if(!ents.length){setStatus('לא הצלחתי לטעון את רשימות הטופ 10. בדקי את המפתח.',true);return}
-  setStatus(`${ents.length} כותרים מהטופ 10 של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל · מסוננים לפי ההגדרות שלך`);
-  for(const[k,arr]of ents){
-    const[type,id]=k.split(':');const m=makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type);
-    m.run=my;list.push(m);m.rank=list.length;
-    const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
-    $('#list').appendChild(el);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);
-  }
+  buffer=[];visCount=0;checked=0;$('#hidLine').hidden=true;
+  for(const[k,arr]of ents){const[type,id]=k.split(':');buffer.push(makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type))}
+  while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
+  revealCards();
+  setStatus(`${visCount} כותרים מהטופ 10 של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל מתאימים לכל הסינונים (מתוך ${ents.length})`);
 }
 
 async function showMine(){
@@ -1050,7 +1092,7 @@ $('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(J
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
   $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();search(false)});
-$('#more').onclick=()=>{page++;search(true)};
+$('#more').onclick=()=>search(true);
 $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
 updMine();
