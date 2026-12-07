@@ -351,7 +351,7 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:true,avoid:['sex','assault','violence'],hide:true,hideU:false,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sex','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
 const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr',false)});
@@ -548,7 +548,7 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,localArr=[],localIdx=0;
+let CAT=null,DDB=null,localArr=[],localIdx=0,cachedDD=new Set();
 (async()=>{
   if(!location.protocol.startsWith('http'))return;
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();const d=new Date(CAT.updated);
@@ -557,6 +557,7 @@ let CAT=null,DDB=null,localArr=[],localIdx=0;
 })();
 function useLocal(q){return !!CAT&&!q&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
 function localCandidates(){
+  cachedDD=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dd2:')){const v=LS.get(k,null);if(v&&!v.none&&!v.err)cachedDD.add(k.slice(4))}}}catch(e){}
   const type=st.type,tv=type==='tv',now=new Date().getFullYear();
   const intlSel=st.prov.filter(x=>typeof x==='number');
   const inc=st.genres,ex=[...st.noGenres,...(st.anim==='no'?[16]:[]),...(st.noKids?KIDS[type]:[])];
@@ -575,6 +576,7 @@ function localCandidates(){
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v===0){if(st.hideU)return false}else if(badOf(dbStats(v)).bad.length)return false}
+    else if(st.hideU&&!cachedDD.has(x.k))return false;
     return true;
   });
   const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},type),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
@@ -632,8 +634,10 @@ async function processBatch(my,n){
   const t0=Date.now();
   while(true){
     if(my!==runId)return -1;
+    if(localMode&&!st.dubOnly)break;
+    if(localMode&&st.dubOnly&&items.every(m=>m.det&&(m.det!==true||dubState(m)!=='pending')))break;
     const done=items.filter(readyFor).length;setProgress(done,items.length);
-    if(done===items.length&&(items.every(cosmeticReady)||Date.now()-t0>8000))break;
+    if(done===items.length&&(items.every(cosmeticReady)||Date.now()-t0>3000))break;
     if(Date.now()-t0>300000)break;
     await sleep(400);
   }
