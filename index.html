@@ -548,13 +548,15 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 (async()=>{
   if(!location.protocol.startsWith('http'))return;
-  try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();const d=new Date(CAT.updated);
+  try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   try{const r=await fetch('/data/ddd.json',{cache:'no-cache'});if(r.ok)DDB=await r.json()}catch(e){}
 })();
+const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
+function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
 function useLocal(q){return !!CAT&&!q&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
 function localCandidates(){
   cachedDD=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dd2:')){const v=LS.get(k,null);if(v&&!v.none&&!v.err)cachedDD.add(k.slice(4))}}}catch(e){}
@@ -575,14 +577,18 @@ function localCandidates(){
     if(st.cert&&d.c&&AGE[d.c]!=null&&AGE[d.c]>AGE[st.cert])return false;
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
-    if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v===0){if(st.hideU)return false}else if(badOf(dbStats(v)).bad.length)return false}
-    else if(st.hideU&&!cachedDD.has(x.k))return false;
+    const kws=x.w?x.w.map(i=>[CAT.kw[i],1,0]):[];
+    let known=!!x.w;
+    if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
+    else if(cachedDD.has(x.k))known=true;
+    if(kws.length&&badOf(kws).bad.length)return false;
+    if(st.hideU&&!known)return false;
     return true;
   });
   const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},type),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
   return arr.map(x=>[sc(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 }
-const fromCat=x=>{const[type,id]=x.k.split(':');return makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type)};
+const fromCat=x=>{const[type,id]=x.k.split(':');const m=makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type);if(x.w)m.kw=kwOf(x);return m};
 
 /* ---------- search ---------- */
 function discoverParams(pg){
@@ -610,7 +616,7 @@ function makeItem(r,type){
   const key=type+':'+r.id;if(store.has(key))return store.get(key);
   const m={key,type,id:r.id,title:r.title||r.name,orig:r.original_title||r.original_name,year:(r.release_date||r.first_air_date||'').slice(0,4),
     poster:r.poster_path,backdrop:r.backdrop_path,vote:r.vote_average||0,votes:r.vote_count||0,ov:r.overview,lang:r.original_language,g:r.genre_ids};
-  store.set(key,m);return m;
+  store.set(key,m);if(CATMAP.size)attachKw(m);return m;
 }
 /* Results are checked first (details, content warnings, dub, Israeli services) and only then shown */
 let buffer=[],visCount=0,checked=0,lastTotal=0,localMode=false;
@@ -668,7 +674,7 @@ async function search(more){
   if(!providers.movie.length&&!(await loadLists()))return;
   const q=$('#q').value.trim();
   if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';localMode=useLocal(q);if(localMode){localArr=localCandidates();localIdx=0}$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
-  const my=runId,target=visCount+(q?50:15);
+  const my=runId,target=visCount+(q?50:localMode?30:15);
   $('#more').hidden=true;setStatus('מחפשת…');
   try{
     while(visCount<target){
@@ -684,7 +690,7 @@ async function search(more){
   revealCards();
   const moreLeft=buffer.length>0||(localMode?localIdx<localArr.length:page<totalPages);
   if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
-  setStatus((localMode?`במאגר יש ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לסינון הבסיסי · נבדקו ${checked} עד עכשיו · `:'')+`מוצגים ${visCount} שעברו את כל הבדיקות`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
+  setStatus(localMode?`נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`מוצגים ${visCount} שעברו את כל הבדיקות`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
   $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
@@ -823,12 +829,13 @@ async function dddFetch(m){
   return{t:Date.now(),id:it.id,s};
 }
 const dbStats=v=>v[1].map(e=>Array.isArray(e)?[DDB.topics[e[0]],e[1],e[2]]:[DDB.topics[e],1,0]);
-const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];return v===0?{t:Date.now(),none:true}:{t:Date.now(),id:v[0],s:dbStats(v),db:true}};
+const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];const t=v&&v[2]?v[2]*864e5:Date.parse(DDB.updated||0)||0;return v===0?{t,none:true}:{t,id:v[0],s:dbStats(v),db:true}};
 /* Only already-known results are used during a search (nightly file or this device's cache).
    A live check, which uses the monthly quota, runs only when a title's card is opened. */
 function dddQueue(m,live){
-  const fromDB=dddFromDB(m.key);if(fromDB){m.ddd=fromDB;draw(m);return}
-  const c=LS.get('dd2:'+m.key,null);if(c&&Date.now()-c.t<30*864e5){m.ddd=c;draw(m);return}
+  const fromDB=dddFromDB(m.key),c=LS.get('dd2:'+m.key,null);
+  const best=[fromDB,c].filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  if(best&&!(live&&Date.now()-(best.t||0)>14*864e5)){m.ddd=best;draw(m);return}
   if(!live){m.ddd={unchecked:true};draw(m);return}
   if(dddDown){m.ddd={err:dddDown};draw(m);return}
   m.ddd={loading:true};draw(m);dq.push(m);pump();
@@ -977,8 +984,9 @@ function badOf(stats){
   return{bad,yes};
 }
 function hits(m){
-  if(!m.ddd?.s)return{bad:[],yes:[]};
-  const yes=m.ddd.s.filter(([,y,n])=>y>n);const bad=[];
+  const kw=(m.kw||[]).map(n=>[n,1,0,'kw']);
+  if(!m.ddd?.s&&!kw.length)return{bad:[],yes:[]};
+  const yes=[...(m.ddd?.s||[]).filter(([,y,n])=>y>n),...kw];const bad=[];
   for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(([n])=>g.re.test(n)&&!(g.not&&g.not.test(n)));if(f.length)bad.push({g,f})}
   for(const t of st.avoidT){const f=yes.filter(([n])=>n===t);if(f.length)bad.push({g:{he:trLabel(t)},f})}
   return{bad,yes};
@@ -1044,8 +1052,7 @@ function draw(m){
   if(keys.ddd){
     if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
     else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
-    else if(d.unchecked)tags='<span class="t">תכנים: לא נבדק עדיין</span>';
-    else if(d.none)tags='<span class="t">אין מידע על תכנים</span>';
+    else if((d.unchecked||d.none)&&!m.kw)tags=`<span class="t">${d.none?'אין מידע על תכנים':'תכנים: לא נבדק עדיין'}</span>`;
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
@@ -1063,7 +1070,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err))||filteredOut(m));
+  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw)||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1086,7 +1093,7 @@ async function openDet(m){
   if(!m.started){m.started=true;m.run=runId;await enrich(m)}
   const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
   if(!m.jw){jw(m).then(()=>draw(m))}
-  if(keys.ddd&&(!m.ddd||m.ddd.unchecked))dddQueue(m,true);
+  if(keys.ddd&&(!m.ddd||m.ddd.unchecked||(m.ddd.t&&Date.now()-m.ddd.t>14*864e5)))dddQueue(m,true);
   if(!m.wk)wikiIL(m).then(()=>draw(m));
   if(keys.tv&&!m.net)netIL(m).then(()=>draw(m));
   if(keys.sa&&!m.sa){sa(m).then(()=>draw(m))}
@@ -1137,10 +1144,14 @@ function renderDet(m){
   else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
   else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
   else if(dd.unchecked)warn='<p class="note"><span class="spin"></span>בודקת עכשיו…</p>';
-  else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
+  else if(dd.none&&!m.kw)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+  if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
+    const kwl=m.kw||[];
+    warn+=`<p class="note" style="margin-top:10px">מקורות: ${dd.s?`Does The Dog Die (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'Does The Dog Die: אין מידע'} · מילות מפתח של TMDB: ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}${CAT?` (עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')})`:''}</p>`;
+  }
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
   const vid=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer')||(d.videos?.results||[]).find(v=>v.site==='YouTube');
@@ -1229,6 +1240,9 @@ $('#qGo').onclick=()=>{if(!$('#q').value.trim())return;document.activeElement?.b
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qGo').click()}});
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();$('#q').value='';search(false)});
 $('#more').onclick=()=>search(true);
+/* in the full local list, the next results load by themselves near the bottom */
+let autoBusy=false;
+try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&localMode&&mode==='search'&&!$('#more').hidden&&!autoBusy){autoBusy=true;search(true).finally(()=>autoBusy=false)}},{rootMargin:'600px'}).observe($('#more'))}catch(e){}
 $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
 updMine();

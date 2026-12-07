@@ -29,7 +29,12 @@ async function pool(items, n, fn) {
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 
 const old = readJSON('data/catalog.json', { items: [] });
+const oldKw = old.kw || [];
+// TMDB keywords that touch sensitive content; only these are kept (names in English)
+const SENS = /sex|nud|naked|rape|sexual|incest|molest|pedophil|gore|blood|violen|tortur|murder|massacre|genocide|decapitat|dismember|shoot|stab|suicid|euthan|self-harm|overdos|cancer|terminal|illness|disease|dementia|alzheimer|hospice|leukemia|tumor|death|dying|dies|dead|funeral|grief|griev|mourn|tragic|tragedy|sad ending|bittersweet|animal (cruelty|death|abuse)|dog dies|death of (a )?(dog|pet|cat|horse)|child (abuse|death|murder)|abuse|kidnap|miscarr|stillb|drug|alcohol|addict|heroin|cocaine|jump scare|demon|possess|haunt/i;
+const DAY = Math.floor(Date.now() / 864e5);
 const oldDet = new Map(old.items.map((x) => [x.k, x]));
+const kwNames = (x) => (x.w || []).map((i) => oldKw[i]).filter(Boolean);
 const items = new Map();
 
 for (const type of ['movie', 'tv']) {
@@ -61,21 +66,37 @@ for (const type of ['movie', 'tv']) {
 console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest
-const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; return false; } return true; });
+const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } return false; } return true; });
 console.log('details to fetch', need.length);
 await pool(need, 10, async (x) => {
   const [type, id] = x.k.split(':');
-  const d = await tmdb(`/${type}/${id}`, { append_to_response: type === 'tv' ? 'content_ratings,external_ids' : 'release_dates,external_ids' });
+  const d = await tmdb(`/${type}/${id}`, { append_to_response: type === 'tv' ? 'content_ratings,external_ids,keywords' : 'release_dates,external_ids,keywords' });
+  x.kn = ((d.keywords?.keywords || d.keywords?.results || []).map((k) => k.name)).filter((n) => SENS.test(n)); x.kd = DAY;
   let cert = '';
   if (type === 'tv') cert = ((d.content_ratings?.results || []).find((r) => r.iso_3166_1 === 'US') || {}).rating || '';
   else cert = ((d.release_dates?.results || []).find((r) => r.iso_3166_1 === 'US')?.release_dates || []).map((r) => r.certification).find(Boolean) || '';
   x.d = { rt: d.runtime || d.episode_run_time?.[0] || 0, c: cert, im: d.external_ids?.imdb_id || d.imdb_id || '', st: d.status || '', ns: d.number_of_seasons || 0, ty: d.type || '' };
 });
 
+// keywords: fetch for titles that never had them, and refresh about 1/14 of the rest every night
+const hash = (k) => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const kwTodo = [...items.values()].filter((x) => x.kn === undefined || (hash(x.k) + DAY) % 14 === 0);
+console.log('keywords to fetch', kwTodo.length);
+await pool(kwTodo, 10, async (x) => {
+  const [type, id] = x.k.split(':');
+  const r = await tmdb(`/${type}/${id}/keywords`);
+  x.kn = (r.keywords || r.results || []).map((k) => k.name).filter((n) => SENS.test(n)); x.kd = DAY;
+});
+
 const list = [...items.values()].sort((a, b) => b.pop - a.pop);
+const kwIdx = new Map(), kwList = [];
+for (const x of list) {
+  if (x.kn !== undefined) x.w = x.kn.map((n) => { if (!kwIdx.has(n)) { kwIdx.set(n, kwList.length); kwList.push(n); } return kwIdx.get(n); });
+  delete x.kn;
+}
 fs.mkdirSync('data', { recursive: true });
 for (const x of list) { x.v = Math.round(x.v * 10) / 10; if (x.o === x.t) delete x.o; }
-fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, items: list }));
+fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, kw: kwList, items: list }));
 console.log('wrote catalog', list.length);
 
 // Does The Dog Die, a slice per run (free tier: 30 requests a minute)
@@ -83,7 +104,9 @@ if (DDD) {
   const db = readJSON('data/ddd.json', { topics: [], items: {} });
   const tIdx = new Map(db.topics.map((t, i) => [t, i]));
   const topicId = (t) => { if (!tIdx.has(t)) { tIdx.set(t, db.topics.length); db.topics.push(t); } return tIdx.get(t); };
-  const todo = list.filter((x) => !(x.k in db.items)).slice(0, DDD_PER_RUN);
+  const fresh = list.filter((x) => !(x.k in db.items)).slice(0, Math.ceil(DDD_PER_RUN * 0.8));
+  const stale = list.filter((x) => Array.isArray(db.items[x.k]) && DAY - (db.items[x.k][2] || 0) > 120).slice(0, DDD_PER_RUN - fresh.length);
+  const todo = [...fresh, ...stale];
   console.log('DDD to check', todo.length);
   let last = 0;
   const get = async (path) => {
@@ -104,7 +127,7 @@ if (DDD) {
       if (!it) { db.items[x.k] = 0; continue; }
       const d = await get('/items/' + it.id);
       // keep only warnings the community confirmed (more yes than no votes), as topic numbers, to keep the file small
-      db.items[x.k] = [it.id, (d?.topicItemStats || []).filter((s) => (s.yesSum || 0) > (s.noSum || 0)).map((s) => topicId(s.topicName || s.topic?.name || ''))];
+      db.items[x.k] = [it.id, (d?.topicItemStats || []).filter((s) => (s.yesSum || 0) > (s.noSum || 0)).map((s) => topicId(s.topicName || s.topic?.name || '')), DAY];
     } catch (e) { console.warn('DDD stop:', e.message); break; }
   }
   db.updated = new Date().toISOString(); db.format = 'yes-only';
