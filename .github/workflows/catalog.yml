@@ -23,8 +23,8 @@ jobs:
           node-version: '20'
       - name: Build catalog
         env:
-          TMDB_KEY: ${{ secrets.TMDB_KEY }}
-          DDD_KEY: ${{ secrets.DDD_KEY }}
+          TMDB_KEY: ${{ secrets.TMDB_KEY || vars.TMDB_KEY }}
+          DDD_KEY: ${{ secrets.DDD_KEY || vars.DDD_KEY }}
         run: node scripts/build-catalog.mjs
       - name: Commit if changed
         run: |
