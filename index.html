@@ -206,7 +206,9 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <div class="chips" id="prov"><span class="hint">טוען…</span></div>
     <label class="chk"><input type="checkbox" id="notIL"> להציג גם מה שלא זמין בסטרימינג בישראל</label>
     <label class="chk"><input type="checkbox" id="rent"> לכלול גם השכרה וקנייה (לא רק מנוי)</label>
-    <label class="chk"><input type="checkbox" id="dubOnly"> רק כותרים עם דיבוב לעברית</label>
+
+    <span class="lbl">דיבוב לעברית</span>
+    <label class="chk"><input type="checkbox" id="dubOnly"> להציג רק כותרים עם דיבוב לעברית</label>
 
     <span class="lbl">ז'אנר</span>
     <p class="hint">לחיצה אחת: רק הז'אנר הזה · שתיים: בלי הז'אנר הזה · שלוש: ביטול</p>
@@ -389,10 +391,13 @@ $('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=
 
 async function loadLists(){
   try{
-    const sortP=a=>a.sort((x,y)=>(x.display_priorities?.IL??999)-(y.display_priorities?.IL??999)).slice(0,24);
+    const PIN=/^(netflix|disney\s*plus|disney\+|amazon prime video|apple tv\+?|hbo max|max)$/i;
+    const sortP=a=>a.sort((x,y)=>(PIN.test(y.provider_name)-PIN.test(x.provider_name))||((x.display_priorities?.IL??999)-(y.display_priorities?.IL??999))).slice(0,30);
     const[gm,gt,pm,pt]=await Promise.all([T('/genre/movie/list',{language:'he'}),T('/genre/tv/list',{language:'he'}),
       T('/watch/providers/movie',{watch_region:'IL',language:'he-IL'}),T('/watch/providers/tv',{watch_region:'IL',language:'he-IL'})]);
-    genres={movie:gm.genres||[],tv:gt.genres||[]};providers={movie:sortP(pm.results||[]),tv:sortP(pt.results||[])};
+    genres={movie:gm.genres||[],tv:gt.genres||[]};
+    const withDisney=a=>a.some(x=>/disney/i.test(x.provider_name))?a:[{provider_id:337,provider_name:'Disney Plus',logo_path:''},...a];
+    providers={movie:sortP(withDisney(pm.results||[])),tv:sortP(withDisney(pt.results||[]))};
     renderProv();renderGenres();setStatus('');return true;
   }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
 }
