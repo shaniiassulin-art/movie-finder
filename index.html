@@ -254,7 +254,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <div class="chips" id="avoid"></div>
     <div id="avoidTBox" hidden><p class="hint" style="margin-top:12px">אזהרות מדויקות שבחרת מתוך הכרטיסים (לחיצה מסירה):</p><div class="chips" id="avoidT"></div></div>
     <p class="hint" style="margin-top:8px">רוצה לסנן משהו מדויק? בכרטיס של כל סרט, ברשימת "כל מה שהקהילה סימנה", אפשר ללחוץ "להימנע" ליד כל אזהרה.</p>
-    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים בלי מידע על תכנים</label>
+    <label class="chk"><input type="checkbox" id="hideU"> להסתיר גם כותרים שהתכנים שלהם עוד לא נבדקו או שאין עליהם מידע</label>
     <label class="chk"><input type="checkbox" id="hideSeen"> להסתיר מה שכבר צפיתי</label>
 
     <button class="go" type="submit">מצאי לי מה לראות</button>
@@ -788,10 +788,13 @@ async function dddFetch(m){
 }
 const dbStats=v=>v[1].map(e=>Array.isArray(e)?[DDB.topics[e[0]],e[1],e[2]]:[DDB.topics[e],1,0]);
 const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];return v===0?{t:Date.now(),none:true}:{t:Date.now(),id:v[0],s:dbStats(v),db:true}};
-function dddQueue(m){
+/* Only already-known results are used during a search (nightly file or this device's cache).
+   A live check, which uses the monthly quota, runs only when a title's card is opened. */
+function dddQueue(m,live){
   const fromDB=dddFromDB(m.key);if(fromDB){m.ddd=fromDB;draw(m);return}
-  if(dddDown){m.ddd={err:dddDown};draw(m);return}
   const c=LS.get('dd2:'+m.key,null);if(c&&Date.now()-c.t<30*864e5){m.ddd=c;draw(m);return}
+  if(!live){m.ddd={unchecked:true};draw(m);return}
+  if(dddDown){m.ddd={err:dddDown};draw(m);return}
   m.ddd={loading:true};draw(m);dq.push(m);pump();
 }
 async function pump(){
@@ -999,6 +1002,7 @@ function draw(m){
   if(keys.ddd){
     if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
     else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
+    else if(d.unchecked)tags='<span class="t">תכנים: לא נבדק עדיין</span>';
     else if(d.none)tags='<span class="t">אין מידע על תכנים</span>';
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
@@ -1017,7 +1021,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||!!d.err))||filteredOut(m));
+  const gone=mode!=='mine'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err))||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1040,6 +1044,7 @@ async function openDet(m){
   if(!m.started){m.started=true;m.run=runId;await enrich(m)}
   const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
   if(!m.jw){jw(m).then(()=>draw(m))}
+  if(keys.ddd&&(!m.ddd||m.ddd.unchecked))dddQueue(m,true);
   if(!m.wk)wikiIL(m).then(()=>draw(m));
   if(keys.tv&&!m.net)netIL(m).then(()=>draw(m));
   if(keys.sa&&!m.sa){sa(m).then(()=>draw(m))}
@@ -1089,6 +1094,7 @@ function renderDet(m){
   if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
   else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
   else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
+  else if(dd.unchecked)warn='<p class="note">בודקת עכשיו…</p>';
   else if(dd.none)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
