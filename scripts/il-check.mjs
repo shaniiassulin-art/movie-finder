@@ -55,14 +55,17 @@ async function judge(x, results) {
   return null;
 }
 
-// fallback without Gemini: the page is on the service's site and its title contains the title's name
+// fallback without Gemini (strict): a content page on the service's site whose title STARTS with the title's name,
+// e.g. "שובר שורות - Yes" or "לצפייה במשפחת סימפסון | דיסני+", but not "ערוצים למבוגרים - HOT" for "מבוגרים"
+const norm = (t) => String(t || '').toLowerCase().replace(/[‎‏⁦-⁩]/g, '').replace(/^\s*(לצפייה ב\s*|watch\s+)/, '').replace(/["'״׳:.,!?–-]/g, ' ').replace(/\s+/g, ' ').trim();
+const CONTENT = { disney: /\/[a-z]{2}-il\/browse\/entity-/i, yes: /\/content\/(tv|movies|kids)\//i, hot: /\/(vod|hotvod)\//i, cellcom: /./, partner: /\/(tv|vod)\//i };
 function heuristic(x, results) {
-  const names = [x.t, x.o].filter(Boolean).map((s) => s.toLowerCase());
+  const names = [x.t, x.o].filter(Boolean).map(norm).filter((n) => n.length >= 2);
   const out = { evidence: [] };
   results.forEach((r, i) => {
-    const s = svcOfUrl(r.url); if (!s) return;
-    if (s === 'disney' && !/\/[a-z]{2}-il\//i.test(r.url)) return;
-    if (names.some((n) => String(r.title || '').toLowerCase().includes(n))) { out[s] = true; out.evidence.push(i); }
+    const s = svcOfUrl(r.url); if (!s || !CONTENT[s].test(r.url)) return;
+    const t = norm(r.title);
+    if (names.some((n) => t === n || t.startsWith(n + ' '))) { out[s] = true; out.evidence.push(i); }
   });
   return out;
 }

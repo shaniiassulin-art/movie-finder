@@ -893,16 +893,20 @@ async function netIL(m){
   if(!keys.tv)return;m.net={loading:true};
   const ck='net2:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<7*864e5){m.net=c;return}
   const he=m.title||'',en=m.orig||'';
-  const q=`${en||he} ${en&&en!==he?he:''} ${m.year||''}`.trim();
+  const q=`לצפייה ב${he||en} ${en&&en!==he?en:''}`.trim();
   try{
     const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:{'X-Tavily-Key':keys.tv}});
     if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432||r.status===433){m.net={err:'limit'};return}
     if(!r.ok){m.net={err:'http'};return}
-    const j=await r.json();const low=x=>String(x||'').toLowerCase();const names=[he,en].filter(Boolean).map(low);
+    const j=await r.json();
+    /* strict: a content page on the service's own site whose title STARTS with the name ("שובר שורות - Yes", not "ערוצים למבוגרים - HOT") */
+    const norm=t=>String(t||'').toLowerCase().replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/^\s*(לצפייה ב\s*|watch\s+)/,'').replace(/["'״׳:.,!?–-]/g,' ').replace(/\s+/g,' ').trim();
+    const CONTENT={disney:/\/[a-z]{2}-il\/browse\/entity-/i,yes:/\/content\/(tv|movies|kids)\//i,hot:/\/(vod|hotvod)\//i,cellcom:/./,partner:/\/(tv|vod)\//i};
+    const names=[he,en].filter(Boolean).map(norm).filter(n=>n.length>=2);
     const found=[];
     for(const x of j.results||[]){
-      const s=svcOfUrl(x.url);if(!s)continue;if(s==='disney'&&!/\/[a-z]{2}-il\//i.test(x.url))continue;
-      if(!names.some(n=>low(x.title).includes(n)))continue;
+      const s=svcOfUrl(x.url);if(!s||!CONTENT[s].test(x.url))continue;
+      const t=norm(x.title);if(!names.some(n=>t===n||t.startsWith(n+' ')))continue;
       found.push({url:x.url,title:x.title,prov:[IL_HE[s]],s});
     }
     const sv=[...new Set(found.map(x=>x.s))];
