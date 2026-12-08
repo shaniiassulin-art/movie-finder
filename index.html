@@ -575,14 +575,16 @@ const CATP=(async()=>{
   await side;redrawAll();
 })();
 /* extra content sources for a catalog title: TMDB keywords, rating-board descriptors, AI estimate */
+/* the AI estimate is shown in the card but not used for hiding until its accuracy is verified */
+const AI_FILTER=false;
 function extraStats(k){
   const x=CATMAP.get(k),out=[];
   if(x&&x.w)for(const i of x.w)out.push([CAT.kw[i],1,0,'kw']);
   if(x&&x.r&&CAT.rd)for(const i of x.r)out.push([CAT.rd[i],1,0,'rd']);
-  const a=AIDB?.items?.[k];if(a)AIDB.cats.forEach((c,i)=>{if(a[1][i]==='y'){const g=GROUPS.find(g=>g.id===c);out.push([g?g.he:c,1,0,'ai',c])}});
+  const a=AI_FILTER&&AIDB?.items?.[k];if(a)AIDB.cats.forEach((c,i)=>{if(a[1][i]==='y'){const g=GROUPS.find(g=>g.id===c);out.push([g?g.he:c,1,0,'ai',c])}});
   return out;
 }
-const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||!!AIDB?.items?.[k]};
+const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||(AI_FILTER&&!!AIDB?.items?.[k])};
 const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
 function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
 const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05C7'"״׳`’:.,!?\-–]/g,'').replace(/\s+/g,' ').trim();
@@ -1210,7 +1212,7 @@ function renderDet(m){
       <p><b>ועדות סיווג:</b> ${rdl.length?esc(rdl.join(', ')):x&&x.r?'אין תיאורי תוכן':'עוד לא נבדק'}</p>
       <p><b>מילות מפתח של TMDB:</b> ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}</p>
       <p><b>הערכת AI${AIDB?.model?' ('+esc(AIDB.model)+')':''}:</b> ${a?(aiYes.length?esc(aiYes.join(', ')):'לא זוהה תוכן רגיש')+(aiUnk?` · לא בטוח ב-${aiUnk} קטגוריות`:'')+` · ${new Date(a[0]*864e5).toLocaleDateString('he-IL')}`:'עוד לא נבדק'}</p>
-      <p class="note">הערכת AI היא ניחוש מושכל של מודל שפה, לא בדיקה בפועל.${CAT?` המאגר עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')}.`:''}</p></div>`;
+      <p class="note">הערכת AI עדיין בבדיקת דיוק ולא משמשת כרגע לסינון.${CAT?` המאגר עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')}.`:''}</p></div>`;
   }
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
