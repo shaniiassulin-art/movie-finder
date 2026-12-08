@@ -2,7 +2,7 @@ name: Update catalog
 
 on:
   schedule:
-    - cron: '17 2 * * *'   # every day, ~04:17 Israel time
+    - cron: '47 8 * * *'   # every day ~10:47 Israel time, just after Gemini's daily quota resets
   workflow_dispatch: {}
 
 permissions:
