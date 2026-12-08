@@ -24,7 +24,8 @@ async function get(path) {
     used++;
     const r = await fetch(H.u + path, { headers: H.h });
     if (r.status === 401 || r.status === 403) continue;
-    if (r.status === 429) throw new Error('quota');
+    if (r.status === 429) { if (!H.waited) { H.waited = 1; used--; await sleep(65000); return get(path); } throw new Error('quota'); }
+    H.waited = 0;
     if (!r.ok) throw new Error('http ' + r.status);
     host = H; return r.json();
   }
@@ -54,7 +55,7 @@ outer: while (used < BUDGET) {
     db.items[k] = [DAY, [...dub].join(','), [...sub].join(',')]; n++;
   }
   db.state[job[0]] = res.hasMore && res.nextCursor ? { cursor: res.nextCursor, cycle: stt.cycle, pages: (stt.pages || 0) + 1 } : { cursor: '', cycle: stt.cycle + 1, pages: 0 };
-  await sleep(1200);
+  await sleep(7000); // stay well under the per-minute limit
 }
 db.updated = new Date().toISOString();
 fs.writeFileSync('data/dub.json', JSON.stringify(db));
