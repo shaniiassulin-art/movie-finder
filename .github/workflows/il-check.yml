@@ -1,0 +1,17 @@
+name: Israeli services check (manual test)
+on:
+  workflow_dispatch:
+    inputs:
+      n: { description: 'how many titles', required: false, default: '5' }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+          TAVILY_PER_RUN: ${{ inputs.n }}
+        run: node scripts/il-check.mjs
