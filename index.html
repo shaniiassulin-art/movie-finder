@@ -362,7 +362,8 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <ul>
       <li><b>TMDB – מה זמין בישראל:</b> אילו סרטים וסדרות זמינים בכל שירות, ציון, מספר מדרגים ופופולריות. נבנה מחדש בכל לילה, כך שכותרים חדשים נכנסים וכותרים שירדו מהשירותים יוצאים.</li>
       <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
-      <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה".</li>
+      <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
+      <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-25 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
     </ul>
     <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
     <ul>
@@ -606,12 +607,13 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,AIDB=null,DUBDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 const CATP=(async()=>{
   if(!location.protocol.startsWith('http'))return;
   const side=Promise.all([fetch('/data/ddd.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DDB=j}).catch(()=>{}),
     fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{}),
-    fetch('/data/dub.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DUBDB=j}).catch(()=>{})]);
+    fetch('/data/dub.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DUBDB=j}).catch(()=>{}),
+    fetch('/data/il.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)ILDB=j}).catch(()=>{})]);
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   await side;redrawAll();
@@ -640,8 +642,9 @@ function localCandidates(q){
     const type=x.k.startsWith('tv:')?'tv':'movie',tv=type==='tv';
     if(qn){if(!(norm(x.t).includes(qn)||norm(x.o||'').includes(qn)))return false}else if(type!==st.type)return false;
     const ex=st.noKids&&!qn?[...exBase,...KIDS[type]]:exBase;
-    if(st.onlyIL&&!x.s.length)return false;
-    if(intlSel.length&&!x.s.some(i=>intlSel.includes(i)))return false;
+    const ilE=ILDB?.items?.[x.k]?.[1]||'';
+    if(st.onlyIL&&!x.s.length&&!ilE)return false;
+    if(intlSel.length&&!x.s.some(i=>intlSel.includes(i))&&!(intlSel.includes(337)&&ilE.includes('disney')))return false;
     if(st.anim==='only'&&!x.g.includes(16))return false;
     if(inc.length&&!(st.gAnd?inc.every(g=>x.g.includes(g)):inc.some(g=>x.g.includes(g))))return false;
     if(ex.some(g=>x.g.includes(g)))return false;
@@ -812,7 +815,8 @@ async function enrich(m){
     else{const rd=d.release_dates?.results||[];m.cert=(rd.find(r=>r.iso_3166_1==='US')?.release_dates||[]).map(x=>x.certification).find(Boolean)||''}
     m.g=(d.genres||[]).map(x=>x.id);m.rt=d.runtime||d.episode_run_time?.[0]||0;
     m.watch=d['watch/providers']?.results?.IL||null;m.det=true;
-    {const x=CATMAP?.get(m.key);if(x?.ds&&!(m.watch?.flatrate||[]).some(p=>p.provider_id===337)){m.watch=m.watch||{};m.watch.flatrate=[{provider_id:337,provider_name:'Disney+ (לפי הקטלוג באירופה)',logo_path:CAT?.dzLogo||''},...(m.watch.flatrate||[])]}}
+    {const x=CATMAP?.get(m.key),e=ILDB?.items?.[m.key],ok=e&&e[1].split(',').includes('disney');
+     if((x?.ds||ok)&&!(m.watch?.flatrate||[]).some(p=>p.provider_id===337)){m.watch=m.watch||{};m.watch.flatrate=[{provider_id:337,provider_name:ok?'Disney+ (נמצא באתר דיסני+ ישראל)':'Disney+ (לפי הקטלוג באירופה)',logo_path:CAT?.dzLogo||''},...(m.watch.flatrate||[])]}}
   }catch(e){m.det='err'}
   draw(m);afterDetails(m);
 }
@@ -877,24 +881,32 @@ async function wikiIL(m){
     m.wk={t:Date.now(),title,prov:[...prov],hits};LS.set(ck,m.wk);
   }catch(e){m.wk={t:Date.now(),prov:[],hits:[],err:1}}
 }
-/* 2. Web search (Tavily, user's key) for pages that mention the title together with an Israeli service */
+/* 2. The services' own websites: the nightly check (data/il.json), or a live web search (Tavily, user's key) for titles it hasn't reached */
+const IL_DOM={disney:['disneyplus.com'],cellcom:['cellcom.co.il','cellcomtv.co.il'],hot:['hot.net.il','hotvod.co.il','next.co.il'],yes:['yes.co.il','stingtv.co.il'],partner:['partner.co.il','partnertv.co.il']};
+const IL_HE={disney:'דיסני+',cellcom:'סלקום TV',hot:'HOT',yes:'yes',partner:'פרטנר TV'};
+const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).find(k=>IL_DOM[k].some(d=>h===d||h.endsWith('.'+d)))||''}catch{return''}};
 async function netIL(m){
-  if(m.net||!keys.tv)return;m.net={loading:true};
-  const ck='net:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<7*864e5){m.net=c;return}
+  if(m.net)return;
+  const e=ILDB?.items?.[m.key];
+  if(e){const sv=e[1]?e[1].split(','):[],urls=e[2]?e[2].split('|'):[];
+    m.net={t:e[0]*864e5,db:true,svc:sv,prov:sv.filter(k=>k!=='disney').map(k=>IL_HE[k]),found:urls.map(u=>({url:u,title:u.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),prov:[IL_HE[svcOfUrl(u)]||'']}))};return}
+  if(!keys.tv)return;m.net={loading:true};
+  const ck='net2:'+m.key,c=LS.get(ck,null);if(c&&Date.now()-c.t<7*864e5){m.net=c;return}
   const he=m.title||'',en=m.orig||'';
-  const q=`"${he}" ${en&&en!==he?`"${en}" `:''}סלקום tv OR yes OR hot OR פרטנר צפייה`;
+  const q=`${en||he} ${en&&en!==he?he:''} ${m.year||''}`.trim();
   try{
-    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q),{headers:{'X-Tavily-Key':keys.tv}});
-    if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432){m.net={err:'limit'};return}
+    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:{'X-Tavily-Key':keys.tv}});
+    if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432||r.status===433){m.net={err:'limit'};return}
     if(!r.ok){m.net={err:'http'};return}
-    const j=await r.json();const low=x=>String(x||'').toLowerCase();
+    const j=await r.json();const low=x=>String(x||'').toLowerCase();const names=[he,en].filter(Boolean).map(low);
     const found=[];
     for(const x of j.results||[]){
-      const txt=`${x.title} ${x.content}`;if(!(txt.includes(he)||(en&&low(txt).includes(low(en)))))continue;
-      const f=ilFromText(`${x.url} ${txt}`).filter(n=>['סלקום TV','yes','HOT','פרטנר TV'].includes(n));
-      if(f.length)found.push({url:x.url,title:x.title,prov:f});
+      const s=svcOfUrl(x.url);if(!s)continue;if(s==='disney'&&!/\/[a-z]{2}-il\//i.test(x.url))continue;
+      if(!names.some(n=>low(x.title).includes(n)))continue;
+      found.push({url:x.url,title:x.title,prov:[IL_HE[s]],s});
     }
-    m.net={t:Date.now(),prov:[...new Set(found.flatMap(x=>x.prov))],found:found.slice(0,5)};LS.set(ck,m.net);
+    const sv=[...new Set(found.map(x=>x.s))];
+    m.net={t:Date.now(),svc:sv,prov:sv.filter(k=>k!=='disney').map(k=>IL_HE[k]),found:found.slice(0,5)};LS.set(ck,m.net);
   }catch(e){m.net={err:'http'}}
 }
 const ilAlt=m=>[...new Set([...(m.wk?.prov||[]),...(m.net?.prov||[])])];
@@ -1216,7 +1228,7 @@ async function openDet(m){
   if(!m.jw){jw(m).then(()=>draw(m))}
   if(keys.ddd&&(!m.ddd||m.ddd.unchecked||(m.ddd.t&&Date.now()-m.ddd.t>14*864e5)))dddQueue(m,true);
   if(!m.wk)wikiIL(m).then(()=>draw(m));
-  if(keys.tv&&!m.net)netIL(m).then(()=>draw(m));
+  if(!m.net)netIL(m).then(()=>draw(m));
   if(!m.sa){const d=saFromDB(m);if(d)m.sa=d;else if(keys.sa)sa(m).then(()=>draw(m))}
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
@@ -1226,11 +1238,12 @@ function ilBox(m){
   if(wk?.prov?.length)h+=`<p><span class="yes">לפי ויקיפדיה העברית: ${esc(wk.prov.join(', '))}</span></p>${wk.hits.length?`<details class="all"><summary>מה כתוב שם</summary>${wk.hits.map(x=>`<p>${esc(x)}</p>`).join('')}${ext('https://he.wikipedia.org/wiki/'+encodeURIComponent(wk.title),'לערך בוויקיפדיה')}</details>`:''}`;
   else if(wk&&!wk.loading)h+='<p class="note">בוויקיפדיה העברית לא מוזכר שירות ישראלי לכותר הזה.</p>';
   else h+='<p class="note"><span class="spin"></span>בודקת בוויקיפדיה העברית…</p>';
-  if(!keys.tv)h+='<p class="note">לבדיקה אוטומטית ברשת אם הכותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר צריך מפתח Tavily בהגדרות.</p>';
-  else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת ברשת אזכורים בסלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
+  const when=n?.db?` (בדיקה לילית, ${new Date(n.t).toLocaleDateString('he-IL')})`:'';
+  if(!n&&!keys.tv)h+='<p class="note">הכותר עוד לא הגיע לבדיקה הלילית באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר. לבדיקה מיידית צריך מפתח Tavily בהגדרות.</p>';
+  else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
   else if(n.err)h+=`<p class="note">${n.err==='key'?'מפתח Tavily לא תקין':n.err==='limit'?'נגמרה המכסה החודשית של Tavily':'החיפוש ברשת נכשל'}</p>`;
-  else if(n.found.length)h+=`<p><span class="yes">נמצא ברשת: ${esc(n.prov.join(', '))}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul><p class="note">אלה אזכורים ברשת ולא אישור מהשירות עצמו – כדאי להציץ בקישור.</p>`;
-  else h+='<p class="note">לא נמצאו ברשת אזכורים של הכותר בסלקום TV, ‏HOT, ‏yes או פרטנר.</p>';
+  else if(n.svc?.length)h+=`<p><span class="yes">נמצא באתר של: ${esc(n.svc.map(k=>IL_HE[k]).join(', '))}${esc(when)}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul><p class="note">נמצא בחיפוש באתר של השירות עצמו. קטלוגים משתנים – כדאי להציץ בקישור.</p>`;
+  else h+=`<p class="note">לא נמצא באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר${esc(when)}. ייתכן שהאתר שלהם פשוט לא מופיע בחיפוש.</p>`;
   return h;
 }
 function renderDet(m){
