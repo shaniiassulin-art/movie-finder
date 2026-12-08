@@ -65,6 +65,19 @@ for (const type of ['movie', 'tv']) {
     });
   }
 }
+// also the most-voted titles that are NOT streamable in Israel (for "also outside Israel"), with no providers
+const NONIL_PAGES = +(process.env.NONIL_PAGES || 150); // 20 per page → 3,000 per type
+for (const type of ['movie', 'tv']) {
+  const pages = Array.from({ length: NONIL_PAGES }, (_, i) => i + 1);
+  await pool(pages, 8, async (pg) => {
+    const res = await tmdb(`/discover/${type}`, { sort_by: 'vote_count.desc', include_adult: 'false', language: 'he-IL', page: pg });
+    for (const r of res.results || []) {
+      const k = type + ':' + r.id; if (items.has(k)) continue;
+      items.set(k, { k, t: r.title || r.name, o: r.original_title || r.original_name, y: +(r.release_date || r.first_air_date || '').slice(0, 4) || 0,
+        v: r.vote_average || 0, n: r.vote_count || 0, pop: Math.round(r.popularity || 0), g: r.genre_ids || [], l: r.original_language, p: r.poster_path || '', s: [] });
+    }
+  });
+}
 console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest

@@ -456,7 +456,7 @@ async function loadLists(){
       T('/watch/providers/movie',{watch_region:'IL',language:'he-IL'}),T('/watch/providers/tv',{watch_region:'IL',language:'he-IL'})]);
     genres={movie:gm.genres||[],tv:gt.genres||[]};
     const withDisney=a=>a.some(x=>/disney/i.test(x.provider_name))?a:[{provider_id:337,provider_name:'Disney Plus',logo_path:''},...a];
-    providers={movie:sortP(withDisney(pm.results||[])),tv:sortP(withDisney(pt.results||[]))};
+    providers={movie:sortP(withDisney(pm.results||[])),tv:sortP(withDisney(pt.results||[]))};PNAME=null;
     renderProv();renderGenres();setStatus('');return true;
   }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
 }
@@ -564,11 +564,12 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,AIDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,AIDB=null,DUBDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 const CATP=(async()=>{
   if(!location.protocol.startsWith('http'))return;
   const side=Promise.all([fetch('/data/ddd.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DDB=j}).catch(()=>{}),
-    fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{})]);
+    fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{}),
+    fetch('/data/dub.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DUBDB=j}).catch(()=>{})]);
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   await side;redrawAll();
@@ -585,7 +586,7 @@ const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||!!AIDB?.items?
 const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
 function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
 const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05C7'"״׳`’:.,!?\-–]/g,'').replace(/\s+/g,' ').trim();
-function useLocal(q){return !!CAT&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
+function useLocal(q){return !!CAT&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
 function localCandidates(q){
   cachedDD=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dd2:')){const v=LS.get(k,null);if(v&&!v.none&&!v.err)cachedDD.add(k.slice(4))}}}catch(e){}
   const now=new Date().getFullYear(),qn=q?norm(q):'';
@@ -595,6 +596,7 @@ function localCandidates(q){
     const type=x.k.startsWith('tv:')?'tv':'movie',tv=type==='tv';
     if(qn){if(!(norm(x.t).includes(qn)||norm(x.o||'').includes(qn)))return false}else if(type!==st.type)return false;
     const ex=st.noKids&&!qn?[...exBase,...KIDS[type]]:exBase;
+    if(st.onlyIL&&!x.s.length)return false;
     if(intlSel.length&&!x.s.some(i=>intlSel.includes(i)))return false;
     if(st.anim==='only'&&!x.g.includes(16))return false;
     if(inc.length&&!(st.gAnd?inc.every(g=>x.g.includes(g)):inc.some(g=>x.g.includes(g))))return false;
@@ -607,6 +609,7 @@ function localCandidates(q){
     if(st.cert&&d.c&&AGE[d.c]!=null&&AGE[d.c]>AGE[st.cert])return false;
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
+    if(st.dubOnly&&dubFromDB(x.k)==='no')return false;
     const kws=extraStats(x.k);
     let known=hasInfo(x.k);
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
@@ -672,6 +675,7 @@ async function processBatch(my,n){
   while(true){
     if(my!==runId)return -1;
     if(!st.dubOnly&&items.every(m=>CATMAP.has(m.key)))break;
+    if(st.dubOnly&&items.every(m=>CATMAP.has(m.key)&&dubFromDB(m.key)!=='unknown'))break;
     if(st.dubOnly&&items.every(m=>CATMAP.has(m.key))&&items.every(m=>m.det&&(m.det!==true||dubState(m)!=='pending')))break;
     const done=items.filter(readyFor).length;setProgress(done,items.length);
     if(done===items.length&&(items.every(cosmeticReady)||Date.now()-t0>3000))break;
@@ -748,14 +752,31 @@ async function enrich(m){
 }
 /* Hebrew-dub filter: Streaming Availability first (reliable), JustWatch for services it doesn't cover */
 const dubQ=[];let dubBusy=0;
-function needDub(m){if(!st.dubOnly||m.dubChecked||m.det!==true)return;m.dubChecked=true;dubQ.push(m);pumpDub()}
+function needDub(m){if(!st.dubOnly||m.dubChecked||m.det!==true||dubFromDB(m.key)!=='unknown')return;m.dubChecked=true;dubQ.push(m);pumpDub()}
 function pumpDub(){
   while(dubBusy<2&&dubQ.length){
     const m=dubQ.shift();if(m.run!==runId&&m.key!==openKey){m.dubChecked=false;continue}
     dubBusy++;(async()=>{try{if(keys.sa&&!m.sa)await sa(m);if(!m.sa?.rows?.some(r=>r.dub)&&!m.jw)await jw(m)}catch(e){}dubBusy--;draw(m);pumpDub()})();
   }
 }
+/* nightly dub file covers Netflix, Prime Video, Apple TV and HBO Max in Israel */
+const DUB_SVC={netflix:'Netflix',prime:'Prime Video',apple:'Apple TV',hbo:'HBO Max'};
+const svcKey=name=>/netflix/i.test(name)?'netflix':/amazon|prime/i.test(name)?'prime':/apple/i.test(name)?'apple':/hbo|^max$/i.test(name)?'hbo':'';
+let PNAME=null;const provName=id=>{if(!PNAME){PNAME=new Map();for(const t of['movie','tv'])for(const p of providers[t])PNAME.set(p.provider_id,p.provider_name)}return PNAME.get(id)||''};
+function dubFromDB(k){
+  const e=DUBDB?.items?.[k];if(!e)return'unknown';
+  if(e[1])return'yes';
+  const x=CATMAP.get(k);const others=x?x.s.filter(i=>!svcKey(provName(i))):[];
+  return others.length?'unknown':'no';
+}
+function saFromDB(m){
+  const e=DUBDB?.items?.[m.key];if(!e)return null;
+  const dub=e[1]?e[1].split(','):[],sub=e[2]?e[2].split(','):[],x=CATMAP.get(m.key);
+  const on=new Set([...dub,...sub,...(x?x.s.map(i=>svcKey(provName(i))).filter(Boolean):[])]);
+  return{t:e[0]*864e5,db:true,rows:[...on].map(k=>({name:DUB_SVC[k]||k,types:[],dub:dub.includes(k),sub:sub.includes(k)}))};
+}
 function dubState(m){
+  const fromDB=dubFromDB(m.key);if(fromDB!=='unknown')return fromDB;
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)return'yes';
   if((keys.sa&&(!m.sa||m.sa.loading))||!m.jw||m.jw.loading)return'pending';
   if(m.sa?.rows?.length||m.jw?.state==='ok')return'no';
@@ -1129,7 +1150,7 @@ async function openDet(m){
   if(keys.ddd&&(!m.ddd||m.ddd.unchecked||(m.ddd.t&&Date.now()-m.ddd.t>14*864e5)))dddQueue(m,true);
   if(!m.wk)wikiIL(m).then(()=>draw(m));
   if(keys.tv&&!m.net)netIL(m).then(()=>draw(m));
-  if(keys.sa&&!m.sa){sa(m).then(()=>draw(m))}
+  if(!m.sa){const d=saFromDB(m);if(d)m.sa=d;else if(keys.sa)sa(m).then(()=>draw(m))}
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 const isHe=t=>/[\u0590-\u05FF]/.test(t);const trA=t=>isHe(t)?'':` data-tr="${esc(t)}"`;
@@ -1162,7 +1183,7 @@ function renderDet(m){
   else if(!S||S.loading)dub='<p class="note"><span class="spin"></span>בודקת דיבוב וכתוביות בשירותים…</p>';
   else if(S.err)dub=`<p class="note">${S.err==='key'?'מפתח Streaming Availability לא תקין':S.err==='limit'?'נגמרה המכסה היומית של Streaming Availability':'שגיאה בבדיקת דיבוב'}</p>`;
   else if(!S.rows.length)dub='<p class="note">הכותר לא נמצא בשירותים שנבדקים בישראל (Netflix, Prime Video, HBO Max, Apple TV ועוד).</p>';
-  else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API, נתונים שנאספים מהשירותים עצמם ומתעדכנים מדי יום. דיסני+ ו-yes עדיין לא נכללים בו בישראל.</p>`;
+  else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API – נתונים מהשירותים עצמם${S.db?` (נבדק ${new Date(S.t).toLocaleDateString('he-IL')})`:''}. דיסני+ ו-yes לא נכללים בו בישראל.</p>`;
   const j=m.jw;let jwh='';
   if(!j||j.loading)jwh='';
   else if(j.state==='ok'||j.state==='nodata'){

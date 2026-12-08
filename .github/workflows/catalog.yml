@@ -33,6 +33,11 @@ jobs:
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/ai-classify.mjs
+      - name: Hebrew dubbing from the services (Streaming Availability)
+        continue-on-error: true
+        env:
+          SA_KEY: ${{ secrets.SA_KEY || vars.SA_KEY }}
+        run: node scripts/dub-sync.mjs
       - name: Commit if changed
         run: |
           git config user.name "catalog-bot"
