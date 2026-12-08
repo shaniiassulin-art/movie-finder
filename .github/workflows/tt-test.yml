@@ -1,0 +1,17 @@
+name: TikTok edits (manual test, does not save)
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'type:id list', required: true }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          ONLY: ${{ inputs.only }}
+          DEBUG: '1'
+        run: node scripts/tiktok-edits.mjs
