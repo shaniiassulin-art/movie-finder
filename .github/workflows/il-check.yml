@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       n: { description: 'how many titles', required: false, default: '5' }
+      only: { description: 'type:id list', required: false, default: '' }
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,4 +15,6 @@ jobs:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
           TAVILY_PER_RUN: ${{ inputs.n }}
+          ONLY: ${{ inputs.only }}
+          DEBUG: '1'
         run: node scripts/il-check.mjs

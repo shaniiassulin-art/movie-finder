@@ -26,7 +26,8 @@ const svcOfUrl = (u) => { try { const h = new URL(u).hostname; return Object.key
 const isNew = (x) => x.a && DAY - x.a <= 14;
 const never = (x) => !db.items[x.k];
 const stale = (x) => db.items[x.k] && DAY - db.items[x.k][0] > 90;
-const queue = [...new Set([...cat.items.filter((x) => isNew(x) && never(x)), ...cat.items.filter(never), ...cat.items.filter(stale)])].slice(0, BUDGET);
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const queue = ONLY.length ? cat.items.filter((x) => ONLY.includes(x.k)) : [...new Set([...cat.items.filter((x) => isNew(x) && never(x)), ...cat.items.filter(never), ...cat.items.filter(stale)])].slice(0, BUDGET);
 console.log('titles to check', queue.length, 'never checked', cat.items.filter(never).length);
 
 let model = '';
@@ -74,7 +75,9 @@ for (const x of queue) {
   if (r.status === 429 || r.status === 432 || r.status === 433) { console.log('Tavily quota reached'); break; }
   if (r.status === 401 || r.status === 403) { console.log('Tavily key rejected'); break; }
   if (!r.ok) { console.log('tavily http', r.status); continue; }
-  const results = ((await r.json()).results || []).filter((p) => svcOfUrl(p.url));
+  const raw = (await r.json()).results || [];
+  if (process.env.DEBUG) console.log('Q:', q, '\n  ' + raw.map((p) => p.url + ' | ' + String(p.title).slice(0, 70)).join('\n  '));
+  const results = raw.filter((p) => svcOfUrl(p.url));
   let v = { evidence: [] };
   if (results.length) v = (model && (await judge(x, results))) || heuristic(x, results);
   const found = Object.keys(SVC).filter((k) => v[k]);
