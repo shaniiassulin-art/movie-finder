@@ -74,6 +74,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
+.presets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.presets .more{margin:0;padding:0 18px}
 .acts{display:flex;gap:8px;flex:none}
 #toTop{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0005;cursor:pointer}
 #toTop[hidden]{display:none}
@@ -190,7 +191,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 </head>
 <body>
 <header class="top"><div class="in">
-  <div><h1>מה רואים הערב?</h1><p>סרטים וסדרות בישראל · ציונים · בלי תכנים שלא בא לך לראות</p></div>
+  <div><h1>מה רואים הערב?</h1></div>
   <div class="acts">
   <button class="icon" id="reload" aria-label="רענון">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
@@ -285,6 +286,19 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       </div>
     </section>
 
+    <section class="blk">
+      <h2 class="sh">סינונים שמורים</h2>
+      <div class="presets">
+        <select class="field" id="presetSel"><option value="">בחרי סינון שמור…</option></select>
+        <button type="button" class="more" id="presetDel" hidden>מחיקה</button>
+      </div>
+      <div class="presets" style="margin-top:10px">
+        <input class="field" id="presetName" type="text" maxlength="40" placeholder="שם לסינון הנוכחי, למשל: ערב קליל" autocomplete="off">
+        <button type="button" class="more" id="presetSave">שמירה</button>
+      </div>
+      <p class="hint" id="presetMsg" style="margin-top:6px"></p>
+    </section>
+
     <button class="go" type="submit">מצאי לי מה לראות</button>
     <p class="hint center" id="catInfo"></p>
   </form>
@@ -324,7 +338,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
     <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
-      <p class="hint">מעבירים את כל המפתחות, הרשימה שלי ומה שצפיתי למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
+      <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
       <input class="field" id="impTxt" autocomplete="off" spellcheck="false" placeholder="להדביק כאן קוד גיבוי">
       <button type="button" class="more" id="imp" style="margin:10px 0 0">שחזור מהקוד</button>
@@ -1246,16 +1260,40 @@ $('#save').onclick=()=>{
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
-$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),tv:$('#kV').value.trim(),list:lib.list,seen:lib.seen}))));
+$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),tv:$('#kV').value.trim(),list:lib.list,seen:lib.seen,presets}))));
   try{await navigator.clipboard.writeText(code);$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.'}catch(e){$('#impTxt').value=code;$('#impTxt').select();$('#bkMsg').textContent='לא הצלחתי להעתיק אוטומטית – הקוד בשדה, אפשר להעתיק אותו ידנית.'}};
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
-  $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
+  $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.presets){presets=Object.assign(presets,k.presets);LS.set('mf_presets',presets);renderPresets()}if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
   for(const x of document.querySelectorAll('.tabs [role=tab]'))x.setAttribute('aria-selected',x===b);
   for(const p of document.querySelectorAll('.tp'))p.hidden=p.dataset.t!==b.dataset.t;
   const inp=document.querySelector(`.tp[data-t="${b.dataset.t}"] .field`);if(inp)inp.focus()};
 $('#qGo').onclick=()=>{if(!$('#q').value.trim())return;document.activeElement?.blur?.();search(false)};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qGo').click()}});
+/* ---------- saved filters (kept on this device until deleted) ---------- */
+const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','binge','kw'];
+let presets=LS.get('mf_presets',{});
+function renderPresets(sel){
+  const names=Object.keys(presets).sort((a,b)=>a.localeCompare(b,'he'));
+  $('#presetSel').innerHTML='<option value="">'+(names.length?'בחרי סינון שמור…':'עוד אין סינונים שמורים')+'</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('#presetSel').value=sel&&presets[sel]?sel:'';$('#presetDel').hidden=!$('#presetSel').value;
+}
+$('#presetSave').onclick=()=>{
+  const n=$('#presetName').value.trim();if(!n){$('#presetMsg').textContent='צריך לכתוב שם לסינון.';$('#presetName').focus();return}
+  const existed=!!presets[n];presets[n]=JSON.parse(JSON.stringify(Object.fromEntries(PRESET_KEYS.map(k=>[k,st[k]]))));
+  LS.set('mf_presets',presets);renderPresets(n);$('#presetName').value='';
+  $('#presetMsg').textContent=existed?`הסינון "${n}" עודכן.`:`הסינון "${n}" נשמר.`;
+};
+$('#presetName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#presetSave').click()}});
+$('#presetSel').onchange=()=>{
+  const n=$('#presetSel').value;$('#presetDel').hidden=!n;if(!n)return;
+  Object.assign(st,JSON.parse(JSON.stringify(presets[n])));save();
+  renderFilters();renderType();renderProv();renderGenres();renderKw();renderAvoidT();
+  $('#presetMsg').textContent=`הסינון "${n}" הופעל. לחצי "מצאי לי מה לראות".`;
+};
+$('#presetDel').onclick=()=>{const n=$('#presetSel').value;if(!n)return;delete presets[n];LS.set('mf_presets',presets);renderPresets();$('#presetMsg').textContent=`הסינון "${n}" נמחק.`};
+renderPresets();
+
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();$('#q').value='';search(false)});
 $('#more').onclick=()=>search(true);
 /* in the full local list, the next results load by themselves near the bottom */
