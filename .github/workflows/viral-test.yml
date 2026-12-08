@@ -8,6 +8,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - env:
-          MDB_KEY: ${{ secrets.MDB_KEY || vars.MDB_KEY }}
-          DEBUG: '1'
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+          FORCE: '1'
         run: node scripts/viral-edits.mjs
