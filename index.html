@@ -565,12 +565,13 @@ $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preve
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
 let CAT=null,DDB=null,AIDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
-(async()=>{
+const CATP=(async()=>{
   if(!location.protocol.startsWith('http'))return;
+  const side=Promise.all([fetch('/data/ddd.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DDB=j}).catch(()=>{}),
+    fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{})]);
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
-  try{const r=await fetch('/data/ddd.json',{cache:'no-cache'});if(r.ok)DDB=await r.json()}catch(e){}
-  try{const r=await fetch('/data/ai.json',{cache:'no-cache'});if(r.ok){AIDB=await r.json();redrawAll()}}catch(e){}
+  await side;redrawAll();
 })();
 /* extra content sources for a catalog title: TMDB keywords, rating-board descriptors, AI estimate */
 function extraStats(k){
@@ -583,14 +584,17 @@ function extraStats(k){
 const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||!!AIDB?.items?.[k]};
 const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
 function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
-function useLocal(q){return !!CAT&&!q&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
-function localCandidates(){
+const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05C7'"״׳`’:.,!?\-–]/g,'').replace(/\s+/g,' ').trim();
+function useLocal(q){return !!CAT&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
+function localCandidates(q){
   cachedDD=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dd2:')){const v=LS.get(k,null);if(v&&!v.none&&!v.err)cachedDD.add(k.slice(4))}}}catch(e){}
-  const type=st.type,tv=type==='tv',now=new Date().getFullYear();
+  const now=new Date().getFullYear(),qn=q?norm(q):'';
   const intlSel=st.prov.filter(x=>typeof x==='number');
-  const inc=st.genres,ex=[...st.noGenres,...(st.anim==='no'?[16]:[]),...(st.noKids?KIDS[type]:[])];
+  const inc=qn?[]:st.genres,exBase=qn?[]:[...st.noGenres,...(st.anim==='no'?[16]:[])];
   const arr=CAT.items.filter(x=>{
-    if(!x.k.startsWith(type+':'))return false;
+    const type=x.k.startsWith('tv:')?'tv':'movie',tv=type==='tv';
+    if(qn){if(!(norm(x.t).includes(qn)||norm(x.o||'').includes(qn)))return false}else if(type!==st.type)return false;
+    const ex=st.noKids&&!qn?[...exBase,...KIDS[type]]:exBase;
     if(intlSel.length&&!x.s.some(i=>intlSel.includes(i)))return false;
     if(st.anim==='only'&&!x.g.includes(16))return false;
     if(inc.length&&!(st.gAnd?inc.every(g=>x.g.includes(g)):inc.some(g=>x.g.includes(g))))return false;
@@ -611,7 +615,8 @@ function localCandidates(){
     if(st.hideU&&!known)return false;
     return true;
   });
-  const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},type),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
+  if(qn){const rel=x=>{const a=norm(x.t),b=norm(x.o||'');return (a===qn||b===qn?3:a.startsWith(qn)||b.startsWith(qn)?2:1)*1e6+Math.min(x.n,999999)};return arr.map(x=>[rel(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1])}
+  const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},x.k.startsWith('tv:')?'tv':'movie'),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
   return arr.map(x=>[sc(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 }
 const fromCat=x=>{const[type,id]=x.k.split(':');const m=makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type);if(x.w)m.kw=kwOf(x);return m};
@@ -662,12 +667,12 @@ function newCard(m){const el=document.createElement('article');el.className='tk 
 async function processBatch(my,n){
   busy2=true;
   const items=buffer.splice(0,n);if(!items.length)return 0;
-  for(const m of items){m.run=my;if(!m.started){m.started=true;enrich(m)}else afterDetails(m)}
+  for(const m of items){m.run=my;if(CATMAP.has(m.key)&&keys.ddd&&!m.ddd)dddQueue(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m)}
   const t0=Date.now();
   while(true){
     if(my!==runId)return -1;
-    if(localMode&&!st.dubOnly)break;
-    if(localMode&&st.dubOnly&&items.every(m=>m.det&&(m.det!==true||dubState(m)!=='pending')))break;
+    if(!st.dubOnly&&items.every(m=>CATMAP.has(m.key)))break;
+    if(st.dubOnly&&items.every(m=>CATMAP.has(m.key))&&items.every(m=>m.det&&(m.det!==true||dubState(m)!=='pending')))break;
     const done=items.filter(readyFor).length;setProgress(done,items.length);
     if(done===items.length&&(items.every(cosmeticReady)||Date.now()-t0>3000))break;
     if(Date.now()-t0>300000)break;
@@ -699,7 +704,8 @@ async function search(more){
   if(!keys.tmdb)return openSettings();
   if(!providers.movie.length&&!(await loadLists()))return;
   const q=$('#q').value.trim();
-  if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';localMode=useLocal(q);if(localMode){localArr=localCandidates();localIdx=0}$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
+  if(!more&&!CAT&&CATP){setStatus('טוענת את המאגר…');try{await CATP}catch(e){}}
+  if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';localMode=useLocal(q);if(localMode){localArr=localCandidates(q);localIdx=0;if(q&&!localArr.length)localMode=false}$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
   const my=runId,target=visCount+(q?50:localMode?30:15);
   $('#more').hidden=true;setStatus('מחפשת…');
   try{
@@ -716,7 +722,7 @@ async function search(more){
   revealCards();
   const moreLeft=buffer.length>0||(localMode?localIdx<localArr.length:page<totalPages);
   if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
-  setStatus(localMode?`נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`מוצגים ${visCount} שעברו את כל הבדיקות`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
+  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`מוצגים ${visCount} שעברו את כל הבדיקות`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
   $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
