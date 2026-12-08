@@ -306,6 +306,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 
   <p class="status" id="status" role="status"></p>
   <div class="prog" id="prog" hidden><i></i></div>
+  <button type="button" class="more" id="peek" hidden style="margin:10px 0 0">להציג את מה שכבר נמצא</button>
   <p class="hid" id="hidLine" hidden></p>
   <div class="list" id="list"></div>
   <button class="more" id="more" hidden>עוד תוצאות</button>
@@ -481,10 +482,10 @@ async function similarTo(){
     const [r1,r2,s1]=await Promise.all([T(`/${t}/${src.id}/recommendations`,{language:'he-IL',page:1}),T(`/${t}/${src.id}/recommendations`,{language:'he-IL',page:2}).catch(()=>({})),T(`/${t}/${src.id}/similar`,{language:'he-IL',page:1})]);
     if(my!==runId)return;
     for(const r of [...(r1.results||[]),...(r2.results||[]),...(s1.results||[])]){if(r.adult)continue;const m=makeItem(r,r.media_type||t);if(m.key!==t+':'+src.id&&!buffer.includes(m))buffer.push(m)}
-    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: בודקת ${buffer.length} כותרים…`);
+    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: מחפשת…`);
     while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
     revealCards();
-    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: נמצאו ${visCount} כותרים שמתאימים לכל הסינונים (מתוך ${checked})`);
+    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`);
     if(!visCount)$('#list').insertAdjacentHTML('afterbegin','<p class="empty">אף כותר דומה לא עבר את הסינון. אפשר לרכך אותו, למשל לסמן "להציג גם מה שלא זמין בסטרימינג בישראל".</p>');
   }catch(e){if(my===runId){$('#prog').hidden=true;busy2=false;setStatus('משהו השתבש בחיפוש. נסי שוב.',true)}}
 }
@@ -668,9 +669,10 @@ function readyFor(m){
   return true;
 }
 const cosmeticReady=m=>!(m.omdb&&m.omdb.loading)&&!(m.mdb&&m.mdb.loading);
+let peek=false;
 function setProgress(done,total,extra){
   const pr=$('#prog');pr.hidden=false;pr.firstElementChild.style.width=(total?Math.round(done/total*100):0)+'%';
-  setStatus(`בודקת כותרים… ${checked+done} נבדקו · ${visCount} מתאימים עד עכשיו${extra||''}`);
+  setStatus(`מחפשת… ${visCount} מתאימים עד עכשיו${extra||''}`);$('#peek').hidden=peek||!visCount;
 }
 function newCard(m){const el=document.createElement('article');el.className='tk stage';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');$('#list').appendChild(el);return el}
 async function processBatch(my,n){
@@ -691,10 +693,11 @@ async function processBatch(my,n){
   for(const m of items){
     if(list.includes(m))continue;list.push(m);newCard(m);draw(m);
     if(!document.getElementById(cid(m)).classList.contains('gone')){m.rank=++visCount;draw(m)}
+    if(peek)document.getElementById(cid(m)).classList.remove('stage');
   }
   checked+=items.length;return items.length;
 }
-function revealCards(){busy2=false;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
+function revealCards(){busy2=false;peek=false;$('#peek').hidden=true;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
 async function fetchMore(my,q){
   let data,rows;page++;
   if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
@@ -732,7 +735,7 @@ async function search(more){
   revealCards();
   const moreLeft=buffer.length>0||(localMode?localIdx<localArr.length:page<totalPages);
   if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
-  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`מוצגים ${visCount} שעברו את כל הבדיקות`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
+  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
   $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
@@ -1330,6 +1333,7 @@ renderPresets();
 
 $('#f').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur?.();$('#q').value='';search(false)});
 $('#more').onclick=()=>search(true);
+$('#peek').onclick=()=>{peek=true;$('#peek').hidden=true;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage')};
 /* in the full local list, the next results load by themselves near the bottom */
 let autoBusy=false;
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&localMode&&mode==='search'&&!$('#more').hidden&&!autoBusy){autoBusy=true;search(true).finally(()=>autoBusy=false)}},{rootMargin:'600px'}).observe($('#more'))}catch(e){}
