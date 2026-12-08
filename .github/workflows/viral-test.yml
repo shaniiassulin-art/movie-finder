@@ -1,0 +1,12 @@
+name: Viral edits (manual test, does not save)
+on: { workflow_dispatch: {} }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          MDB_KEY: ${{ secrets.MDB_KEY || vars.MDB_KEY }}
+        run: node scripts/viral-edits.mjs
