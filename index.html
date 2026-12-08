@@ -258,6 +258,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
         <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">רק בישראל</option><option value="all">גם מחוץ לישראל</option></select></div>
         <div><label class="lbl" for="rent">סוג צפייה</label><select class="field" id="rent"><option value="0">מנוי וחינם</option><option value="1">גם השכרה</option></select></div>
         <div><label class="lbl" for="dubOnly">דיבוב לעברית</label><select class="field" id="dubOnly"><option value="0">לא משנה</option><option value="1">רק מדובב</option></select></div>
+        <div><label class="lbl" for="viral">אדיטים ברשתות</label><select class="field" id="viral"><option value="0">לא משנה</option><option value="1">רק ויראליים באדיטים</option></select></div>
         <div><label class="lbl" for="sort">מיון</label><select class="field" id="sort"><option value="must">סרטי חובה קודם</option><option value="popularity">הכי פופולריים</option><option value="rating">הכי מדורגים</option><option value="new">הכי חדשים</option></select></div>
         <div><span class="lbl">ז'אנרים</span><div class="dd" id="ddGen"></div></div>
         <div><span class="lbl">בלי ז'אנרים</span><div class="dd" id="ddNoGen"></div></div>
@@ -365,6 +366,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
       <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
       <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-25 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
+      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
     </ul>
     <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
     <ul>
@@ -407,7 +409,7 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,viral:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
 const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr',false)});
@@ -487,7 +489,7 @@ function renderFilters(){
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
   $('#notIL').value=st.onlyIL?'only':'all';$('#notIL').onchange=e=>{st.onlyIL=e.target.value==='only';save();redrawAll()};
   st.hide=true;
-  for(const id of['rent','noKids','hideU','hideSeen','dubOnly']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
+  for(const id of['rent','noKids','hideU','hideSeen','dubOnly','viral']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='0'||st.score!=='0')$('#adv').open=true;
 }
 $('#kw').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.kw.splice(+b.dataset.i,1);save();renderKw()};
@@ -595,6 +597,7 @@ async function fromText(){
   else if(at(/חדש|עדכני|אחרונ/)){st.yFrom=String(y-3);said.push(`חדש (מ-${y-3})`)}
   for(const[re,code,he]of LANGW){const h=at(re);if(h&&!h.neg){st.lang=code;said.push('שפה: '+he);break}}
   if(at(/מדובב|דיבוב/)){st.dubOnly=true;said.push('רק עם דיבוב לעברית')}
+  if(at(/אדיט|טיקטוק|tiktok|ויראלי|רילס/i)){st.viral=true;said.push('ויראלי באדיטים ברשתות')}
   if(at(/מעולה|הכי טוב|מומלץ|איכותי|חובה|קאלט|מושלם|מופת|יצירת/)){st.score='7.5';said.push('ציון 7.5 ומעלה')}
   if(at(/פופולרי|מפורסם|כולם מדברים|להיט|טרנד/)){st.sort='popularity';said.push('הכי פופולריים')}
   const topics=TOPICS.filter(([re])=>at(re));
@@ -608,13 +611,14 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,VIRAL=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 const CATP=(async()=>{
   if(!location.protocol.startsWith('http'))return;
   const side=Promise.all([fetch('/data/ddd.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DDB=j}).catch(()=>{}),
     fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{}),
     fetch('/data/dub.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DUBDB=j}).catch(()=>{}),
-    fetch('/data/il.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)ILDB=j}).catch(()=>{})]);
+    fetch('/data/il.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)ILDB=j}).catch(()=>{}),
+    fetch('/data/viral.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VIRAL=j}).catch(()=>{})]);
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   await side;redrawAll();
@@ -658,6 +662,7 @@ function localCandidates(q){
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
     if(st.dubOnly&&dubFromDB(x.k)==='no')return false;
+    if(st.viral&&!VIRAL?.items?.[x.k])return false;
     const kws=extraStats(x.k);
     let known=hasInfo(x.k);
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
@@ -1134,6 +1139,7 @@ function filteredOut(m){
   if(mode==='mine'||mode==='hot')return false;
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
+  if(st.viral&&!VIRAL?.items?.[m.key])return true;
   if(tooOld(m))return true;
   if(m.det===true&&st.onlyIL){
     const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
@@ -1195,6 +1201,7 @@ function draw(m){
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
+  if(VIRAL?.items?.[m.key])tags+='<span class="t ok">ויראלי באדיטים</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
@@ -1393,7 +1400,7 @@ for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
 $('#qGo').onclick=()=>{if(!$('#q').value.trim())return;document.activeElement?.blur?.();search(false)};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qGo').click()}});
 /* ---------- saved filters (kept on this device until deleted) ---------- */
-const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','binge','kw'];
+const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','viral','binge','kw'];
 let presets=LS.get('mf_presets',{});
 function renderPresets(sel){
   const names=Object.keys(presets).sort((a,b)=>a.localeCompare(b,'he'));

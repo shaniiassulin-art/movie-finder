@@ -35,6 +35,12 @@ jobs:
           TAVILY_PER_RUN: ${{ vars.TAVILY_PER_RUN || '25' }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/il-check.mjs
+      - name: Viral in social-media edits (weekly, articles + Gemini)
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+        run: node scripts/viral-edits.mjs
       - name: AI content estimate (Gemini free tier)
         continue-on-error: true
         env:
