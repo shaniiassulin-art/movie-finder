@@ -69,7 +69,8 @@ function heuristic(x, results) {
 
 let done = 0;
 for (const x of queue) {
-  const q = `${x.o || x.t} ${x.o && x.o !== x.t ? x.t : ''} ${x.y || ''}`.trim();
+  // Hebrew first: the Israeli sites (and Disney+'s he-il pages) title their pages in Hebrew, e.g. "לצפייה במשפחת סימפסון"
+  const q = `לצפייה ב${x.t} ${x.o && x.o !== x.t ? x.o : ''}`.trim();
   const r = await fetch('https://api.tavily.com/search', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TKEY },
     body: JSON.stringify({ query: q, search_depth: 'basic', max_results: 10, include_domains: Object.values(SVC).flatMap((s) => s.domains) }) });
   if (r.status === 429 || r.status === 432 || r.status === 433) { console.log('Tavily quota reached'); break; }
