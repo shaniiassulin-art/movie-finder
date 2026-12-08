@@ -32,7 +32,7 @@ jobs:
         continue-on-error: true
         env:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
-          TAVILY_PER_RUN: ${{ vars.TAVILY_PER_RUN || '25' }}
+          TAVILY_PER_RUN: ${{ vars.TAVILY_PER_RUN || '20' }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/il-check.mjs
       - name: Viral in social-media edits (weekly, articles + Gemini)
@@ -46,6 +46,12 @@ jobs:
         env:
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY || vars.YOUTUBE_KEY }}
         run: node scripts/youtube-edits.mjs
+      - name: TikTok edits (candidates only, through web search)
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          TT_PER_RUN: '6'
+        run: node scripts/tiktok-edits.mjs
       - name: AI content estimate (Gemini free tier)
         continue-on-error: true
         env:
