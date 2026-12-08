@@ -80,11 +80,38 @@ for (const type of ['movie', 'tv']) {
     }
   });
 }
+// Disney+ has no Israeli data on TMDB/JustWatch at all. Its Israeli catalogue follows the European one, so a title
+// counts as "on Disney+" when Disney+ streams it in at least 3 of these 5 European countries (marked as estimated: x.ds).
+const DZ = 337, DZ_REG = ['GB', 'IE', 'NL', 'DE', 'FR'];
+let dzLogo = '';
+{
+  const votes = new Map(), base = new Map();
+  for (const reg of DZ_REG) for (const type of ['movie', 'tv']) {
+    const q = { watch_region: reg, with_watch_providers: DZ, with_watch_monetization_types: 'flatrate', sort_by: 'popularity.desc', include_adult: 'false', language: 'he-IL' };
+    const first = await tmdb(`/discover/${type}`, { ...q, page: 1 });
+    const res = [first];
+    await pool(Array.from({ length: Math.min(first.total_pages || 1, 500) - 1 }, (_, i) => i + 2), 8, async (pg) => res.push(await tmdb(`/discover/${type}`, { ...q, page: pg })));
+    for (const r of res.flatMap((x) => x.results || [])) {
+      const k = type + ':' + r.id; votes.set(k, (votes.get(k) || 0) + 1);
+      if (!base.has(k)) base.set(k, { k, t: r.title || r.name, o: r.original_title || r.original_name, y: +(r.release_date || r.first_air_date || '').slice(0, 4) || 0,
+        v: r.vote_average || 0, n: r.vote_count || 0, pop: Math.round(r.popularity || 0), g: r.genre_ids || [], l: r.original_language, p: r.poster_path || '', s: [] });
+    }
+  }
+  let added = 0;
+  for (const [k, c] of votes) {
+    if (c < 3) continue;
+    let x = items.get(k); if (!x) { x = base.get(k); items.set(k, x); }
+    if (!x.s.includes(DZ)) { x.s.push(DZ); x.ds = 1; added++; }
+  }
+  pvNames[DZ] = 'Disney Plus';
+  dzLogo = ((await tmdb('/watch/providers/tv', { watch_region: 'GB' })).results || []).find((p) => p.provider_id === DZ)?.logo_path || '';
+  console.log('Disney+ (estimated from Europe):', added, 'titles');
+}
 console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest
 // first-seen day: a title that is new to the catalogue, or that just arrived on an Israeli service, jumps the check queues
-for (const x of items.values()) { const o = oldDet.get(x.k); x.a = !o ? DAY : (x.s.length && !(o.s || []).length) ? DAY : (o.a || 0); }
+for (const x of items.values()) { const o = oldDet.get(x.k); x.a = !o ? DAY : (x.s.length && !(o.s || []).length && old.dz) ? DAY : (o.a || 0); }
 const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } if (o.r) x.rn = rdNames(o); return false; } return true; });
 console.log('details to fetch', need.length);
 await pool(need, 10, async (x) => {
@@ -126,7 +153,7 @@ for (const x of list) {
 }
 fs.mkdirSync('data', { recursive: true });
 for (const x of list) { x.v = Math.round(x.v * 10) / 10; if (x.o === x.t) delete x.o; }
-fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, pv: pvNames, kw: kwList, rd: rdList, items: list }));
+fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, dz: 1, dzLogo, pv: pvNames, kw: kwList, rd: rdList, items: list }));
 console.log('wrote catalog', list.length);
 
 // Does The Dog Die, a slice per run (free tier: 30 requests a minute)
@@ -136,7 +163,7 @@ if (DDD) {
   const topicId = (t) => { if (!tIdx.has(t)) { tIdx.set(t, db.topics.length); db.topics.push(t); } return tIdx.get(t); };
   // brand-new titles first (all of them), then the unchecked backlog by popularity
   const unchecked = list.filter((x) => !(x.k in db.items));
-  const recent = unchecked.filter((x) => x.a && DAY - x.a <= 14 && x.s.length);
+  const recent = unchecked.filter((x) => x.a && DAY - x.a <= 14 && x.s.length).slice(0, 150); // never more than ~a month's quota share
   const fresh = [...new Set([...recent, ...unchecked])].slice(0, Math.max(recent.length, Math.ceil(DDD_PER_RUN * 0.8)));
   const stale = list.filter((x) => Array.isArray(db.items[x.k]) && DAY - (db.items[x.k][2] || 0) > 120).slice(0, Math.max(0, DDD_PER_RUN - fresh.length));
   const todo = [...fresh, ...stale];
