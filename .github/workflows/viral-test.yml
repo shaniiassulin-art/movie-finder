@@ -1,5 +1,8 @@
 name: Viral edits (manual test, does not save)
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'type:id list for YouTube test', required: false, default: '' }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -12,3 +15,8 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
           FORCE: '1'
         run: node scripts/viral-edits.mjs
+      - env:
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY || vars.YOUTUBE_KEY }}
+          ONLY: ${{ inputs.only }}
+          YT_PER_RUN: '5'
+        run: node scripts/youtube-edits.mjs

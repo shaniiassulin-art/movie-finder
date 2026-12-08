@@ -41,6 +41,11 @@ jobs:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/viral-edits.mjs
+      - name: Fan edits on YouTube Shorts (views)
+        continue-on-error: true
+        env:
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY || vars.YOUTUBE_KEY }}
+        run: node scripts/youtube-edits.mjs
       - name: AI content estimate (Gemini free tier)
         continue-on-error: true
         env:

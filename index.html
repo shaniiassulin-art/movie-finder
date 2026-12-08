@@ -366,7 +366,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
       <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
       <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-25 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
-      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
+      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. בנוסף, כל לילה נבדקים כ-95 כותרים ביוטיוב שורטס: האתר מחפש אדיטים של הכותר ומסכם את הצפיות שלהם. מעל 5 מיליון צפיות, הכותר נחשב ויראלי. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
     </ul>
     <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
     <ul>
@@ -611,14 +611,15 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,VIRAL=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,VIRAL=null,YT=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 const CATP=(async()=>{
   if(!location.protocol.startsWith('http'))return;
   const side=Promise.all([fetch('/data/ddd.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DDB=j}).catch(()=>{}),
     fetch('/data/ai.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)AIDB=j}).catch(()=>{}),
     fetch('/data/dub.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)DUBDB=j}).catch(()=>{}),
     fetch('/data/il.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)ILDB=j}).catch(()=>{}),
-    fetch('/data/viral.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VIRAL=j}).catch(()=>{})]);
+    fetch('/data/viral.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VIRAL=j}).catch(()=>{}),
+    fetch('/data/yt.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j)YT=j}).catch(()=>{})]);
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   await side;redrawAll();
@@ -662,7 +663,7 @@ function localCandidates(q){
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
     if(st.dubOnly&&dubFromDB(x.k)==='no')return false;
-    if(st.viral&&!VIRAL?.items?.[x.k])return false;
+    if(st.viral&&!isViral(x.k))return false;
     const kws=extraStats(x.k);
     let known=hasInfo(x.k);
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
@@ -891,6 +892,8 @@ async function wikiIL(m){
 const IL_DOM={disney:['disneyplus.com'],cellcom:['cellcom.co.il','cellcomtv.co.il'],hot:['hot.net.il','hotvod.co.il','next.co.il'],yes:['yes.co.il','stingtv.co.il'],partner:['partner.co.il','partnertv.co.il']};
 const IL_HE={disney:'דיסני+',cellcom:'סלקום TV',hot:'HOT',yes:'yes',partner:'פרטנר TV'};
 const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).find(k=>IL_DOM[k].some(d=>h===d||h.endsWith('.'+d)))||''}catch{return''}};
+/* viral in edits: named by articles about edits, or fan edits of it on YouTube Shorts add up to many views */
+const YT_MIN=5e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const isViral=k=>!!VIRAL?.items?.[k]||ytViews(k)>=YT_MIN;
 async function netIL(m){
   if(m.net)return;
   const e=ILDB?.items?.[m.key];
@@ -1139,7 +1142,7 @@ function filteredOut(m){
   if(mode==='mine'||mode==='hot')return false;
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
-  if(st.viral&&!VIRAL?.items?.[m.key])return true;
+  if(st.viral&&!isViral(m.key))return true;
   if(tooOld(m))return true;
   if(m.det===true&&st.onlyIL){
     const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
@@ -1201,7 +1204,7 @@ function draw(m){
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
-  if(VIRAL?.items?.[m.key])tags+='<span class="t ok">ויראלי באדיטים</span>';
+  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ytViews(m.key)>=YT_MIN?` · ${(ytViews(m.key)/1e6).toFixed(0)} מיליון צפיות`:''}</span>`;
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
