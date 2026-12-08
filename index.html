@@ -76,6 +76,8 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
 .presets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.presets .more{margin:0;padding:0 18px}
+.about h3{font:700 16px Rubik,Arial,sans-serif;margin:18px 0 6px}.about ul{margin:0;padding-inline-start:20px;font-size:15px}.about li{margin:6px 0}
+#about{font:700 20px Rubik,Arial,sans-serif}
 .acts{display:flex;gap:8px;flex:none}
 #toTop{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0005;cursor:pointer}
 #toTop[hidden]{display:none}
@@ -194,6 +196,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 <header class="top"><div class="in">
   <div><h1>מה רואים הערב?</h1></div>
   <div class="acts">
+  <button class="icon" id="about" aria-label="מאיפה המידע">?</button>
   <button class="icon" id="reload" aria-label="רענון">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
   </button>
@@ -351,6 +354,39 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </div>
 </div>
 
+<div class="sheet-bg" id="aboutBg" role="dialog" aria-modal="true" aria-labelledby="abh">
+  <div class="sheet about">
+    <h2 id="abh">מאיפה המידע ומתי הוא מתעדכן</h2>
+    <p class="hint">הבדיקה הקבועה רצה כל יום ב-10:47 בבוקר בשרתים של גיטהאב, גם כשהאתר סגור.</p>
+    <h3>כל לילה, על כל המאגר</h3>
+    <ul>
+      <li><b>TMDB – מה זמין בישראל:</b> אילו סרטים וסדרות זמינים בכל שירות, ציון, מספר מדרגים ופופולריות. נבנה מחדש בכל לילה, כך שכותרים חדשים נכנסים וכותרים שירדו מהשירותים יוצאים.</li>
+      <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
+    </ul>
+    <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
+    <ul>
+      <li><b>מילות מפתח ותיאורי ועדות סיווג (TMDB):</b> כותר חדש נבדק בלילה הראשון שלו. כל השאר מתעדכנים בסבב של שבועיים, יחד עם אורך, מצב הסדרה ומספר העונות.</li>
+      <li><b>דיבוב וכתוביות (Streaming Availability):</b> כ-1,800 כותרים בלילה מנטפליקס, Prime, ‏Apple ו-HBO Max. כל כותר מתעדכן בערך פעם בשבוע.</li>
+      <li><b>Does The Dog Die:</b> 50 כותרים בלילה בגלל המכסה החודשית. כ-40 חדשים מהפופולריים ומטה, וכ-10 שהבדיקה שלהם בת יותר מ-4 חודשים.</li>
+      <li><b>הערכת AI (Gemini):</b> כ-4,000 כותרים בלילה עד שכל המאגר מכוסה, ואחר כך כל כותר פעם ב-3 חודשים. כרגע מוצגת בכרטיס בלבד ולא משמשת לסינון.</li>
+    </ul>
+    <h3>חד-פעמי לכל כותר</h3>
+    <ul><li><b>פרטים קבועים מ-TMDB:</b> הגבלת גיל ומזהה IMDb, כשהכותר נכנס למאגר.</li></ul>
+    <h3>רק כשפותחים כרטיס</h3>
+    <ul>
+      <li><b>פרטים מלאים מ-TMDB:</b> שחקנים, טריילר, "אם אהבת את זה".</li>
+      <li><b>ציונים מ-OMDb ו-MDBList:</b> IMDb, ‏RT, ‏Letterboxd וגיל Common Sense. נשמרים במכשיר ל-7 ימים.</li>
+      <li><b>Does The Dog Die:</b> אם אין בדיקה או שהיא בת יותר משבועיים, נבדק מחדש.</li>
+      <li><b>דיבוב:</b> מהבדיקה הלילית. אם הכותר עוד לא נבדק בה, נבדק בזמן אמת, ואם צריך גם ב-JustWatch.</li>
+      <li><b>שירותים ישראליים:</b> ויקיפדיה העברית (14 יום) וחיפוש ברשת דרך Tavily (7 ימים).</li>
+    </ul>
+    <h3>כשלוחצים על הכפתור</h3>
+    <ul><li><b>טופ 10 בישראל:</b> נשמר ל-12 שעות.</li></ul>
+    <p class="hint">כותר מוסתר אם אחד המקורות מסמן משהו שבחרת להימנע ממנו. בכרטיס של כל כותר מופיע מה כל מקור אמר.</p>
+    <div class="btns"><button type="button" class="pri" id="aboutClose">סגירה</button></div>
+  </div>
+</div>
+
 <div class="sheet-bg" id="detBg" role="dialog" aria-modal="true" aria-label="פרטי הכותר">
   <div class="det" id="det"></div>
 </div>
@@ -468,7 +504,7 @@ async function loadLists(){
 
 /* ---------- "in the style of": TMDB recommendations + similar titles ---------- */
 async function similarTo(){
-  const name=$('#sim').value.trim();if(!name)return;
+  const name=$('#sim').value.trim();if(!name)return;markRunning('sim',name);
   if(!keys.tmdb)return openSettings();
   if(!providers.movie.length&&!(await loadLists()))return;
   runId++;const my=runId;page=0;totalPages=0;list=[];buffer=[];visCount=0;checked=0;mode='similar';localMode=false;
@@ -697,7 +733,25 @@ async function processBatch(my,n){
   }
   checked+=items.length;return items.length;
 }
-function revealCards(){busy2=false;peek=false;$('#peek').hidden=true;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
+/* iPhones freeze a page in the background and may reload it: keep the search and its results so they come back */
+function markRunning(kind,arg){SS.set('mf_run',{kind,arg,t:Date.now()})}
+function saveResults(){
+  try{SS.set('mf_res',{t:Date.now(),mode,status:$('#status').textContent,
+    items:list.map(m=>({key:m.key,type:m.type,id:m.id,title:m.title,orig:m.orig,year:m.year,poster:m.poster,vote:m.vote,votes:m.votes,ov:m.ov,lang:m.lang,g:m.g,rank:m.rank}))});SS.set('mf_run',null)}catch(e){}
+}
+function restoreResults(){
+  const run=SS.get('mf_run',null);
+  if(run&&Date.now()-run.t<30*60e3){
+    if(run.kind==='search'){$('#q').value=run.arg||'';search(false)}else if(run.kind==='sim'){$('#sim').value=run.arg;similarTo()}else if(run.kind==='ai'){$('#ai').value=run.arg;fromText()}else if(run.kind==='hot')hotNow();
+    return;
+  }
+  const r=SS.get('mf_res',null);if(!r||!r.items?.length||Date.now()-r.t>6*36e5)return;
+  runId++;mode=r.mode||'search';list=[];$('#list').innerHTML='';
+  for(const x of r.items){const m=makeItem({id:x.id,title:x.title,original_title:x.orig,release_date:x.year?x.year+'-01-01':'',poster_path:x.poster,vote_average:x.vote,vote_count:x.votes,overview:x.ov,original_language:x.lang,genre_ids:x.g},x.type);
+    m.rank=x.rank;m.run=runId;list.push(m);newCard(m).classList.remove('stage');draw(m);if(!m.started){m.started=true;enrich(m)}}
+  setStatus(r.status);
+}
+function revealCards(){setTimeout(saveResults,50);busy2=false;peek=false;$('#peek').hidden=true;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
 async function fetchMore(my,q){
   let data,rows;page++;
   if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
@@ -714,6 +768,7 @@ async function fetchMore(my,q){
   for(const[r,type]of rows){if(r.adult)continue;const m=makeItem(r,type);if(!list.includes(m)&&!buffer.includes(m))buffer.push(m)}
 }
 async function search(more){
+  if(!more)markRunning('search',$('#q').value.trim());
   if(!keys.tmdb)return openSettings();
   if(!providers.movie.length&&!(await loadLists()))return;
   const q=$('#q').value.trim();
@@ -954,6 +1009,7 @@ async function loadTops(){
   tops=map;if(any)LS.set('tops',{t:Date.now(),map});return map;
 }
 async function hotNow(){
+  markRunning('hot');
   if(!keys.tmdb)return openSettings();
   if(!keys.sa){setStatus('לטופ 10 צריך את מפתח Streaming Availability בהגדרות.',true);return}
   runId++;list=[];mode='hot';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;$('#status').scrollIntoView({behavior:'smooth'});setStatus('טוענת את הטופ 10 של השירותים בישראל…');
@@ -1288,6 +1344,8 @@ function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO'
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
 $('#reload').onclick=()=>location.reload();
+$('#about').onclick=()=>$('#aboutBg').classList.add('on');$('#aboutClose').onclick=()=>$('#aboutBg').classList.remove('on');
+$('#aboutBg').onclick=e=>{if(e.target.id==='aboutBg')$('#aboutBg').classList.remove('on')};
 $('#toTop').onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 addEventListener('scroll',()=>{$('#toTop').hidden=scrollY<500},{passive:true});$('#cancel').onclick=closeSettings;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
@@ -1350,7 +1408,7 @@ dd('ddNoGen',{none:'בלי החרגות',opts:()=>[{items:genres[st.type].map(g=
   toggle:v=>{v=+v;st.genres=st.genres.filter(x=>x!==v);const i=st.noGenres.indexOf(v);if(i<0)st.noGenres.push(v);else st.noGenres.splice(i,1)},clear:()=>{st.noGenres=[]},after:()=>ddRender('ddGen')});
 renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
-if(keys.tmdb)loadLists();else{openSettings()}
+if(keys.tmdb)loadLists().then(ok=>{if(ok)CATP.then(restoreResults)});else{openSettings()}
 }
 </script>
 </body>
