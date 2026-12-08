@@ -25,11 +25,12 @@ const get = async (path) => { const r = await fetch('https://www.googleapis.com/
 
 let done = 0;
 for (const x of queue) {
-  const name = x.o || x.t;
+  // long titles are edited under their short name: "The Lord of the Rings: The Fellowship of the Ring" → "The Lord of the Rings"
+  const full = x.o || x.t, name = full.length > 22 && /[:–-]/.test(full) ? full.split(/\s*[:–]\s*|\s+-\s+/)[0] : full;
   let s;
   try { s = await get(`search?part=snippet&type=video&videoDuration=short&maxResults=25&q=${encodeURIComponent(name + ' edit')}`); }
   catch (e) { console.log('stop:', e.message); break; }
-  const names = [norm(x.o), norm(x.t)].filter((n) => n.length >= 3);
+  const names = [norm(name), norm(x.o), norm(x.t)].filter((n) => n.length >= 3);
   const keep = (s.items || []).filter((v) => { const t = norm(v.snippet.title) + ' ' + norm(v.snippet.description); return EDIT.test(v.snippet.title + ' ' + v.snippet.description) && names.some((n) => (' ' + t + ' ').includes(' ' + n + ' ')); });
   let views = 0;
   if (keep.length) {

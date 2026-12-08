@@ -366,7 +366,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
       <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
       <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-25 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
-      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. בנוסף, כל לילה נבדקים כ-95 כותרים ביוטיוב שורטס: האתר מחפש אדיטים של הכותר ומסכם את הצפיות שלהם. מעל 5 מיליון צפיות, הכותר נחשב ויראלי. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
+      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. בנוסף, כל לילה נבדקים כ-95 כותרים ביוטיוב שורטס: האתר מחפש אדיטים של הכותר ומסכם את הצפיות שלהם. מעל 15 מיליון צפיות, הכותר נחשב ויראלי (רק לכותרים מוכרים, כי שם שהוא גם מילה רגילה, כמו Adults, אוסף אדיטים שלא קשורים אליו). כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
     </ul>
     <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
     <ul>
@@ -893,7 +893,8 @@ const IL_DOM={disney:['disneyplus.com'],cellcom:['cellcom.co.il','cellcomtv.co.i
 const IL_HE={disney:'דיסני+',cellcom:'סלקום TV',hot:'HOT',yes:'yes',partner:'פרטנר TV'};
 const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).find(k=>IL_DOM[k].some(d=>h===d||h.endsWith('.'+d)))||''}catch{return''}};
 /* viral in edits: named by articles about edits, or fan edits of it on YouTube Shorts add up to many views */
-const YT_MIN=5e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const isViral=k=>!!VIRAL?.items?.[k]||ytViews(k)>=YT_MIN;
+/* YouTube alone counts only for well-known titles (1,500+ votes): a name that is also a common word ("Adults") collects unrelated edits */
+const YT_MIN=15e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const ytOk=k=>ytViews(k)>=YT_MIN&&(CATMAP.get(k)?.n||0)>=1500;const isViral=k=>!!VIRAL?.items?.[k]||ytOk(k);
 async function netIL(m){
   if(m.net)return;
   const e=ILDB?.items?.[m.key];
@@ -1204,7 +1205,7 @@ function draw(m){
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
-  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ytViews(m.key)>=YT_MIN?` · ${(ytViews(m.key)/1e6).toFixed(0)} מיליון צפיות`:''}</span>`;
+  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ytOk(m.key)?` · ${(ytViews(m.key)/1e6).toFixed(0)} מיליון צפיות`:''}</span>`;
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
