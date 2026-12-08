@@ -111,7 +111,7 @@ console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest
 // first-seen day: a title that is new to the catalogue, or that just arrived on an Israeli service, jumps the check queues
-for (const x of items.values()) { const o = oldDet.get(x.k); x.a = !o ? DAY : (x.s.length && !(o.s || []).length && old.dz) ? DAY : (o.a || 0); }
+for (const x of items.values()) { const o = oldDet.get(x.k); x.a = !o ? ((old.dz || !x.ds) ? DAY : 0) : (x.s.length && !(o.s || []).length && old.dz) ? DAY : (o.a || 0); }
 const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } if (o.r) x.rn = rdNames(o); return false; } return true; });
 console.log('details to fetch', need.length);
 await pool(need, 10, async (x) => {
