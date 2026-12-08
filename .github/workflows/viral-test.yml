@@ -9,4 +9,5 @@ jobs:
         with: { node-version: 22 }
       - env:
           MDB_KEY: ${{ secrets.MDB_KEY || vars.MDB_KEY }}
+          DEBUG: '1'
         run: node scripts/viral-edits.mjs

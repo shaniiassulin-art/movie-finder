@@ -22,6 +22,7 @@ const NOT = /edition|edited by|director'?s cut|extended/i;
 const found = new Map();
 for (const q of QUERIES) {
   let res; try { res = await api(`/lists/search?query=${encodeURIComponent(q)}`); } catch (e) { console.log('search failed', q, e.message); continue; }
+  if (process.env.DEBUG) console.log('Q', q, JSON.stringify(res).slice(0, 700));
   for (const l of Array.isArray(res) ? res : res.lists || []) if (ABOUT.test(l.name) && !NOT.test(l.name) && (l.items || 0) >= 5) found.set(l.id, l);
   await sleep(300);
 }
