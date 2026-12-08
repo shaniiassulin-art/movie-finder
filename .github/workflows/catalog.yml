@@ -59,6 +59,9 @@ jobs:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           TT_PER_RUN: '6'
         run: node scripts/tiktok-edits.mjs
+      - name: Trending now (Wikipedia readers)
+        continue-on-error: true
+        run: node scripts/wiki-trend.mjs
       - name: AI content estimate (Gemini free tier)
         continue-on-error: true
         env:
