@@ -35,6 +35,8 @@ const SENS = /sex|nud|naked|rape|sexual|incest|molest|pedophil|gore|blood|violen
 const DAY = Math.floor(Date.now() / 864e5);
 const oldDet = new Map(old.items.map((x) => [x.k, x]));
 const kwNames = (x) => (x.w || []).map((i) => oldKw[i]).filter(Boolean);
+const oldRd = old.rd || [];
+const rdNames = (x) => (x.r || []).map((i) => oldRd[i]).filter(Boolean);
 const items = new Map();
 
 for (const type of ['movie', 'tv']) {
@@ -66,7 +68,7 @@ for (const type of ['movie', 'tv']) {
 console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest
-const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } return false; } return true; });
+const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } if (o.r) x.rn = rdNames(o); return false; } return true; });
 console.log('details to fetch', need.length);
 await pool(need, 10, async (x) => {
   const [type, id] = x.k.split(':');
@@ -80,23 +82,34 @@ await pool(need, 10, async (x) => {
 
 // keywords: fetch for titles that never had them, and refresh about 1/14 of the rest every night
 const hash = (k) => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
-const kwTodo = [...items.values()].filter((x) => x.kn === undefined || (hash(x.k) + DAY) % 14 === 0);
-console.log('keywords to fetch', kwTodo.length);
+// rating-board content descriptors (e.g. "Violence", "Sex"), from every country TMDB has them for
+const descOf = (d, type) => {
+  const out = new Set();
+  if (type === 'tv') for (const r of d.content_ratings?.results || []) for (const x of r.descriptors || []) out.add(String(x));
+  else for (const r of d.release_dates?.results || []) for (const rd of r.release_dates || []) for (const x of rd.descriptors || []) out.add(String(x));
+  return [...out];
+};
+const kwTodo = [...items.values()].filter((x) => x.kn === undefined || x.rn === undefined || (hash(x.k) + DAY) % 14 === 0);
+console.log('keywords/descriptors to fetch', kwTodo.length);
 await pool(kwTodo, 10, async (x) => {
   const [type, id] = x.k.split(':');
-  const r = await tmdb(`/${type}/${id}/keywords`);
-  x.kn = (r.keywords || r.results || []).map((k) => k.name).filter((n) => SENS.test(n)); x.kd = DAY;
+  const d = await tmdb(`/${type}/${id}`, { append_to_response: type === 'tv' ? 'keywords,content_ratings' : 'keywords,release_dates' });
+  x.kn = ((d.keywords?.keywords || d.keywords?.results || []).map((k) => k.name)).filter((n) => SENS.test(n)); x.kd = DAY;
+  x.rn = descOf(d, type);
+  if (x.d) { x.d.rt = d.runtime || d.episode_run_time?.[0] || x.d.rt; x.d.st = d.status || x.d.st; x.d.ns = d.number_of_seasons || x.d.ns; }
 });
 
 const list = [...items.values()].sort((a, b) => b.pop - a.pop);
-const kwIdx = new Map(), kwList = [];
+const kwIdx = new Map(), kwList = [], rdIdx = new Map(), rdList = [];
 for (const x of list) {
   if (x.kn !== undefined) x.w = x.kn.map((n) => { if (!kwIdx.has(n)) { kwIdx.set(n, kwList.length); kwList.push(n); } return kwIdx.get(n); });
   delete x.kn;
+  if (x.rn !== undefined) x.r = x.rn.map((n) => { if (!rdIdx.has(n)) { rdIdx.set(n, rdList.length); rdList.push(n); } return rdIdx.get(n); });
+  delete x.rn;
 }
 fs.mkdirSync('data', { recursive: true });
 for (const x of list) { x.v = Math.round(x.v * 10) / 10; if (x.o === x.t) delete x.o; }
-fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, kw: kwList, items: list }));
+fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, kw: kwList, rd: rdList, items: list }));
 console.log('wrote catalog', list.length);
 
 // Does The Dog Die, a slice per run (free tier: 30 requests a minute)

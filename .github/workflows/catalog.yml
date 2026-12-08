@@ -28,6 +28,11 @@ jobs:
           # Does The Dog Die free plan: 5,000 requests a month. 50 titles a night (~100 requests) leaves room for live checks.
           DDD_PER_RUN: '50'
         run: node scripts/build-catalog.mjs
+      - name: AI content estimate (Gemini free tier)
+        continue-on-error: true
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+        run: node scripts/ai-classify.mjs
       - name: Commit if changed
         run: |
           git config user.name "catalog-bot"

@@ -73,6 +73,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:2px}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
+.srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
 .acts{display:flex;gap:8px;flex:none}
 #toTop{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0005;cursor:pointer}
 #toTop[hidden]{display:none}
@@ -361,17 +362,17 @@ const save=()=>{SS.set('mf_state',st);LS.set('mf_tr',!!st.autoTr)};
 
 const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
 const GROUPS=[
- {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scenes?|sexual (content|activity|situation)|sexualiz|\bnud(e|ity)|naked|intercourse|orgy|stripp/i,kw:/^(sex|nudity|naked|nudism|female nudity|male nudity|full frontal nudity|sex scene|sex comedy|sexploitation|simulated sex|unsimulated sex|lesbian sex|gay sex|sexual fantasy|sexual desire|sexual relationship|sexual obsession|sex worker|sex work|prostitut\w*|erotic\w*|softcore|orgy|strip\w*|threesome|one-night stand)$/i},
- {id:'assault',he:'אונס ותקיפה מינית',re:/\brap(e|ed|ist)\b|sexual(ly)? (assault|abuse)|molest|incest|pedophil|grooming/i,kw:/^(rape|rape victim|rape and murder|rape and revenge|attempted rape|gang rape|statutory rape|forced sex|sexual assault|sexual abuse|sexual violence|child sexual abuse|childhood sexual abuse|incest|pedophilia|pedophile|child molester|sex trafficking|sexual exploitation|sex crime|sexual harassment)$/i},
- {id:'violence',he:'אלימות ודם',re:/\bgore\b|\bblood(y)?\b|tortur|\bstabb?(ed|ing)?\b|\bshot\b|shooting|gunfire|\bguns?\b|decapitat|dismember|beaten|\bbeat(en)? up\b|murder|violen|mutilat|massacre|genocide/i,kw:/^(gore|blood and gore|bloody|brutal violence|extreme violence|graphic violence|violence|violent|violent death|torture|torture chamber|decapitation|dismemberment|massacre|mass murder|mass shooting|school shooting|gun violence|beaten to death|stabbing|shot to death|axe murder|genocide|splatter|slasher|body horror)$/i},
+ {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scenes?|sexual (content|activity|situation)|sexualiz|\bnud(e|ity)|naked|intercourse|orgy|stripp/i,kw:/^(sex|nudity|naked|nudism|female nudity|male nudity|full frontal nudity|sex scene|sex comedy|sexploitation|simulated sex|unsimulated sex|lesbian sex|gay sex|sexual fantasy|sexual desire|sexual relationship|sexual obsession|sex worker|sex work|prostitut\w*|erotic\w*|softcore|orgy|strip\w*|threesome|one-night stand)$/i,rd:/sex|nud|seks|sexo|erot|naakt/i},
+ {id:'assault',he:'אונס ותקיפה מינית',re:/\brap(e|ed|ist)\b|sexual(ly)? (assault|abuse)|molest|incest|pedophil|grooming/i,kw:/^(rape|rape victim|rape and murder|rape and revenge|attempted rape|gang rape|statutory rape|forced sex|sexual assault|sexual abuse|sexual violence|child sexual abuse|childhood sexual abuse|incest|pedophilia|pedophile|child molester|sex trafficking|sexual exploitation|sex crime|sexual harassment)$/i,rd:/sexual violence|violência sexual|seksueel geweld|sexuelle gewalt/i},
+ {id:'violence',he:'אלימות ודם',re:/\bgore\b|\bblood(y)?\b|tortur|\bstabb?(ed|ing)?\b|\bshot\b|shooting|gunfire|\bguns?\b|decapitat|dismember|beaten|\bbeat(en)? up\b|murder|violen|mutilat|massacre|genocide/i,kw:/^(gore|blood and gore|bloody|brutal violence|extreme violence|graphic violence|violence|violent|violent death|torture|torture chamber|decapitation|dismemberment|massacre|mass murder|mass shooting|school shooting|gun violence|beaten to death|stabbing|shot to death|axe murder|genocide|splatter|slasher|body horror)$/i,rd:/violen|geweld|gewalt|blood|gore|brutal/i},
  {id:'death',he:'מוות של דמות ראשית',re:/\b(main|major|lead|central|title|primary|protagonist|love interest)\b[^?]*\b(dies?|death|killed|dead)\b|\bprotagonist\b[^?]*\bdies?\b/i,not:ANIMAL,kw:/^(death of protagonist|death of main character|death of wife|death of husband|death of girlfriend|death of boyfriend|death of lover|death of spouse|tragic love)$/i},
  {id:'illness',he:'מחלה שמסתיימת במוות',re:/terminal(ly)?\b|\bdies? (of|from) (an? )?(illness|disease|cancer|sickness|old age)|\b(cancer|illness|disease)\b[^?]*\b(dies?|death|fatal|terminal)\b|hospice|fatal (illness|disease)/i,kw:/^(terminal illness|terminal cancer|dying of cancer|death from cancer|death from illness|hospice|terminally ill)$/i},
  {id:'grief',he:'סוף עצוב',re:/sad ending|unhappy ending|tragic ending|bittersweet ending/i,kw:/^(sad ending|tragic ending|tragedy|tragic|tragic love|family tragedy|unhappy ending)$/i},
  {id:'suicide',he:'התאבדות והמתת חסד',re:/suicid|self[- ]?harm|overdos|euthan|assisted (death|dying)|kills? (him|her|them)self/i,kw:/^(suicide|suicide attempt|attempted suicide|suicidal|suicidal thoughts|self-harm|self harm|euthanasia|assisted suicide|overdose|drug overdose)$/i},
  {id:'kids',he:'מוות או פגיעה בילדים',re:/\b(child|kid|baby|infant|babies|children|toddler)\b[^?]*\b(dies?|death|dead|abused?|killed|kidnapp?ed)\b|stillb/i,kw:/^(child abuse|abused child|child murder|death of a child|death of child|death of daughter|death of son|child sexual abuse|childhood sexual abuse|child kidnapping|stillbirth)$/i},
  {id:'animals',he:'פגיעה בבעלי חיים',re:ANIMAL,kw:/^(animal cruelty|animal abuse|animal death|death of a dog|death of dog|dog dies|death of pet|death of a pet|death of a horse|dead dog)$/i},
- {id:'drugs',he:'סמים ואלכוהול',re:/\bdrugs?\b|alcohol|drunk|addict/i,kw:/^(drugs|drug|drug addiction|drug addict|drug use|drug usage|drug abuse|illegal drugs|cocaine|heroin|heroin addict|addiction|alcoholism|alcoholic|alcoholic father|alcohol|alcohol problems|substance abuse|overdose|drug overdose|psychedelic drug|hallucinogenic drug|drug trip)$/i},
- {id:'scary',he:'פחדים וקפיצות',re:/jump ?scares?|spiders?|clowns?|ghosts?|possess|demon/i,kw:/^(demon|demonic|demonic possession|demonic entity|demonic spirit|haunted|haunting|haunted house|haunted hotel|haunted hospital|haunted mansion|possession|possessed|exorcism|ghost|jump scare)$/i}];
+ {id:'drugs',he:'סמים ואלכוהול',re:/\bdrugs?\b|alcohol|drunk|addict/i,kw:/^(drugs|drug|drug addiction|drug addict|drug use|drug usage|drug abuse|illegal drugs|cocaine|heroin|heroin addict|addiction|alcoholism|alcoholic|alcoholic father|alcohol|alcohol problems|substance abuse|overdose|drug overdose|psychedelic drug|hallucinogenic drug|drug trip)$/i,rd:/drug|drog|alcohol|álcool|alcool/i},
+ {id:'scary',he:'פחדים וקפיצות',re:/jump ?scares?|spiders?|clowns?|ghosts?|possess|demon/i,kw:/^(demon|demonic|demonic possession|demonic entity|demonic spirit|haunted|haunting|haunted house|haunted hotel|haunted hospital|haunted mansion|possession|possessed|exorcism|ghost|jump scare)$/i,rd:/fear|angst|horror|medo|terror|eng\\b/i}];
 const LANGS=['','en','he','es','fr','ko','ja','tr','de','it','hi','da','sv','no','pt','zh','ar','ru','pl','nl'];
 const AGE={G:0,'TV-Y':0,'TV-G':0,PG:1,'TV-Y7':1,'TV-Y7-FV':1,'TV-PG':1,'PG-13':2,'TV-14':2,R:3,'TV-MA':3,'NC-17':4};
 const KIDS={movie:[10751],tv:[10762,10751]};
@@ -548,13 +549,23 @@ $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
 $('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
-let CAT=null,DDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
+let CAT=null,DDB=null,AIDB=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
 (async()=>{
   if(!location.protocol.startsWith('http'))return;
   try{const r=await fetch('/data/catalog.json',{cache:'no-cache'});if(r.ok){CAT=await r.json();CAT.kw=CAT.kw||[];for(const x of CAT.items)CATMAP.set(x.k,x);for(const m of store.values())attachKw(m);redrawAll();const d=new Date(CAT.updated);
     $('#catInfo').textContent=`מאגר מקומי: ${CAT.count.toLocaleString('he-IL')} סרטים וסדרות שזמינים בישראל · עודכן ${d.toLocaleDateString('he-IL')}`}}catch(e){}
   try{const r=await fetch('/data/ddd.json',{cache:'no-cache'});if(r.ok)DDB=await r.json()}catch(e){}
+  try{const r=await fetch('/data/ai.json',{cache:'no-cache'});if(r.ok){AIDB=await r.json();redrawAll()}}catch(e){}
 })();
+/* extra content sources for a catalog title: TMDB keywords, rating-board descriptors, AI estimate */
+function extraStats(k){
+  const x=CATMAP.get(k),out=[];
+  if(x&&x.w)for(const i of x.w)out.push([CAT.kw[i],1,0,'kw']);
+  if(x&&x.r&&CAT.rd)for(const i of x.r)out.push([CAT.rd[i],1,0,'rd']);
+  const a=AIDB?.items?.[k];if(a)AIDB.cats.forEach((c,i)=>{if(a[1][i]==='y'){const g=GROUPS.find(g=>g.id===c);out.push([g?g.he:c,1,0,'ai',c])}});
+  return out;
+}
+const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||!!AIDB?.items?.[k]};
 const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
 function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
 function useLocal(q){return !!CAT&&!q&&st.onlyIL&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
@@ -577,8 +588,8 @@ function localCandidates(){
     if(st.cert&&d.c&&AGE[d.c]!=null&&AGE[d.c]>AGE[st.cert])return false;
     if(tv&&st.binge){const ended=d.st==='Ended';if(st.binge==='ended'&&!ended)return false;if(st.binge==='short'&&(!ended||d.ns>3))return false;if(st.binge==='mini'&&!(d.ty==='Miniseries'||(ended&&d.ns===1)))return false}
     if(st.hideSeen&&lib.seen[x.k])return false;
-    const kws=x.w?x.w.map(i=>[CAT.kw[i],1,0,'kw']):[];
-    let known=!!x.w;
+    const kws=extraStats(x.k);
+    let known=hasInfo(x.k);
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
     else if(cachedDD.has(x.k))known=true;
     if(kws.length&&badOf(kws).bad.length)return false;
@@ -977,7 +988,7 @@ $('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
   if(b.dataset.t!=null){toggleAvoidT(b.dataset.t);return}
   const id=b.dataset.id,i=st.avoid.indexOf(id);if(i<0)st.avoid.push(id);else st.avoid.splice(i,1);save();renderAvoidT();redrawAll()};
 function toggleAvoidT(t){const i=st.avoidT.indexOf(t);if(i<0)st.avoidT.push(t);else st.avoidT.splice(i,1);save();renderAvoidT();redrawAll()}
-const gMatch=g=>e=>e[3]==='kw'?!!(g.kw&&g.kw.test(e[0])):g.re.test(e[0])&&!(g.not&&g.not.test(e[0]));
+const gMatch=g=>e=>e[3]==='ai'?e[4]===g.id:e[3]==='rd'?!!(g.rd&&g.rd.test(e[0])):e[3]==='kw'?!!(g.kw&&g.kw.test(e[0])):g.re.test(e[0])&&!(g.not&&g.not.test(e[0]));
 function badOf(stats){
   const yes=stats.filter(([,y,n])=>y>n);const bad=[];
   for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(gMatch(g));if(f.length)bad.push({g,f})}
@@ -985,7 +996,7 @@ function badOf(stats){
   return{bad,yes};
 }
 function hits(m){
-  const kw=(m.kw||[]).map(n=>[n,1,0,'kw']);
+  const kw=CATMAP.has(m.key)?extraStats(m.key):(m.kw||[]).map(n=>[n,1,0,'kw']);
   if(!m.ddd?.s&&!kw.length)return{bad:[],yes:[]};
   const yes=[...(m.ddd?.s||[]).filter(([,y,n])=>y>n),...kw];const bad=[];
   for(const g of GROUPS)if(st.avoid.includes(g.id)){const f=yes.filter(gMatch(g));if(f.length)bad.push({g,f})}
@@ -1053,7 +1064,7 @@ function draw(m){
   if(keys.ddd){
     if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
     else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
-    else if((d.unchecked||d.none)&&!m.kw)tags=`<span class="t">${d.none?'אין מידע על תכנים':'תכנים: לא נבדק עדיין'}</span>`;
+    else if((d.unchecked||d.none)&&!m.kw&&!hasInfo(m.key))tags=`<span class="t">${d.none?'אין מידע על תכנים':'תכנים: לא נבדק עדיין'}</span>`;
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
   }
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
@@ -1071,7 +1082,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw)||filteredOut(m));
+  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw&&!hasInfo(m.key))||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1145,13 +1156,19 @@ function renderDet(m){
   else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
   else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
   else if(dd.unchecked)warn='<p class="note"><span class="spin"></span>בודקת עכשיו…</p>';
-  else if(dd.none&&!m.kw)warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
+  else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
       (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
-    const kwl=m.kw||[];
-    warn+=`<p class="note" style="margin-top:10px">מקורות: ${dd.s?`Does The Dog Die (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'Does The Dog Die: אין מידע'} · מילות מפתח של TMDB: ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}${CAT?` (עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')})`:''}</p>`;
+    const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
+    const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
+    const aiUnk=a?[...a[1]].filter(ch=>ch==='?').length:0;
+    warn+=`<div class="srcs"><p><b>Does The Dog Die:</b> ${dd.s?`ראו למעלה (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'אין מידע'}</p>
+      <p><b>ועדות סיווג:</b> ${rdl.length?esc(rdl.join(', ')):x&&x.r?'אין תיאורי תוכן':'עוד לא נבדק'}</p>
+      <p><b>מילות מפתח של TMDB:</b> ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}</p>
+      <p><b>הערכת AI${AIDB?.model?' ('+esc(AIDB.model)+')':''}:</b> ${a?(aiYes.length?esc(aiYes.join(', ')):'לא זוהה תוכן רגיש')+(aiUnk?` · לא בטוח ב-${aiUnk} קטגוריות`:'')+` · ${new Date(a[0]*864e5).toLocaleDateString('he-IL')}`:'עוד לא נבדק'}</p>
+      <p class="note">הערכת AI היא ניחוש מושכל של מודל שפה, לא בדיקה בפועל.${CAT?` המאגר עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')}.`:''}</p></div>`;
   }
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
