@@ -41,6 +41,13 @@ jobs:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/viral-edits.mjs
+      - name: Recommended on TikTok (weekly, articles + Gemini)
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+          TOPIC: rec
+        run: node scripts/viral-edits.mjs
       - name: Fan edits on YouTube Shorts (views)
         continue-on-error: true
         env:

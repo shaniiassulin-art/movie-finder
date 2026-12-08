@@ -10,12 +10,18 @@ if (!TKEY || !GKEY) { console.log('TAVILY_KEY / GEMINI_KEY missing – skipping 
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DAY = Math.floor(Date.now() / 864e5);
-const db = readJSON('data/viral.json', { items: {}, checked: 0 });
+// TOPIC=rec: the same method for titles TikTok users RECOMMEND ("TikTok made me watch it"), written to data/ttrec.json
+const REC = process.env.TOPIC === 'rec';
+const OUT = REC ? 'data/ttrec.json' : 'data/viral.json';
+const db = readJSON(OUT, { items: {}, checked: 0 });
 if (!db.checked) db.items = {}; // drop anything from an older format
 if (!process.env.FORCE && DAY - (db.checked || 0) < 7) { console.log('viral edits: checked', DAY - db.checked, 'days ago, next check in a few days'); process.exit(0); }
 const cat = readJSON('data/catalog.json', { items: [] });
 
-const QUERIES = [
+const QUERIES = REC ? [
+  'movies TikTok made me watch', 'TV shows TikTok made me watch', 'most recommended movies on TikTok', 'series everyone on TikTok is recommending',
+  'viral TikTok movie recommendations list', 'shows that went viral on TikTok', 'סרטים שטיקטוק גרם לי לראות', 'סדרות מומלצות בטיקטוק',
+] : [
   'movies with the most viral TikTok edits', 'TV shows popular for TikTok edits', 'best movie edits on TikTok list',
   'movies that went viral on TikTok edits this year', 'iconic movie scenes TikTok edits trend', 'Instagram reels movie edits trending films',
   'series characters fan edits viral TikTok', 'סרטים ויראליים בטיקטוק אדיטים',
@@ -37,7 +43,11 @@ let model = '';
 }
 async function extract(p) {
   const text = String(p.raw_content || p.content || '').slice(0, 12000);
-  const prompt = `The page below comes from a web search about movies and TV shows that are popular for fan "edits" on TikTok/Instagram/YouTube Shorts.\n` +
+  const prompt = REC
+    ? `The page below comes from a web search about movies and TV shows that TikTok users widely recommend ("TikTok made me watch it", viral recommendations).\n` +
+      `List ONLY the movies and TV shows this page itself names as recommended, viral or blown up on TikTok. ` +
+      `Do not add titles from your own knowledge. If the page is not about this, return an empty list.\n\nURL: ${p.url}\nTITLE: ${p.title}\n\n${text}`
+    : `The page below comes from a web search about movies and TV shows that are popular for fan "edits" on TikTok/Instagram/YouTube Shorts.\n` +
     `List ONLY the movies and TV shows this page itself names as popular, viral or trending for edits (or whose scenes/characters are widely used in edits). ` +
     `Do not add titles from your own knowledge. If the page is not about this, return an empty list.\n\nURL: ${p.url}\nTITLE: ${p.title}\n\n${text}`;
   const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json',
@@ -72,7 +82,7 @@ const max = Math.max(1, ...Object.values(db.items).map((e) => e[2]));
 for (const e of Object.values(db.items)) e[0] = Math.max(1, Math.round((e[2] / max) * 100));
 if (!quota) db.checked = DAY;
 db.updated = new Date().toISOString();
-fs.writeFileSync('data/viral.json', JSON.stringify(db));
+fs.writeFileSync(OUT, JSON.stringify(db));
 const nameOf = (k) => { const x = cat.items.find((y) => y.k === k); return x ? x.o || x.t : k; };
 const top = Object.entries(db.items).sort((a, b) => b[1][2] - a[1][2]).slice(0, 25).map(([k, e]) => nameOf(k) + '×' + e[2]);
-console.log('viral edits: titles found this run', hits.size, '| not in catalogue', unmatched, '| marked', Object.keys(db.items).length, '\n  top:', top.join(', '));
+console.log(REC ? 'TikTok recommended:' : 'viral edits:', 'titles found this run', hits.size, '| not in catalogue', unmatched, '| marked', Object.keys(db.items).length, '\n  top:', top.join(', '));
