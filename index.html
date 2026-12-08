@@ -345,6 +345,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
+      <textarea class="field" id="expTxt" readonly hidden rows="3" style="margin:0 0 10px;font-size:13px;direction:ltr" aria-label="קוד הגיבוי"></textarea>
       <input class="field" id="impTxt" autocomplete="off" spellcheck="false" placeholder="להדביק כאן קוד גיבוי">
       <button type="button" class="more" id="imp" style="margin:10px 0 0">שחזור מהקוד</button>
       <p class="hint" id="bkMsg" style="margin-top:8px"></p>
@@ -1374,13 +1375,15 @@ $('#save').onclick=()=>{
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
-$('#exp').onclick=async()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),tv:$('#kV').value.trim(),list:lib.list,seen:lib.seen,presets}))));
-  /* copy synchronously inside the tap (reliable on iPhone), the async clipboard API only as a fallback */
-  const ta=document.createElement('textarea');ta.value=code;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
-  document.body.appendChild(ta);ta.focus();ta.setSelectionRange(0,code.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();$('#exp').focus();
-  if(!ok)try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
-  if(ok)$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.';
-  else{$('#impTxt').value=code;$('#impTxt').select();$('#bkMsg').textContent='לא הצלחתי להעתיק אוטומטית – הקוד בשדה, אפשר להעתיק אותו ידנית.'}};
+$('#exp').onclick=()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.stringify({tmdb:$('#kT').value.trim(),ddd:$('#kD').value.trim(),omdb:$('#kO').value.trim(),sa:$('#kS').value.trim(),mdb:$('#kM').value.trim(),tv:$('#kV').value.trim(),list:lib.list,seen:lib.seen,presets}))));
+  /* the code is always shown, so it can be copied by hand too */
+  const box=$('#expTxt');box.value=code;box.hidden=false;
+  const done=()=>{$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.'};
+  const manual=()=>{box.focus();box.setSelectionRange(0,code.length);$('#bkMsg').textContent='הקוד מסומן בשדה – ללחוץ עליו לחיצה ארוכה ← "העתק".'};
+  /* iPhone: the share sheet ("העתקה" / send to yourself) works on the first tap; the clipboard API there often fails the first time */
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({text:code}).then(()=>{$('#bkMsg').textContent='אפשר להדביק את הקוד בשדה השחזור במכשיר השני.'}).catch(e=>{if(e?.name!=='AbortError')manual()});return}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(done,manual);else manual();
+};
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
   $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.presets){presets=Object.assign(presets,k.presets);LS.set('mf_presets',presets);renderPresets()}if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
