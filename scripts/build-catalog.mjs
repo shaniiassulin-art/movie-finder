@@ -38,12 +38,14 @@ const kwNames = (x) => (x.w || []).map((i) => oldKw[i]).filter(Boolean);
 const oldRd = old.rd || [];
 const rdNames = (x) => (x.r || []).map((i) => oldRd[i]).filter(Boolean);
 const items = new Map();
+const pvNames = {};
 
 for (const type of ['movie', 'tv']) {
   const prov = (await tmdb(`/watch/providers/${type}`, { watch_region: 'IL' })).results || [];
   console.log(type, 'providers', prov.length);
   const jobs = [];
   for (const p of prov) {
+    pvNames[p.provider_id] = p.provider_name;
     const first = await tmdb(`/discover/${type}`, { watch_region: 'IL', with_watch_providers: p.provider_id, with_watch_monetization_types: 'flatrate|free|ads', sort_by: 'popularity.desc', include_adult: 'false', language: 'he-IL', page: 1 });
     const pages = Math.min(first.total_pages || 1, 500);
     const add = (res) => {
@@ -81,6 +83,8 @@ for (const type of ['movie', 'tv']) {
 console.log('titles', items.size);
 
 // details that discover doesn't give (runtime, age rating, series status, IMDb id): only for new titles, reuse the rest
+// first-seen day: a title that is new to the catalogue, or that just arrived on an Israeli service, jumps the check queues
+for (const x of items.values()) { const o = oldDet.get(x.k); x.a = !o ? DAY : (x.s.length && !(o.s || []).length) ? DAY : (o.a || 0); }
 const need = [...items.values()].filter((x) => { const o = oldDet.get(x.k); if (o && o.d) { x.d = o.d; if (o.w) { x.kn = kwNames(o); x.kd = o.kd || 0; } if (o.r) x.rn = rdNames(o); return false; } return true; });
 console.log('details to fetch', need.length);
 await pool(need, 10, async (x) => {
@@ -122,7 +126,7 @@ for (const x of list) {
 }
 fs.mkdirSync('data', { recursive: true });
 for (const x of list) { x.v = Math.round(x.v * 10) / 10; if (x.o === x.t) delete x.o; }
-fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, kw: kwList, rd: rdList, items: list }));
+fs.writeFileSync('data/catalog.json', JSON.stringify({ updated: new Date().toISOString(), count: list.length, pv: pvNames, kw: kwList, rd: rdList, items: list }));
 console.log('wrote catalog', list.length);
 
 // Does The Dog Die, a slice per run (free tier: 30 requests a minute)
@@ -130,8 +134,11 @@ if (DDD) {
   const db = readJSON('data/ddd.json', { topics: [], items: {} });
   const tIdx = new Map(db.topics.map((t, i) => [t, i]));
   const topicId = (t) => { if (!tIdx.has(t)) { tIdx.set(t, db.topics.length); db.topics.push(t); } return tIdx.get(t); };
-  const fresh = list.filter((x) => !(x.k in db.items)).slice(0, Math.ceil(DDD_PER_RUN * 0.8));
-  const stale = list.filter((x) => Array.isArray(db.items[x.k]) && DAY - (db.items[x.k][2] || 0) > 120).slice(0, DDD_PER_RUN - fresh.length);
+  // brand-new titles first (all of them), then the unchecked backlog by popularity
+  const unchecked = list.filter((x) => !(x.k in db.items));
+  const recent = unchecked.filter((x) => x.a && DAY - x.a <= 14 && x.s.length);
+  const fresh = [...new Set([...recent, ...unchecked])].slice(0, Math.max(recent.length, Math.ceil(DDD_PER_RUN * 0.8)));
+  const stale = list.filter((x) => Array.isArray(db.items[x.k]) && DAY - (db.items[x.k][2] || 0) > 120).slice(0, Math.max(0, DDD_PER_RUN - fresh.length));
   const todo = [...fresh, ...stale];
   console.log('DDD to check', todo.length);
   let last = 0;

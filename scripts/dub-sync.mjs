@@ -33,8 +33,30 @@ async function get(path) {
 }
 const keyOf = (s) => { const t = String(s.tmdbId || ''); if (t.includes('/')) { const [a, b] = t.split('/'); return (a === 'tv' ? 'tv' : 'movie') + ':' + b; } return t ? (s.showType === 'series' ? 'tv' : 'movie') + ':' + t : ''; };
 
-const jobs = SERVICES.flatMap((svc) => ['movie', 'series'].map((type) => svc + ':' + type));
+// 1) titles that arrived this fortnight on a covered service: checked one by one right away (1 request each)
+const svcOf = (name) => /netflix/i.test(name) ? 'netflix' : /amazon|prime/i.test(name) ? 'prime' : /apple/i.test(name) ? 'apple' : /hbo|^max$/i.test(name) ? 'hbo' : '';
+const cat = readJSON('data/catalog.json', { items: [], pv: {} });
+const fresh = cat.items.filter((x) => x.a && DAY - x.a <= 14 && !db.items[x.k] && x.s.some((i) => svcOf(cat.pv?.[i] || '')));
+const FRESH_MAX = Math.min(fresh.length, Math.floor(BUDGET * 0.6));
+console.log('new titles on covered services', fresh.length, 'checking now', FRESH_MAX);
 let n = 0;
+for (const x of fresh.slice(0, FRESH_MAX)) {
+  const [type, id] = x.k.split(':');
+  let s;
+  try { s = await get(`/shows/${type}/${id}?country=il&output_language=en`); }
+  catch (e) { if (/http 404/.test(e.message)) { db.items[x.k] = [DAY, '', '']; continue; } console.log('stop:', e.message); break; }
+  const dub = new Set(), sub = new Set();
+  for (const o of s.streamingOptions?.il || []) {
+    const sid = o.service?.id; if (!sid) continue;
+    if ((o.audios || []).some((a) => a.language === 'heb')) dub.add(sid);
+    if ((o.subtitles || []).some((t) => t.locale?.language === 'heb')) sub.add(sid);
+  }
+  db.items[x.k] = [DAY, [...dub].join(','), [...sub].join(',')]; n++;
+  await sleep(7000);
+}
+
+// 2) the rest of the budget: walk the services' catalogues so everything is re-checked in rotation
+const jobs = SERVICES.flatMap((svc) => ['movie', 'series'].map((type) => svc + ':' + type));
 outer: while (used < BUDGET) {
   // the job that is furthest behind goes next
   const job = jobs.map((j) => [j, db.state[j] || { cursor: '', cycle: 0, pages: 0 }]).sort((a, b) => (a[1].cycle - b[1].cycle) || ((a[1].pages || 0) - (b[1].pages || 0)))[0];

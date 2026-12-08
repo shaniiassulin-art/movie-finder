@@ -40,7 +40,8 @@ if (!MODEL) { console.log('no Gemini model available', JSON.stringify(lm).slice(
 db.model = MODEL;
 console.log('model', MODEL);
 
-const todo = cat.items.filter((x) => !db.items[x.k]).concat(cat.items.filter((x) => db.items[x.k] && DAY - db.items[x.k][0] > 90));
+const isNew = (x) => x.a && DAY - x.a <= 14;
+const todo = cat.items.filter((x) => !db.items[x.k] && isNew(x)).concat(cat.items.filter((x) => !db.items[x.k] && !isNew(x))).concat(cat.items.filter((x) => db.items[x.k] && DAY - db.items[x.k][0] > 90));
 const queue = todo.slice(0, PER_RUN * BATCH);
 console.log('titles to classify', queue.length, 'of', todo.length, 'pending');
 
