@@ -9,8 +9,9 @@ if (!KEY) { console.log('GEMINI_KEY missing – skipping AI step'); process.exit
 
 // same categories (and order) as the site's "what I don't want to see" chips
 const CATS = [
-  ['sex', 'explicit or prolonged sex scenes, or nudity'],
-  ['assault', 'rape or sexual assault shown or clearly depicted'],
+  ['sexscene', 'a sex scene is shown on screen (more than kissing; explicit or clearly implied in bed)'],
+  ['nudity', 'nudity: bare breasts, buttocks or genitals are shown'],
+  ['assault', 'rape or sexual assault is depicted on screen (not just mentioned)'],
   ['violence', 'graphic violence, gore, torture or a lot of blood'],
   ['death', 'a main character / protagonist / central love interest dies'],
   ['illness', 'any character dies of an illness (terminal illness, cancer death, etc.)'],
@@ -27,7 +28,7 @@ const DAY = Math.floor(Date.now() / 864e5);
 
 const cat = readJSON('data/catalog.json', { items: [] });
 const db = readJSON('data/ai.json', { items: {} });
-if (db.v !== 2) { db.items = {}; db.v = 2; } // answers from the first prompt version were unreliable; start over
+if (db.v !== 3) { db.items = {}; db.v = 3; } // answers from the first prompt version were unreliable; start over
 db.cats = CATS.map((c) => c[0]);
 
 // pick the newest free Flash-Lite model this key can use (model names change often)
@@ -53,9 +54,9 @@ const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { k: { type
 
 // sanity check before trusting a run: a few famous titles with obvious answers
 const CANARY = [
-  { k: 'movie:862', t: 'Toy Story', y: 1995, expect: { sex: 'n', suicide: 'n', assault: 'n' } },
-  { k: 'movie:597', t: 'Titanic', y: 1997, expect: { assault: 'n', death: 'y', suicide: 'n' } },
-  { k: 'movie:354912', t: 'Coco', y: 2017, expect: { suicide: 'n', sex: 'n', assault: 'n' } },
+  { k: 'movie:862', t: 'Toy Story', y: 1995, expect: { sexscene: 'n', nudity: 'n', suicide: 'n', assault: 'n' } },
+  { k: 'movie:597', t: 'Titanic', y: 1997, expect: { assault: 'n', death: 'y', suicide: 'n', nudity: 'y' } },
+  { k: 'movie:354912', t: 'Coco', y: 2017, expect: { suicide: 'n', sexscene: 'n', nudity: 'n', assault: 'n' } },
   { k: 'movie:296096', t: 'Me Before You', y: 2016, expect: { suicide: 'y', violence: 'n', animals: 'n' } },
   { k: 'tv:2316', t: 'The Office', y: 2005, expect: { assault: 'n', suicide: 'n', violence: 'n' } },
 ];

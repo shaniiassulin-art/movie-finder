@@ -367,18 +367,22 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sex','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
 const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr',false)});
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
+const fixAvoid=o=>{if(Array.isArray(o.avoid)&&o.avoid.includes('sex'))o.avoid=[...new Set(o.avoid.flatMap(a=>a==='sex'?['sexscene','nudity']:[a]))]};fixAvoid(st);
 for(const k of['genres','noGenres','prov','avoid','avoidT','kw'])if(!Array.isArray(st[k]))st[k]=[];
 const save=()=>{SS.set('mf_state',st);LS.set('mf_tr',!!st.autoTr)};
 
 const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
 const GROUPS=[
- {id:'sex',he:'מין ועירום',re:/\bsex\b|sex scenes?|sexual (content|activity|situation)|sexualiz|\bnud(e|ity)|naked|intercourse|orgy|stripp/i,kw:/^(sex|nudity|naked|nudism|female nudity|male nudity|full frontal nudity|sex scene|sex comedy|sexploitation|simulated sex|unsimulated sex|lesbian sex|gay sex|sexual fantasy|sexual desire|sexual relationship|sexual obsession|sex worker|sex work|prostitut\w*|erotic\w*|softcore|orgy|strip\w*|threesome|one-night stand)$/i,rd:/^s$|sex|nud|explicit/i},
- {id:'assault',he:'אונס ותקיפה מינית',re:/\brap(e|ed|ist)\b|sexual(ly)? (assault|abuse)|molest|incest|pedophil|grooming/i,kw:/^(rape|rape victim|rape and murder|rape and revenge|attempted rape|gang rape|statutory rape|forced sex|sexual assault|sexual abuse|sexual violence|child sexual abuse|childhood sexual abuse|incest|pedophilia|pedophile|child molester|sex trafficking|sexual exploitation|sex crime|sexual harassment)$/i,rd:/^sv$|sexuali[sz]ed violence|sexual violence|violência sexual|seksueel geweld/i},
+ {id:'sexscene',he:'סצנות מין',re:/there is sexual content|sex scenes?|sexual (activity|situation)|intercourse|orgy|\bhave sex\b/i,kw:/^(sex|sex scene|sex comedy|sexploitation|simulated sex|unsimulated sex|lesbian sex|gay sex|sexual fantasy|sexual relationship|sexual desire|sexual obsession|erotic\w*|softcore|orgy|threesome|one-night stand)$/i,rd:/^s$|sexual content|^sex$|explicit sex|sexuality/i},
+ {id:'nudity',he:'עירום',re:/\bnud(e|ity)|naked/i,kw:/^(nudity|naked|nudism|female nudity|male nudity|full frontal nudity|topless|stripper|striptease)$/i,rd:/nud|naakt/i},
+ {id:'assault',he:'אונס ותקיפה מינית (מוצגים)',re:/sexually assaulted|\brap(e|ed|ist)\b|sexual abuse|molest|incest|grooming|sexual coercion|dubious consent/i,not:/mention|joke|not believed/i,kw:/^(rape|rape victim|rape and murder|rape and revenge|attempted rape|gang rape|statutory rape|forced sex|sexual assault|sexual abuse|sexual violence|child sexual abuse|childhood sexual abuse|incest|pedophilia|pedophile|child molester|sexual exploitation)$/i,rd:/^sv$|sexuali[sz]ed violence|sexual violence|violência sexual|seksueel geweld/i},
+ {id:'assaultM',he:'אזכור של אונס או תקיפה',re:/sexual assault is mentioned|assault on men is a joke|rape victim is not believed|rape is mentioned/i},
+ {id:'objectify',he:'החפצה מינית',re:/sexually objectified|is sexualized/i},
  {id:'violence',he:'אלימות ודם',re:/\bgore\b|\bblood(y)?\b|tortur|\bstabb?(ed|ing)?\b|\bshot\b|shooting|gunfire|\bguns?\b|decapitat|dismember|beaten|\bbeat(en)? up\b|murder|violen|mutilat|massacre|genocide/i,kw:/^(gore|blood and gore|bloody|brutal violence|extreme violence|graphic violence|violence|violent|violent death|torture|torture chamber|decapitation|dismemberment|massacre|mass murder|mass shooting|school shooting|gun violence|beaten to death|stabbing|shot to death|axe murder|genocide|splatter|slasher|body horror)$/i,rd:/^v$|violen|injury|gor[ey]|brutal|geweld|gewalt/i},
  {id:'death',he:'מוות של דמות ראשית',re:/\b(main|major|lead|central|title|primary|protagonist|love interest)\b[^?]*\b(dies?|death|killed|dead)\b|\bprotagonist\b[^?]*\bdies?\b/i,not:ANIMAL,kw:/^(death of protagonist|death of main character|death of wife|death of husband|death of girlfriend|death of boyfriend|death of lover|death of spouse|tragic love)$/i},
  {id:'illness',he:'מחלה שמסתיימת במוות',re:/terminal(ly)?\b|\bdies? (of|from) (an? )?(illness|disease|cancer|sickness|old age)|\b(cancer|illness|disease)\b[^?]*\b(dies?|death|fatal|terminal)\b|hospice|fatal (illness|disease)/i,kw:/^(terminal illness|terminal cancer|dying of cancer|death from cancer|death from illness|hospice|terminally ill)$/i},
@@ -1317,7 +1321,7 @@ $('#presetSave').onclick=()=>{
 $('#presetName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#presetSave').click()}});
 $('#presetSel').onchange=()=>{
   const n=$('#presetSel').value;$('#presetDel').hidden=!n;if(!n)return;
-  Object.assign(st,JSON.parse(JSON.stringify(presets[n])));save();
+  Object.assign(st,JSON.parse(JSON.stringify(presets[n])));fixAvoid(st);save();
   renderFilters();renderType();renderProv();renderGenres();renderKw();renderAvoidT();
   $('#presetMsg').textContent=`הסינון "${n}" הופעל. לחצי "מצאי לי מה לראות".`;
 };
