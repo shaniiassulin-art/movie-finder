@@ -49,7 +49,7 @@ Return ONLY a JSON array, one object per title, like {"k":"movie:123","a":"ynn?n
 Titles (k | type | title | original title | year):
 ${rows.map((x) => `${x.k} | ${x.k.startsWith('tv:') ? 'TV series' : 'movie'} | ${x.t} | ${x.o || x.t} | ${x.y || ''}`).join('\n')}`;
 
-let done = 0, last = 0;
+let done = 0, last = 0, retries = 0;
 for (let i = 0; i < queue.length; i += BATCH) {
   const rows = queue.slice(i, i + BATCH);
   const w = last + 6500 - Date.now(); if (w > 0) await sleep(w); last = Date.now();
@@ -57,7 +57,7 @@ for (let i = 0; i < queue.length; i += BATCH) {
   try {
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt(rows) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt(rows) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', properties: { k: { type: 'STRING' }, a: { type: 'STRING' } }, required: ['k', 'a'] } } } }),
     });
   } catch (e) { console.warn('network', e.message); continue; }
   if (r.status === 429) {
@@ -65,6 +65,8 @@ for (let i = 0; i < queue.length; i += BATCH) {
     if (/per ?day|PerDay|daily/i.test(body)) { console.log('daily quota reached'); break; }
     await sleep(30000); i -= BATCH; continue;
   }
+  if (r.status >= 500) { retries = (retries || 0) + 1; if (retries <= 4) { await sleep(20000 * retries); i -= BATCH; continue; } retries = 0; console.warn('gemini busy, skipping a batch'); continue; }
+  retries = 0;
   if (!r.ok) { console.warn('gemini', r.status, (await r.text()).slice(0, 200)); if (r.status >= 400 && r.status < 500) break; continue; }
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
