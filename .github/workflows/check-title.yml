@@ -1,0 +1,16 @@
+name: Check title
+on:
+  workflow_dispatch:
+    inputs:
+      title: { description: 'type:id, e.g. tv:152603', required: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY || vars.TMDB_KEY }}
+          TITLE: ${{ inputs.title }}
+        run: node scripts/check-title.mjs
