@@ -34,7 +34,9 @@ let model = '';
 if (GKEY) {
   const lm = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GKEY}&pageSize=200`)).json().catch(() => ({}));
   const names = (lm.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace('models/', ''));
-  model = names.filter((n) => /flash/i.test(n) && !/preview|exp|tts|image|audio|live/i.test(n)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0] || '';
+  // Flash-Lite first: on the free tier the full Flash models allow only a few dozen requests a day
+  const pick = (re) => names.filter((n) => re.test(n) && !/preview|exp|tts|image|audio|live/i.test(n)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+  model = process.env.GEMINI_MODEL || pick(/flash-lite/i) || pick(/flash/i) || '';
 }
 
 async function judge(x, results) {
