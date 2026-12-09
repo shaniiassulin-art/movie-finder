@@ -3,6 +3,13 @@
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PREF = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest'];
 
+// Gemini's free daily quota resets at midnight Pacific time. These scripts only use what is LEFT of the day:
+// they run shortly before the reset and stop 5 minutes before it, so they never touch the next day's quota.
+const ptNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
+const START_DAY = ptNow().day;
+export const minutesToReset = () => 24 * 60 - ptNow().min;
+const pastDeadline = () => { const n = ptNow(); return n.day !== START_DAY || n.min >= 24 * 60 - 5; };
+
 export async function makeGemini(KEY) {
   let names = [];
   try {
@@ -15,6 +22,7 @@ export async function makeGemini(KEY) {
   // returns the parsed JSON answer, or null when every model failed; .daily tells whether the day's quota is gone
   async function ask(body) {
     if (daily) return null;
+    if (pastDeadline()) { daily = true; console.log('stopping: Gemini daily quota is about to reset – leaving the new day untouched'); return null; }
     for (const m of models) {
       if (dead.has(m)) continue;
       for (let t = 0; t < 3; t++) {

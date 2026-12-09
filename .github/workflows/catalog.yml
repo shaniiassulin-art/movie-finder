@@ -2,7 +2,7 @@ name: Update catalog
 
 on:
   schedule:
-    - cron: '47 8 * * *'   # every day ~10:47 Israel time, just after Gemini's daily quota resets
+    - cron: '47 8 * * *'   # every day ~10:47 Israel time (Gemini steps run separately, late: gemini-late.yml)
     - cron: '23 11 * * *'  # backup: GitHub sometimes drops scheduled runs; skipped if today's run already happened
     - cron: '53 14 * * *'  # second backup
   workflow_dispatch: {}
@@ -38,29 +38,6 @@ jobs:
           # Does The Dog Die free plan: 5,000 requests a month. 50 titles a night (~100 requests) leaves room for live checks.
           DDD_PER_RUN: '50'
         run: node scripts/build-catalog.mjs
-      - name: Israeli services and Disney+ Israel (web search on their own sites)
-        if: env.SKIP != '1'
-        continue-on-error: true
-        env:
-          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
-          TAVILY_PER_RUN: ${{ vars.TAVILY_PER_RUN || '20' }}
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
-        run: node scripts/il-check.mjs
-      - name: Viral in social-media edits (weekly, articles + Gemini)
-        if: env.SKIP != '1'
-        continue-on-error: true
-        env:
-          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
-        run: node scripts/viral-edits.mjs
-      - name: Recommended on TikTok (weekly, articles + Gemini)
-        if: env.SKIP != '1'
-        continue-on-error: true
-        env:
-          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
-          TOPIC: rec
-        run: node scripts/viral-edits.mjs
       - name: TikTok edits (candidates only, through web search)
         if: env.SKIP != '1'
         continue-on-error: true
@@ -72,12 +49,6 @@ jobs:
         if: env.SKIP != '1'
         continue-on-error: true
         run: node scripts/wiki-trend.mjs
-      - name: AI content estimate (Gemini free tier)
-        if: env.SKIP != '1'
-        continue-on-error: true
-        env:
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
-        run: node scripts/ai-classify.mjs
       - name: Hebrew dubbing from the services (Streaming Availability)
         if: env.SKIP != '1'
         continue-on-error: true

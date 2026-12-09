@@ -1,0 +1,71 @@
+name: Gemini checks (late, leftover quota only)
+# Uses only what is left of Gemini's free daily quota: starts about an hour before the Pacific-midnight reset
+# (10:00 Israel in winter) and stops 5 minutes before it. Two start times cover summer/winter clock changes;
+# the one that is not about an hour before the reset exits at once.
+on:
+  schedule:
+    - cron: '4 6 * * *'
+    - cron: '4 7 * * *'
+    - cron: '34 6 * * *'   # backups: GitHub sometimes drops scheduled runs
+    - cron: '34 7 * * *'
+  workflow_dispatch:
+    inputs:
+      force: { description: 'run now even if it is not just before the reset (uses quota now)', required: false, default: '' }
+permissions:
+  contents: write
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 100 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Is it just before the reset?
+        run: |
+          m=$(node -e "import('./scripts/gemini.mjs').then(g=>console.log(g.minutesToReset()))")
+          echo "minutes to Gemini reset: $m"
+          last=$(git log -1 --format=%ct --grep='Gemini late update' || echo 0)
+          if [ -z "${{ inputs.force }}" ] && { [ "$m" -gt 70 ] || [ "$m" -lt 15 ] || [ $(( $(date +%s) - ${last:-0} )) -lt 7200 ]; }; then echo "SKIP=1" >> $GITHUB_ENV; echo "not now"; fi
+      - name: Israeli services and Disney+ Israel (web search + Gemini judge)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          TAVILY_PER_RUN: ${{ vars.TAVILY_PER_RUN || '20' }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+        run: node scripts/il-check.mjs
+      - name: Viral in social-media edits (weekly)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+        run: node scripts/viral-edits.mjs
+      - name: Recommended on TikTok (weekly)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        env:
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+          TOPIC: rec
+        run: node scripts/viral-edits.mjs
+      - name: AI content estimate (until the quota runs out or the reset is near)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
+          AI_REQUESTS_PER_RUN: '1000'
+        run: node scripts/ai-classify.mjs
+      - name: Commit
+        if: env.SKIP != '1'
+        run: |
+          git config user.name "catalog-bot"
+          git config user.email "catalog-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Gemini late update"
+          for n in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
