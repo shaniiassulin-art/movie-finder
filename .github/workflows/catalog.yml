@@ -3,6 +3,8 @@ name: Update catalog
 on:
   schedule:
     - cron: '47 8 * * *'   # every day ~10:47 Israel time, just after Gemini's daily quota resets
+    - cron: '23 11 * * *'  # backup: GitHub sometimes drops scheduled runs; skipped if today's run already happened
+    - cron: '53 14 * * *'  # second backup
   workflow_dispatch: {}
 
 permissions:
@@ -18,10 +20,18 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Already updated today?
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct --author=catalog-bot --grep='Daily catalog update' || echo 0)
+          if [ $(( $(date +%s) - ${last:-0} )) -lt 72000 ]; then echo "SKIP=1" >> $GITHUB_ENV; echo "already ran today – skipping"; fi
       - name: Build catalog
+        if: env.SKIP != '1'
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY || vars.TMDB_KEY }}
           DDD_KEY: ${{ secrets.DDD_KEY || vars.DDD_KEY }}
@@ -29,6 +39,7 @@ jobs:
           DDD_PER_RUN: '50'
         run: node scripts/build-catalog.mjs
       - name: Israeli services and Disney+ Israel (web search on their own sites)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
@@ -36,12 +47,14 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/il-check.mjs
       - name: Viral in social-media edits (weekly, articles + Gemini)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/viral-edits.mjs
       - name: Recommended on TikTok (weekly, articles + Gemini)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
@@ -49,30 +62,36 @@ jobs:
           TOPIC: rec
         run: node scripts/viral-edits.mjs
       - name: Fan edits on YouTube Shorts (views)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY || vars.YOUTUBE_KEY }}
         run: node scripts/youtube-edits.mjs
       - name: TikTok edits (candidates only, through web search)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
           TT_PER_RUN: '6'
         run: node scripts/tiktok-edits.mjs
       - name: Trending now (Wikipedia readers)
+        if: env.SKIP != '1'
         continue-on-error: true
         run: node scripts/wiki-trend.mjs
       - name: AI content estimate (Gemini free tier)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
         run: node scripts/ai-classify.mjs
       - name: Hebrew dubbing from the services (Streaming Availability)
+        if: env.SKIP != '1'
         continue-on-error: true
         env:
           SA_KEY: ${{ secrets.SA_KEY || vars.SA_KEY }}
         run: node scripts/dub-sync.mjs
       - name: Commit if changed
+        if: env.SKIP != '1'
         run: |
           git config user.name "catalog-bot"
           git config user.email "catalog-bot@users.noreply.github.com"
