@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>מה רואים הערב</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -25,6 +25,7 @@
 --red:#8a0f27;--link:light-dark(#8a0f27,#ff8da0);--teal:light-dark(#00756e,#2fb8ac);--warn:light-dark(#b5122f,#e2405e)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+html,body{touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
 body.lock{overflow:hidden}
 button,input,select{font:inherit;color:inherit}
@@ -401,6 +402,10 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 </div>
 
 <script>
+/* no pinch / double-tap zoom (iPhone Safari ignores user-scalable=no, so block its gesture events too) */
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+{let last=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-last<300&&!e.target.closest('input,textarea,select'))e.preventDefault();last=t},{passive:false})}
+
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
