@@ -1,0 +1,11 @@
+name: Gemini check (diagnostic)
+on: { workflow_dispatch: {} }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - env: { GEMINI_KEY: '${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}' }
+        run: node scripts/gemini-check.mjs
