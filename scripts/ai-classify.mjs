@@ -1,6 +1,7 @@
 // Asks Google Gemini (free tier) about sensitive content, 20 titles per request, most popular first.
 // Writes data/ai.json: { model, cats, items: { "movie:123": [day, "ynn?..."] } }  (one letter per category)
 import fs from 'node:fs';
+import { makeGemini } from './gemini.mjs';
 
 const KEY = process.env.GEMINI_KEY;
 const PER_RUN = +(process.env.AI_REQUESTS_PER_RUN || 400); // 10 titles per request → ~4,000 titles a night // free Flash-Lite tier: ~500 requests a day
@@ -31,12 +32,9 @@ const db = readJSON('data/ai.json', { items: {} });
 if (db.v !== 3) { db.items = {}; db.v = 3; } // answers from the first prompt version were unreliable; start over
 db.cats = CATS.map((c) => c[0]);
 
-// pick the newest free Flash-Lite model this key can use (model names change often)
-const lm = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${KEY}&pageSize=200`)).json();
-const names = (lm.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace('models/', ''));
-const pick = (re) => names.filter((n) => re.test(n) && !/preview|exp|tts|image|audio|live/i.test(n)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
-const MODEL = process.env.GEMINI_MODEL || pick(/flash-lite/i) || pick(/flash/i);
-if (!MODEL) { console.log('no Gemini model available', JSON.stringify(lm).slice(0, 300)); process.exit(0); }
+const G = await makeGemini(KEY);
+const MODEL = G.models[0];
+if (!MODEL) { console.log('no Gemini model available'); process.exit(0); }
 db.model = MODEL;
 console.log('model', MODEL);
 
@@ -62,12 +60,10 @@ const CANARY = [
   { k: 'tv:2316', t: 'The Office', y: 2005, expect: { assault: 'n', suicide: 'n', violence: 'n' } },
 ];
 {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt(CANARY.map((c) => ({ k: c.k, t: c.t, o: c.t, y: c.y }))) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } }),
-  });
-  let wrong = 0, arr = [];
-  try { const j = await r.json(); arr = JSON.parse(j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '[]'); } catch { wrong = 99; }
+  let wrong = 0;
+  const ans = await G.ask({ contents: [{ parts: [{ text: prompt(CANARY.map((c) => ({ k: c.k, t: c.t, o: c.t, y: c.y }))) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } });
+  if (ans === null) { console.log('Gemini unavailable right now (overloaded or quota) – trying again tomorrow'); process.exit(0); }
+  const arr = Array.isArray(ans) ? ans : [];
   for (const c of CANARY) { const o = arr.find((x) => x.k === c.k) || {}; for (const [cat, v] of Object.entries(c.expect)) if (o[cat] !== v && o[cat] !== '?') { wrong++; console.log('canary miss', c.t, cat, o[cat]); } }
   console.log('canary wrong answers:', wrong);
   if (wrong > 1) { console.log('model answers look unreliable – not saving anything this run'); process.exit(0); }
@@ -76,25 +72,8 @@ let done = 0, last = 0, retries = 0;
 for (let i = 0; i < queue.length; i += BATCH) {
   const rows = queue.slice(i, i + BATCH);
   const w = last + 6500 - Date.now(); if (w > 0) await sleep(w); last = Date.now();
-  let r;
-  try {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt(rows) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } }),
-    });
-  } catch (e) { console.warn('network', e.message); continue; }
-  if (r.status === 429) {
-    const body = await r.text();
-    if (/per ?day|PerDay|daily/i.test(body)) { console.log('daily quota reached'); break; }
-    await sleep(30000); i -= BATCH; continue;
-  }
-  if (r.status >= 500) { retries = (retries || 0) + 1; if (retries <= 4) { await sleep(20000 * retries); i -= BATCH; continue; } retries = 0; console.warn('gemini busy, skipping a batch'); continue; }
-  retries = 0;
-  if (!r.ok) { console.warn('gemini', r.status, (await r.text()).slice(0, 200)); if (r.status >= 400 && r.status < 500) break; continue; }
-  const j = await r.json();
-  const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
-  let arr = [];
-  try { arr = JSON.parse(text.replace(/^```json|```$/g, '').trim()); } catch { console.warn('bad JSON'); continue; }
+  const arr = await G.ask({ contents: [{ parts: [{ text: prompt(rows) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } });
+  if (arr === null) { if (G.daily) { console.log('daily quota reached on every model'); break; } console.warn('gemini busy, skipping a batch'); continue; }
   const ok = new Set(rows.map((x) => x.k));
   for (const o of Array.isArray(arr) ? arr : []) {
     const a = CATS.map((c) => (['y', 'n', '?'].includes(o[c[0]]) ? o[c[0]] : '')).join('');

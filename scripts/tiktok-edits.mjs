@@ -17,8 +17,9 @@ const yt = readJSON('data/yt.json', { items: {} }).items, vir = readJSON('data/v
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 
 const due = (x) => !db.items[x.k] || DAY - db.items[x.k][0] > 60;
-const cand = (x) => vir[x.k] || (yt[x.k] && yt[x.k][1] >= 2e6);
-const queue = ONLY.length ? cat.items.filter((x) => ONLY.includes(x.k)) : cat.items.filter((x) => cand(x) && due(x)).slice(0, PER_RUN);
+// candidates: titles named by edit articles first, then the most-voted titles (YouTube views turned out to measure clip popularity, not edits)
+const cand = (x) => vir[x.k] || x.n >= 3000;
+const queue = ONLY.length ? cat.items.filter((x) => ONLY.includes(x.k)) : [...cat.items.filter((x) => vir[x.k] && due(x)), ...cat.items.filter((x) => cand(x) && due(x)).sort((a, b) => b.n - a.n)].filter((x, i, a) => a.indexOf(x) === i).slice(0, PER_RUN);
 console.log('titles to check', queue.length);
 
 const norm = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9֐-׿#]+/g, ' ').trim();

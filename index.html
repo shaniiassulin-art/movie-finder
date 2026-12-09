@@ -369,7 +369,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
       <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
       <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-20 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
-      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. בנוסף, כל לילה נבדקים כ-95 כותרים ביוטיוב שורטס: האתר מחפש אדיטים של הכותר ומסכם את הצפיות שלהם. מעל 15 מיליון צפיות, הכותר נחשב ויראלי (רק לכותרים מוכרים, כי שם שהוא גם מילה רגילה, כמו Adults, אוסף אדיטים שלא קשורים אליו). וגם טיקטוק: לכותרים שעלו באחת הבדיקות האלה, כ-6 בלילה, האתר מחפש אדיטים שלו בטיקטוק דרך מנוע החיפוש. אדיט עם חצי מיליון לייקים ומעלה מסמן את הכותר כוויראלי. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
+      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. וגם טיקטוק: כ-6 כותרים בלילה (קודם אלה שהכתבות הזכירו, אחר כך המוכרים ביותר), האתר מחפש אדיטים שלו בטיקטוק דרך מנוע החיפוש. אדיט עם חצי מיליון לייקים ומעלה מסמן את הכותר כוויראלי. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
       <li><b>מומלץ בטיקטוק (פעם בשבוע):</b> באותה שיטה: האתר מחפש כתבות ורשימות כמו "סרטים שטיקטוק גרם לי לראות", וה-AI מוציא מהן רק את הכותרים שהן מזכירות. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון.</li>
       <li><b>טרנד עכשיו (כל לילה, ויקיפדיה):</b> ויקיפדיה מפרסמת כמה אנשים קוראים כל ערך. האתר בודק אילו סרטים וסדרות היו בין 1,000 הערכים הנקראים ביותר בשבוע האחרון, בוויקיפדיה האנגלית והעברית. כותר נחשב בטרנד אם הוא נקרא לפחות פי 2 מאשר לפני חודש-חודשיים. כותר ישן מסומן "חזר לטרנד", ונשאר מסומן 3 שבועות אחרי הקפיצה.</li>
     </ul>
@@ -910,7 +910,8 @@ const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).fi
 /* viral in edits: named by articles about edits, or fan edits of it on YouTube Shorts add up to many views */
 /* YouTube alone counts only for well-known titles (1,500+ votes): a name that is also a common word ("Adults") collects unrelated edits */
 const YT_MIN=15e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const ytOk=k=>ytViews(k)>=YT_MIN&&(CATMAP.get(k)?.n||0)>=1500;const ttLikes=k=>TT?.items?.[k]?.[2]||0;const ttOk=k=>ttLikes(k)>=5e5&&(CATMAP.get(k)?.n||0)>=300;
-const isViral=k=>!!VIRAL?.items?.[k]||ytOk(k)||ttOk(k);
+/* YouTube is collected but not used: its "edit" results turned out to be mostly ordinary clips (Young Sheldon, Bonanza scored like Twilight) */
+const isViral=k=>!!VIRAL?.items?.[k]||ttOk(k);
 async function netIL(m){
   if(m.net)return;
   const e=ILDB?.items?.[m.key];
@@ -1225,7 +1226,7 @@ function draw(m){
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(WTREND?.items?.[m.key]){const old=(+m.year||9999)<=new Date().getFullYear()-2;tags+=`<span class="t ok">${old?'חזר לטרנד':'בטרנד עכשיו'}</span>`}
   if(TTREC?.items?.[m.key])tags+='<span class="t ok">מומלץ בטיקטוק</span>';
-  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ytOk(m.key)?` · ${(ytViews(m.key)/1e6).toFixed(0)} מיליון צפיות ביוטיוב`:''}${ttOk(m.key)?` · אדיט בטיקטוק עם ${ttLikes(m.key)>=1e6?(ttLikes(m.key)/1e6).toFixed(1)+' מיליון':Math.round(ttLikes(m.key)/1e3)+' אלף'} לייקים`:''}</span>`;
+  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ttOk(m.key)?` · אדיט בטיקטוק עם ${ttLikes(m.key)>=1e6?(ttLikes(m.key)/1e6).toFixed(1)+' מיליון':Math.round(ttLikes(m.key)/1e3)+' אלף'} לייקים`:''}</span>`;
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;

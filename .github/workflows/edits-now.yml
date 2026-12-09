@@ -1,4 +1,4 @@
-name: Edits and TikTok lists now (saves)
+name: Edits, TikTok lists and AI estimate now (saves)
 on: { workflow_dispatch: {} }
 permissions:
   contents: write
@@ -22,6 +22,9 @@ jobs:
       - continue-on-error: true
         env: { TAVILY_KEY: '${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}', TT_PER_RUN: '6' }
         run: node scripts/tiktok-edits.mjs
+      - continue-on-error: true
+        env: { GEMINI_KEY: '${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}' }
+        run: node scripts/ai-classify.mjs
       - run: |
           git config user.name "catalog-bot"
           git config user.email "catalog-bot@users.noreply.github.com"

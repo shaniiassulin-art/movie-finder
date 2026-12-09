@@ -4,6 +4,7 @@
 // number of different pages that name it. Titles stay marked for 120 days after the last page that named them.
 // Writes data/viral.json: { items: { "movie:123": [score 1..100, lastSeenDay, pages] }, checked: day }
 import fs from 'node:fs';
+import { makeGemini } from './gemini.mjs';
 
 const TKEY = process.env.TAVILY_KEY, GKEY = process.env.GEMINI_KEY;
 if (!TKEY || !GKEY) { console.log('TAVILY_KEY / GEMINI_KEY missing – skipping viral edits'); process.exit(0); }
@@ -35,14 +36,9 @@ for (const q of QUERIES) {
 }
 console.log('pages', pages.size);
 
-let model = '';
-{
-  const lm = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GKEY}&pageSize=200`)).json().catch(() => ({}));
-  const names = (lm.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace('models/', ''));
-  // Flash-Lite first: on the free tier the full Flash models allow only a few dozen requests a day
-  const pick = (re) => names.filter((n) => re.test(n) && !/preview|exp|tts|image|audio|live/i.test(n)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
-  model = process.env.GEMINI_MODEL || pick(/flash-lite/i) || pick(/flash/i) || '';
-}
+const G = await makeGemini(GKEY);
+console.log('Gemini models', G.models.join(', '));
+
 async function extract(p) {
   const text = String(p.raw_content || p.content || '').slice(0, 12000);
   const prompt = REC
@@ -54,13 +50,8 @@ async function extract(p) {
     `Do not add titles from your own knowledge. If the page is not about this, return an empty list.\n\nURL: ${p.url}\nTITLE: ${p.title}\n\n${text}`;
   const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json',
     responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, year: { type: 'INTEGER' }, kind: { type: 'STRING', enum: ['movie', 'tv'] } }, required: ['title', 'kind'] } } } };
-  for (let t = 0; t < 3; t++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GKEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.status === 429 || r.status >= 500) { await sleep(20000); continue; }
-    if (!r.ok) return [];
-    try { return JSON.parse((await r.json()).candidates[0].content.parts[0].text); } catch { return []; }
-  }
-  return null;
+  const a = await G.ask(body);
+  return a === null ? (G.daily ? null : []) : a;
 }
 
 // match a named title to the catalogue: same name (original or Hebrew), same kind, year within 1 when given; the most popular wins

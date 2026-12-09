@@ -4,6 +4,7 @@
 // Order: titles that arrived in the last 2 weeks, then never-checked titles by popularity, then checks older than 90 days.
 // Writes data/il.json: { items: { "tv:123": [day, "disney,hot", "url|url"] } }
 import fs from 'node:fs';
+import { makeGemini } from './gemini.mjs';
 
 const TKEY = process.env.TAVILY_KEY, GKEY = process.env.GEMINI_KEY;
 const BUDGET = +(process.env.TAVILY_PER_RUN || 25); // free plan: 1,000 searches a month, shared with opening cards
@@ -30,14 +31,9 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const queue = ONLY.length ? cat.items.filter((x) => ONLY.includes(x.k)) : [...new Set([...cat.items.filter((x) => isNew(x) && never(x)), ...cat.items.filter(never), ...cat.items.filter(stale)])].slice(0, BUDGET);
 console.log('titles to check', queue.length, 'never checked', cat.items.filter(never).length);
 
-let model = '';
-if (GKEY) {
-  const lm = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GKEY}&pageSize=200`)).json().catch(() => ({}));
-  const names = (lm.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace('models/', ''));
-  // Flash-Lite first: on the free tier the full Flash models allow only a few dozen requests a day
-  const pick = (re) => names.filter((n) => re.test(n) && !/preview|exp|tts|image|audio|live/i.test(n)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
-  model = process.env.GEMINI_MODEL || pick(/flash-lite/i) || pick(/flash/i) || '';
-}
+const G = GKEY ? await makeGemini(GKEY) : null;
+const model = G?.models?.[0] || '';
+console.log('Gemini models', G?.models?.join(', ') || 'none');
 
 async function judge(x, results) {
   const kind = x.k.startsWith('tv') ? 'TV series' : 'movie';
@@ -48,13 +44,7 @@ async function judge(x, results) {
   const props = Object.fromEntries(Object.keys(SVC).map((k) => [k, { type: 'BOOLEAN' }]));
   const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json',
     responseSchema: { type: 'OBJECT', properties: { ...props, evidence: { type: 'ARRAY', items: { type: 'INTEGER' } } }, required: [...Object.keys(SVC), 'evidence'] } } };
-  for (let t = 0; t < 3; t++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GKEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.status === 429 || r.status >= 500) { await sleep(20000); continue; }
-    if (!r.ok) return null;
-    try { return JSON.parse((await r.json()).candidates[0].content.parts[0].text); } catch { return null; }
-  }
-  return null;
+  return await G.ask(body);
 }
 
 // fallback without Gemini (strict): a content page on the service's site whose title STARTS with the title's name,

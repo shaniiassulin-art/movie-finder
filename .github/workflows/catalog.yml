@@ -61,12 +61,6 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
           TOPIC: rec
         run: node scripts/viral-edits.mjs
-      - name: Fan edits on YouTube Shorts (views)
-        if: env.SKIP != '1'
-        continue-on-error: true
-        env:
-          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY || vars.YOUTUBE_KEY }}
-        run: node scripts/youtube-edits.mjs
       - name: TikTok edits (candidates only, through web search)
         if: env.SKIP != '1'
         continue-on-error: true
