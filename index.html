@@ -404,7 +404,6 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 <script>
 /* no pinch / double-tap zoom (iPhone Safari ignores user-scalable=no, so block its gesture events too) */
 for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
-{let last=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-last<300&&!e.target.closest('input,textarea,select'))e.preventDefault();last=t},{passive:false})}
 
 {
 const $=s=>document.querySelector(s);
