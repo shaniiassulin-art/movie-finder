@@ -1,13 +1,13 @@
-name: Gemini checks (late, leftover quota only)
-# Uses only what is left of Gemini's free daily quota: starts about an hour before the Pacific-midnight reset
-# (10:00 Israel in winter) and stops 5 minutes before it. Two start times cover summer/winter clock changes;
-# the one that is not about an hour before the reset exits at once.
+name: Gemini checks (own project key, full daily quota)
+# The key belongs to a Google project used only by this site, so these checks may use the whole free daily quota.
+# They start just after the quota resets (Pacific midnight = 10:00 Israel in winter) and stop 5 minutes before the
+# next reset. Two start times cover summer/winter clock changes; the one that is not just after the reset exits at once.
 on:
   schedule:
-    - cron: '4 6 * * *'
-    - cron: '4 7 * * *'
-    - cron: '34 6 * * *'   # backups: GitHub sometimes drops scheduled runs
-    - cron: '34 7 * * *'
+    - cron: '12 7 * * *'
+    - cron: '12 8 * * *'
+    - cron: '52 7 * * *'   # backups: GitHub sometimes drops scheduled runs
+    - cron: '52 8 * * *'
   workflow_dispatch:
     inputs:
       force: { description: 'run now even if it is not just before the reset (uses quota now)', required: false, default: '' }
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 100 }
@@ -28,9 +28,9 @@ jobs:
       - name: Is it just before the reset?
         run: |
           m=$(node -e "import('./scripts/gemini.mjs').then(g=>console.log(g.minutesToReset()))")
-          echo "minutes to Gemini reset: $m"
+          echo "minutes to Gemini reset: $m (runs when the reset was 5 minutes to 2 hours ago)"
           last=$(git log -1 --format=%ct --grep='Gemini late update' || echo 0)
-          if [ -z "${{ inputs.force }}" ] && { [ "$m" -gt 70 ] || [ "$m" -lt 15 ] || [ $(( $(date +%s) - ${last:-0} )) -lt 7200 ]; }; then echo "SKIP=1" >> $GITHUB_ENV; echo "not now"; fi
+          if [ -z "${{ inputs.force }}" ] && { [ "$m" -gt 1435 ] || [ "$m" -lt 1320 ] || [ $(( $(date +%s) - ${last:-0} )) -lt 14400 ]; }; then echo "SKIP=1" >> $GITHUB_ENV; echo "not now"; fi
       - name: Israeli services and Disney+ Israel (web search + Gemini judge)
         if: env.SKIP != '1'
         continue-on-error: true
@@ -54,12 +54,12 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
           TOPIC: rec
         run: node scripts/viral-edits.mjs
-      - name: AI content estimate (until the quota runs out or the reset is near)
+      - name: AI content estimate (until the quota runs out)
         if: env.SKIP != '1'
         continue-on-error: true
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
-          AI_REQUESTS_PER_RUN: '1000'
+          AI_REQUESTS_PER_RUN: '700'
         run: node scripts/ai-classify.mjs
       - name: Commit
         if: env.SKIP != '1'
