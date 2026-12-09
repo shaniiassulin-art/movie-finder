@@ -8,7 +8,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,7 @@ jobs:
         env: { TAVILY_KEY: '${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}', TT_PER_RUN: '6' }
         run: node scripts/tiktok-edits.mjs
       - continue-on-error: true
-        env: { GEMINI_KEY: '${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}' }
+        env: { GEMINI_KEY: '${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}', AI_REQUESTS_PER_RUN: '200' }
         run: node scripts/ai-classify.mjs
       - run: |
           git config user.name "catalog-bot"
