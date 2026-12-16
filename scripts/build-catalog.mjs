@@ -80,6 +80,21 @@ for (const type of ['movie', 'tv']) {
     }
   });
 }
+// films in cinemas now (Israel, US, UK and TMDB's worldwide list) and coming soon to Israeli cinemas:
+// most are not streamable anywhere yet, so they would otherwise be missing. x.ci = 'il' (Israeli cinemas) / 'w' (elsewhere), x.cu = coming to Israeli cinemas
+{
+  const now = new Map(), soon = new Set();
+  const grab = async (path, region, fn) => { for (let pg = 1; pg <= 15; pg++) { const r = await tmdb(path, { language: 'he-IL', page: pg, ...(region ? { region } : {}) }); for (const m of r.results || []) fn(m); if (pg >= (r.total_pages || 1)) break; } };
+  for (const region of ['IL', 'US', 'GB', '']) await grab('/movie/now_playing', region, (m) => { const k = 'movie:' + m.id; if (region === 'IL' || !now.has(k)) now.set(k, [m, region === 'IL' ? 'il' : 'w']); });
+  await grab('/movie/upcoming', 'IL', (m) => soon.add('movie:' + m.id));
+  for (const m of (await tmdb('/movie/upcoming', { language: 'he-IL', region: 'IL', page: 2 })).results || []) soon.add('movie:' + m.id);
+  let added = 0;
+  const base = (m) => ({ k: 'movie:' + m.id, t: m.title, o: m.original_title, y: +(m.release_date || '').slice(0, 4) || 0, v: m.vote_average || 0, n: m.vote_count || 0,
+    pop: Math.round(m.popularity || 0), g: m.genre_ids || [], l: m.original_language, p: m.poster_path || '', s: [] });
+  for (const [k, [m, where]] of now) { let x = items.get(k); if (!x) { x = base(m); items.set(k, x); added++; } x.ci = where; }
+  for (const k of soon) { if (now.has(k)) continue; let x = items.get(k); if (!x) { const m = await tmdb('/movie/' + k.split(':')[1], { language: 'he-IL' }); if (!m.id) continue; x = base({ ...m, genre_ids: (m.genres || []).map((g) => g.id) }); items.set(k, x); added++; } x.cu = 1; }
+  console.log('cinemas: now', now.size, '(Israel', [...now.values()].filter((v) => v[1] === 'il').length + ') · coming to Israel', soon.size, '· new titles', added);
+}
 // Disney+ has no Israeli data on TMDB/JustWatch at all. Its Israeli catalogue follows the European one, so a title
 // counts as "on Disney+" when Disney+ streams it in at least 3 of these 5 European countries (marked as estimated: x.ds).
 const DZ = 337, DZ_REG = ['GB', 'IE', 'NL', 'DE', 'FR'];
