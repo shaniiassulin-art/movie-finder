@@ -1,0 +1,11 @@
+name: Now playing check (diagnostic)
+on: { workflow_dispatch: {} }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - env: { TMDB_KEY: '${{ secrets.TMDB_KEY || vars.TMDB_KEY }}' }
+        run: node scripts/check-nowplaying.mjs
