@@ -55,6 +55,10 @@ jobs:
         env:
           SA_KEY: ${{ secrets.SA_KEY || vars.SA_KEY }}
         run: node scripts/dub-sync.mjs
+      - name: Update history
+        if: env.SKIP != '1'
+        continue-on-error: true
+        run: node scripts/history.mjs
       - name: Commit if changed
         if: env.SKIP != '1'
         run: |

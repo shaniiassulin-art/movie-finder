@@ -1,13 +1,12 @@
 name: Gemini checks (own project key, full daily quota)
 # The key belongs to a Google project used only by this site, so these checks may use the whole free daily quota.
-# They start just after the quota resets (Pacific midnight = 10:00 Israel in winter) and stop 5 minutes before the
-# next reset. Two start times cover summer/winter clock changes; the one that is not just after the reset exits at once.
+# The first run after each reset (Pacific midnight = 10:00 Israel in winter) does the work, and stops 5 minutes before
+# the next reset at the latest.
 on:
   schedule:
-    - cron: '12 7 * * *'
-    - cron: '12 8 * * *'
-    - cron: '52 7 * * *'   # backups: GitHub sometimes drops scheduled runs
-    - cron: '52 8 * * *'
+    # GitHub delivers scheduled runs hours late, so this simply fires every 3 hours;
+    # the first run after each daily quota reset does the work, the others exit at once.
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       force: { description: 'run now even if it is not just before the reset (uses quota now)', required: false, default: '' }
@@ -25,12 +24,13 @@ jobs:
         with: { fetch-depth: 100 }
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - name: Is it just before the reset?
+      - name: Already ran since the last quota reset?
         run: |
           m=$(node -e "import('./scripts/gemini.mjs').then(g=>console.log(g.minutesToReset()))")
-          echo "minutes to Gemini reset: $m (runs when the reset was 5 minutes to 2 hours ago)"
+          echo "minutes to Gemini reset: $m"
           last=$(git log -1 --format=%ct --grep='Gemini late update' || echo 0)
-          if [ -z "${{ inputs.force }}" ] && { [ "$m" -gt 1435 ] || [ "$m" -lt 1320 ] || [ $(( $(date +%s) - ${last:-0} )) -lt 14400 ]; }; then echo "SKIP=1" >> $GITHUB_ENV; echo "not now"; fi
+          since_reset=$(( (1440 - m) * 60 ))
+          if [ -z "${{ inputs.force }}" ] && [ $(( $(date +%s) - ${last:-0} )) -lt $since_reset ]; then echo "SKIP=1" >> $GITHUB_ENV; echo "already ran since the last quota reset"; fi
       - name: Israeli services and Disney+ Israel (web search + Gemini judge)
         if: env.SKIP != '1'
         continue-on-error: true
@@ -61,11 +61,15 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || vars.GEMINI_KEY }}
           AI_REQUESTS_PER_RUN: '700'
         run: node scripts/ai-classify.mjs
+      - name: Update history
+        if: env.SKIP != '1'
+        continue-on-error: true
+        run: node scripts/history.mjs
       - name: Commit
         if: env.SKIP != '1'
         run: |
           git config user.name "catalog-bot"
           git config user.email "catalog-bot@users.noreply.github.com"
           git add data
-          git diff --cached --quiet || git commit -m "Gemini late update"
+          git commit --allow-empty -m "Gemini late update"
           for n in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done

@@ -75,6 +75,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:2px}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
+.hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
 .presets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.presets .more{margin:0;padding:0 18px}
 .about h3{font:700 16px Rubik,Arial,sans-serif;margin:18px 0 6px}.about ul{margin:0;padding-inline-start:20px;font-size:15px}.about li{margin:6px 0}
@@ -1270,6 +1271,38 @@ async function openDet(m){
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 const isHe=t=>/[\u0590-\u05FF]/.test(t);const trA=t=>isHe(t)?'':` data-tr="${esc(t)}"`;
+/* per-title update history: changes recorded by the nightly runs (data/history.json, loaded on the first card opened)
+   plus the date of the latest check by each source */
+let HIST=null,histLoading=false;
+function loadHist(m){if(HIST||histLoading)return;histLoading=true;
+  fetch('/data/history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:{}}).catch(()=>({items:{}})).then(j=>{HIST=j;histLoading=false;if(openKey===m.key)renderDet(m)})}
+function histBox(m){
+  const D=d=>new Date(d*864e5).toLocaleDateString('he-IL');
+  const pn=ids=>String(ids||'').split(',').filter(Boolean).map(i=>CAT?.pv?.[i]||provName?.(+i)||i).join(', ');
+  const DUBN={netflix:'נטפליקס',prime:'פריים וידאו',apple:'Apple TV+',hbo:'HBO Max',disney:'דיסני+'};
+  const dn=v=>String(v).split(',').filter(Boolean).map(x=>DUBN[x]||x).join(', ');
+  const L={new:e=>'נוסף למאגר'+(e[2]?` (${pn(e[2])})`:''),'svc+':e=>'נוסף ל: '+pn(e[2]),'svc-':e=>'ירד מ: '+pn(e[2]),
+    ddd:e=>e[2]==='-'?'נבדק ב-Does The Dog Die – הכותר לא נמצא שם':`נבדק ב-Does The Dog Die – ${e[2]} נושאים סומנו`,
+    ai:()=>'הערכת ה-AI עודכנה',kw:()=>'השתנו מילות המפתח או תיאורי הסיווג הרגישים',
+    dub:e=>e[2]==='-'?'דיבוב: לא נמצא דיבוב לעברית':'נמצא דיבוב לעברית ב: '+dn(e[2]),
+    il:e=>e[2]==='-'?'נבדק באתרי השירותים הישראליים – לא נמצא':'נמצא באתר של: '+e[2].split(',').map(k=>IL_HE[k]||k).join(', '),
+    'viral+':()=>'סומן ויראלי באדיטים','viral-':()=>'כבר לא מסומן ויראלי באדיטים','ttrec+':()=>'סומן מומלץ בטיקטוק','ttrec-':()=>'כבר לא מסומן מומלץ בטיקטוק',
+    'trend+':()=>'נכנס לטרנד (ויקיפדיה)','trend-':()=>'יצא מהטרנד'};
+  let h='';
+  if(!HIST){loadHist(m);h+='<p class="note"><span class="spin"></span>טוענת…</p>'}
+  else{const ev=HIST.items?.[m.key]||[];
+    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${D(e[0])}</b> · ${esc((L[e[1]]||(()=>e[1]))(e))}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים מאז שהתחיל המעקב (16.12.2026).</p>'}
+  const x=CATMAP?.get(m.key),last=[];
+  if(x?.a)last.push(['נכנס למאגר',x.a]);
+  if(x?.kd)last.push(['מילות מפתח ותיאורי סיווג',x.kd]);
+  const dd=DDB?.items?.[m.key];if(dd&&dd[2])last.push(['Does The Dog Die',dd[2]]);
+  const ai=AIDB?.items?.[m.key];if(ai)last.push(['הערכת AI',ai[0]]);
+  const du=DUBDB?.items?.[m.key];if(du)last.push(['דיבוב',du[0]]);
+  const il=ILDB?.items?.[m.key];if(il)last.push(['אתרי השירותים הישראליים',il[0]]);
+  const tt=TT?.items?.[m.key];if(tt)last.push(['אדיטים בטיקטוק',tt[0]]);
+  if(last.length)h+=`<p class="note" style="margin-top:8px">בדיקה אחרונה: ${last.map(([n,d])=>`${esc(n)} ${D(d)}`).join(' · ')}</p>`;
+  return h;
+}
 function ilBox(m){
   let h='';const wk=m.wk,n=m.net;
   if(wk?.prov?.length)h+=`<p><span class="yes">לפי ויקיפדיה העברית: ${esc(wk.prov.join(', '))}</span></p>${wk.hits.length?`<details class="all"><summary>מה כתוב שם</summary>${wk.hits.map(x=>`<p>${esc(x)}</p>`).join('')}${ext('https://he.wikipedia.org/wiki/'+encodeURIComponent(wk.title),'לערך בוויקיפדיה')}</details>`:''}`;
@@ -1363,6 +1396,7 @@ function renderDet(m){
       ${vid?sec('טריילר',`<p>${ext('https://www.youtube.com/watch?v='+encodeURIComponent(vid.key),'▶ לצפייה בטריילר ביוטיוב')}</p>`):''}
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
+      ${sec('היסטוריית עדכונים',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
