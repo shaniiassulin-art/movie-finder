@@ -209,7 +209,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </button>
   </div>
 </div>
-<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="cine">בקולנוע עכשיו</button><button type="button" class="pill" id="mine">הרשימה שלי</button><button type="button" class="pill" id="news">מה חדש</button></div>
+<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="cine">בקולנוע עכשיו</button><button type="button" class="pill" id="mine">הרשימה שלי</button><button type="button" class="pill" id="news">היסטוריה</button></div>
 </header>
 <button id="toTop" aria-label="חזרה למעלה" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 
@@ -364,7 +364,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 
 <div class="sheet-bg" id="newsBg" role="dialog" aria-modal="true" aria-labelledby="nwh">
   <div class="sheet about">
-    <h2 id="nwh">מה חדש</h2>
+    <h2 id="nwh">היסטוריה</h2>
     <p class="hint">כל מה שהשתנה במידע ובאתר, מהחדש לישן. לחיצה על שם של כותר פותחת את הכרטיס שלו.</p>
     <div class="seg" id="nwTabs" role="group" style="margin:10px 0"><button type="button" data-nw="data" aria-pressed="true">עדכוני מידע</button><button type="button" data-nw="site" aria-pressed="false">שינויים באתר</button></div>
     <div id="newsBody"></div>
@@ -1312,7 +1312,7 @@ async function openDet(m){
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 const isHe=t=>/[\u0590-\u05FF]/.test(t);const trA=t=>isHe(t)?'':` data-tr="${esc(t)}"`;
-/* one wording for every recorded change, used by the card and by "מה חדש" */
+/* one wording for every recorded change, used by the card and by the site history */
 const evDate=d=>new Date(d*864e5).toLocaleDateString('he-IL');
 const pnames=ids=>String(ids||'').split(',').filter(Boolean).map(i=>({'337':'דיסני+'})[i]||CAT?.pv?.[i]||provName?.(+i)||i).join(', ');
 const DUBN={netflix:'נטפליקס',prime:'פריים וידאו',apple:'Apple TV+',hbo:'HBO Max',disney:'דיסני+'};
@@ -1374,7 +1374,7 @@ function histBox(m){
   if(last.length)h+=`<p class="note" style="margin-top:8px"><b>בדיקה אחרונה:</b> ${last.map(([n,d])=>`${esc(n)} ${evDate(d)}`).join(' · ')}</p>`;
   return h;
 }
-/* site-wide "מה חדש": data runs (data/sitelog.json) and site changes (data/changelog.json) */
+/* site-wide history: data runs (data/sitelog.json) and site changes (data/changelog.json) */
 const RUNN={nightly:'בדיקה לילית (מאגר, Does The Dog Die, דיבוב, קולנוע, טרנדים)',gemini:'בדיקות AI (הערכת תוכן, אתרי שירותים ישראליים, רשימות טיקטוק)',trends:'עדכון טרנדים',edits:'עדכון רשימות טיקטוק',update:'עדכון'};
 const CNT={new:n=>`${n} כותרים חדשים נוספו למאגר`,gone:n=>`${n} כותרים ירדו מהמאגר`,'svc+':n=>`${n} כותרים נוספו לשירות סטרימינג`,'svc-':n=>`${n} כותרים הוסרו משירות סטרימינג`,
   cine:n=>`${n} שינויים ברשימות הקולנוע`,ddd:n=>`${n} כותרים נבדקו ב-Does The Dog Die`,ai:n=>`${n} כותרים קיבלו הערכת AI`,dub:n=>`${n} עדכוני דיבוב`,
