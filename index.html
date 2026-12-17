@@ -209,7 +209,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </button>
   </div>
 </div>
-<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="mine">הרשימה שלי</button><button type="button" class="pill" id="news">מה חדש</button></div>
+<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="cine">בקולנוע עכשיו</button><button type="button" class="pill" id="mine">הרשימה שלי</button><button type="button" class="pill" id="news">מה חדש</button></div>
 </header>
 <button id="toTop" aria-label="חזרה למעלה" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 
@@ -1083,6 +1083,29 @@ async function hotNow(){
   setStatus(`הטופ 10 הרשמי של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל – סרטים וסדרות, בלי סינון. תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`);
 }
 
+/* "בקולנוע עכשיו": films now in Israeli cinemas / coming soon to them / in cinemas elsewhere (nightly catalogue), most popular first, no filtering */
+let cineTab='il';
+async function showCinema(tab){
+  if(!keys.tmdb)return openSettings();
+  if(tab)cineTab=tab;
+  await CATP;
+  runId++;list=[];mode='cine';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;$('#hidLine').hidden=true;
+  const pick={il:x=>x.ci==='il',soon:x=>x.cu&&x.ci!=='il',w:x=>x.ci==='w'}[cineTab];
+  const arr=(CAT?.items||[]).filter(pick).sort((a,b)=>b.pop-a.pop);
+  const seg=document.createElement('div');seg.className='seg';seg.style.cssText='margin:0 0 12px;grid-column:1/-1';
+  seg.innerHTML=[['il','בישראל עכשיו'],['soon','בקרוב בישראל'],['w','בעולם']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${v===cineTab}">${t}</button>`).join('');
+  for(const b of seg.querySelectorAll('button'))b.onclick=()=>showCinema(b.dataset.v);
+  $('#list').appendChild(seg);
+  $('#status').scrollIntoView({behavior:'smooth'});
+  setStatus(arr.length?`${arr.length} סרטים ${{il:'שמוקרנים עכשיו בבתי הקולנוע בישראל',soon:'שיגיעו בקרוב לבתי הקולנוע בישראל',w:'שמוקרנים עכשיו בעולם ולא ברשימת הקולנוע בישראל'}[cineTab]} · מהפופולרי ביותר, בלי סינון. תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`:'אין כרגע סרטים ברשימה הזו. היא מתעדכנת כל לילה.');
+  const my=runId;let at=0;
+  const more=document.createElement('button');more.type='button';more.className='more';more.textContent='הצגת עוד סרטים';more.style.gridColumn='1/-1';
+  const chunk=()=>{if(my!==runId)return;for(const x of arr.slice(at,at+40)){const m=fromCat(x);m.run=my;list.push(m);m.rank=list.length;
+      const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
+      $('#list').insertBefore(el,more);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);}
+    at+=40;more.hidden=at>=arr.length};
+  more.onclick=chunk;$('#list').appendChild(more);chunk();
+}
 async function showMine(){
   if(!keys.tmdb)return openSettings();
   runId++;list=[];mode='mine';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;
@@ -1172,7 +1195,7 @@ function hits(m){
 }
 /* same filters as the panel, applied in the browser to the top-10 list and name searches */
 function filteredOut(m){
-  if(mode==='mine'||mode==='hot')return false;
+  if(mode==='mine'||mode==='hot'||mode==='cine')return false;
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(st.viral&&!isViral(m.key))return true;
@@ -1257,7 +1280,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&mode!=='hot'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw&&!hasInfo(m.key))||filteredOut(m));
+  const gone=mode!=='mine'&&mode!=='hot'&&mode!=='cine'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw&&!hasInfo(m.key))||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1572,6 +1595,7 @@ let autoBusy=false;
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&localMode&&mode==='search'&&!$('#more').hidden&&!autoBusy){autoBusy=true;search(true).finally(()=>autoBusy=false)}},{rootMargin:'600px'}).observe($('#more'))}catch(e){}
 $('#hot').onclick=()=>hotNow();
 $('#mine').onclick=()=>showMine();
+$('#cine').onclick=()=>showCinema();
 updMine();
 
 dd('ddProv',{none:'כל השירותים',clrLabel:'כל השירותים (ניקוי)',
