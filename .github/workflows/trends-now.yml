@@ -21,6 +21,7 @@ jobs:
         run: node scripts/youtube-edits.mjs
       - name: Update history
         continue-on-error: true
+        env: { RUN_NAME: 'trends' }
         run: node scripts/history.mjs
       - run: |
           git config user.name "catalog-bot"

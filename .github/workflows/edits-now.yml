@@ -27,6 +27,7 @@ jobs:
         run: node scripts/ai-classify.mjs
       - name: Update history
         continue-on-error: true
+        env: { RUN_NAME: 'edits' }
         run: node scripts/history.mjs
       - run: |
           git config user.name "catalog-bot"

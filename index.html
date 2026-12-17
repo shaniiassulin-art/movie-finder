@@ -75,6 +75,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:2px}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
+.nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
 .presets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.presets .more{margin:0;padding:0 18px}
@@ -207,7 +208,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </button>
   </div>
 </div>
-<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="mine">הרשימה שלי</button></div>
+<div class="in hdr2"><button type="button" class="pill" id="hot">הטופ 10 בישראל</button><button type="button" class="pill" id="mine">הרשימה שלי</button><button type="button" class="pill" id="news">מה חדש</button></div>
 </header>
 <button id="toTop" aria-label="חזרה למעלה" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 
@@ -360,6 +361,15 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   </div>
 </div>
 
+<div class="sheet-bg" id="newsBg" role="dialog" aria-modal="true" aria-labelledby="nwh">
+  <div class="sheet about">
+    <h2 id="nwh">מה חדש</h2>
+    <p class="hint">כל מה שהשתנה במידע ובאתר, מהחדש לישן. לחיצה על שם של כותר פותחת את הכרטיס שלו.</p>
+    <div class="seg" id="nwTabs" role="group" style="margin:10px 0"><button type="button" data-nw="data" aria-pressed="true">עדכוני מידע</button><button type="button" data-nw="site" aria-pressed="false">שינויים באתר</button></div>
+    <div id="newsBody"></div>
+    <div class="btns"><button type="button" class="pri" id="newsClose">סגירה</button></div>
+  </div>
+</div>
 <div class="sheet-bg" id="aboutBg" role="dialog" aria-modal="true" aria-labelledby="abh">
   <div class="sheet about">
     <h2 id="abh">מאיפה המידע ומתי הוא מתעדכן</h2>
@@ -1276,27 +1286,51 @@ async function openDet(m){
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
 const isHe=t=>/[\u0590-\u05FF]/.test(t);const trA=t=>isHe(t)?'':` data-tr="${esc(t)}"`;
-/* per-title update history: changes recorded by the nightly runs (data/history.json, loaded on the first card opened)
-   plus the date of the latest check by each source */
+/* one wording for every recorded change, used by the card and by "מה חדש" */
+const evDate=d=>new Date(d*864e5).toLocaleDateString('he-IL');
+const pnames=ids=>String(ids||'').split(',').filter(Boolean).map(i=>({'337':'דיסני+'})[i]||CAT?.pv?.[i]||provName?.(+i)||i).join(', ');
+const DUBN={netflix:'נטפליקס',prime:'פריים וידאו',apple:'Apple TV+',hbo:'HBO Max',disney:'דיסני+'};
+const AICAT=['sexscene','nudity','assault','violence','death','illness','grief','suicide','kids','animals','drugs','scary'];
+const gHe=id=>GROUPS.find(g=>g.id===id)?.he||id;
+const aiYes=yn=>AICAT.filter((c,i)=>(yn||'')[i]==='y').map(gHe);
+const ddGroups=topics=>[...new Set(topics.flatMap(t=>GROUPS.filter(g=>g.re?.test(t)&&!(g.not&&g.not.test(t))).map(g=>g.he)))];
+const split2=(d,sep='>')=>String(d||'').includes(sep)?String(d).split(sep):['',String(d||'')];
+const CINE={il:'בקולנוע בישראל',w:'בקולנוע בעולם'};
+function evText(e){
+  const d=e[2]||'';
+  switch(e[1]){
+    case 'new':{const[sv,ci]=d.split(';');return 'נוסף למאגר'+(ci?` – ${CINE[ci]}`:'')+(sv?` – זמין ב: ${pnames(sv)}`:ci?'':' (זמין מחוץ לישראל)')}
+    case 'gone':return 'ירד מהמאגר: כבר לא זמין באף שירות בישראל ולא מוקרן בקולנוע';
+    case 'svc+':return 'נוסף לשירות: '+pnames(d);
+    case 'svc-':return 'הוסר מהשירות: '+pnames(d);
+    case 'cine':{const[o,n]=split2(d);return n?(o?`עבר מ"${CINE[o]}" ל"${CINE[n]}"`:`התחיל להיות מוקרן ${CINE[n]}`):`ירד מהקולנוע (היה ${CINE[o]||''})`}
+    case 'ddd':{if(d==='-')return 'נבדק ב-Does The Dog Die: הכותר לא קיים שם';if(/^\d+$/.test(d))return `נבדק ב-Does The Dog Die: הקהילה סימנה ${d} נושאים`;
+      const t=d.split('|').filter(Boolean),g=ddGroups(t);return `נבדק ב-Does The Dog Die: הקהילה סימנה ${t.length} נושאים`+(g.length?`, כולל ממה שאפשר לסנן: ${g.join(', ')}`:', אף אחד מהם לא מהסוגים שאפשר לסנן')}
+    case 'ai':{const[o,n]=split2(d);if(/^[yn]*$/.test(n)&&n){const Y=aiYes(n),O=o?aiYes(o):null;
+      let t=Y.length?'הערכת AI: מצאה '+Y.join(', '):'הערכת AI: לא מצאה תוכן רגיש';
+      if(O){const add=Y.filter(x=>!O.includes(x)),rem=O.filter(x=>!Y.includes(x));if(add.length||rem.length)t+=' (שינוי: '+[add.length?'נוסף '+add.join(', '):'',rem.length?'הוסר '+rem.join(', '):''].filter(Boolean).join('; ')+')'}
+      return t}return 'הערכת ה-AI עודכנה'}
+    case 'dub':{const[o,n]=split2(d);const f=v=>v&&v!=='-'?v.split(',').map(x=>DUBN[x]||x).join(', '):'';
+      return (f(n)?'נמצא דיבוב לעברית ב: '+f(n):'נבדק דיבוב: אין דיבוב לעברית')+(o?` (קודם: ${f(o)||'בלי דיבוב'})`:'')}
+    case 'il':{const[o,n]=split2(d);const f=v=>v&&v!=='-'?v.split(',').map(k=>IL_HE[k]||k).join(', '):'';
+      return (f(n)?'נמצא באתר של: '+f(n):'נבדק באתרים של דיסני+ ישראל, סלקום TV, HOT, yes ופרטנר: לא נמצא')+(o?` (קודם: ${f(o)||'לא נמצא'})`:'')}
+    case 'kw':{if(!d.includes(';'))return 'השתנו מילות המפתח או תיאורי הסיווג הרגישים';const[a,r]=d.split(';');
+      return ['תיאורי תוכן רגיש',a?'נוספו: '+a.split('|').join(', '):'',r?'הוסרו: '+r.split('|').join(', '):''].filter(Boolean).join(' – ')}
+    case 'viral+':return 'סומן "ויראלי באדיטים"';case 'viral-':return 'הסימון "ויראלי באדיטים" הוסר';
+    case 'ttrec+':return 'סומן "מומלץ בטיקטוק"';case 'ttrec-':return 'הסימון "מומלץ בטיקטוק" הוסר';
+    case 'trend+':return 'נכנס ל"טרנד עכשיו" (קפיצה בקוראים בוויקיפדיה)';case 'trend-':return 'יצא מ"טרנד עכשיו"';
+  }
+  return e[1];
+}
+/* per-title update history (data/history.json, loaded with the first card opened) */
 let HIST=null,histLoading=false;
 function loadHist(m){if(HIST||histLoading)return;histLoading=true;
   fetch('/data/history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:{}}).catch(()=>({items:{}})).then(j=>{HIST=j;histLoading=false;if(openKey===m.key)renderDet(m)})}
 function histBox(m){
-  const D=d=>new Date(d*864e5).toLocaleDateString('he-IL');
-  const pn=ids=>String(ids||'').split(',').filter(Boolean).map(i=>CAT?.pv?.[i]||provName?.(+i)||i).join(', ');
-  const DUBN={netflix:'נטפליקס',prime:'פריים וידאו',apple:'Apple TV+',hbo:'HBO Max',disney:'דיסני+'};
-  const dn=v=>String(v).split(',').filter(Boolean).map(x=>DUBN[x]||x).join(', ');
-  const L={new:e=>'נוסף למאגר'+(e[2]?` (${pn(e[2])})`:''),'svc+':e=>'נוסף ל: '+pn(e[2]),'svc-':e=>'ירד מ: '+pn(e[2]),
-    ddd:e=>e[2]==='-'?'נבדק ב-Does The Dog Die – הכותר לא נמצא שם':`נבדק ב-Does The Dog Die – ${e[2]} נושאים סומנו`,
-    ai:()=>'הערכת ה-AI עודכנה',kw:()=>'השתנו מילות המפתח או תיאורי הסיווג הרגישים',
-    dub:e=>e[2]==='-'?'דיבוב: לא נמצא דיבוב לעברית':'נמצא דיבוב לעברית ב: '+dn(e[2]),
-    il:e=>e[2]==='-'?'נבדק באתרי השירותים הישראליים – לא נמצא':'נמצא באתר של: '+e[2].split(',').map(k=>IL_HE[k]||k).join(', '),
-    'viral+':()=>'סומן ויראלי באדיטים','viral-':()=>'כבר לא מסומן ויראלי באדיטים','ttrec+':()=>'סומן מומלץ בטיקטוק','ttrec-':()=>'כבר לא מסומן מומלץ בטיקטוק',
-    'trend+':()=>'נכנס לטרנד (ויקיפדיה)','trend-':()=>'יצא מהטרנד'};
-  let h='';
+  let h='<p class="note">כל שינוי שנרשם בכותר הזה, לפי תאריך. המצב הנוכחי של כל מקור מופיע בתיבה האפורה בקטע "תכנים רגישים".</p>';
   if(!HIST){loadHist(m);h+='<p class="note"><span class="spin"></span>טוענת…</p>'}
   else{const ev=HIST.items?.[m.key]||[];
-    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${D(e[0])}</b> · ${esc((L[e[1]]||(()=>e[1]))(e))}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים מאז שהתחיל המעקב (16.12.2026).</p>'}
+    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${evDate(e[0])}</b> · ${esc(evText(e))}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים בכותר הזה מאז שהתחיל המעקב (16.12.2026).</p>'}
   const x=CATMAP?.get(m.key),last=[];
   if(x?.a)last.push(['נכנס למאגר',x.a]);
   if(x?.kd)last.push(['מילות מפתח ותיאורי סיווג',x.kd]);
@@ -1305,8 +1339,31 @@ function histBox(m){
   const du=DUBDB?.items?.[m.key];if(du)last.push(['דיבוב',du[0]]);
   const il=ILDB?.items?.[m.key];if(il)last.push(['אתרי השירותים הישראליים',il[0]]);
   const tt=TT?.items?.[m.key];if(tt)last.push(['אדיטים בטיקטוק',tt[0]]);
-  if(last.length)h+=`<p class="note" style="margin-top:8px">בדיקה אחרונה: ${last.map(([n,d])=>`${esc(n)} ${D(d)}`).join(' · ')}</p>`;
+  if(last.length)h+=`<p class="note" style="margin-top:8px"><b>בדיקה אחרונה:</b> ${last.map(([n,d])=>`${esc(n)} ${evDate(d)}`).join(' · ')}</p>`;
   return h;
+}
+/* site-wide "מה חדש": data runs (data/sitelog.json) and site changes (data/changelog.json) */
+const RUNN={nightly:'בדיקה לילית (מאגר, Does The Dog Die, דיבוב, קולנוע, טרנדים)',gemini:'בדיקות AI (הערכת תוכן, אתרי שירותים ישראליים, רשימות טיקטוק)',trends:'עדכון טרנדים',edits:'עדכון רשימות טיקטוק',update:'עדכון'};
+const CNT={new:n=>`${n} כותרים חדשים נוספו למאגר`,gone:n=>`${n} כותרים ירדו מהמאגר`,'svc+':n=>`${n} כותרים נוספו לשירות סטרימינג`,'svc-':n=>`${n} כותרים הוסרו משירות סטרימינג`,
+  cine:n=>`${n} שינויים ברשימות הקולנוע`,ddd:n=>`${n} כותרים נבדקו ב-Does The Dog Die`,ai:n=>`${n} כותרים קיבלו הערכת AI`,dub:n=>`${n} עדכוני דיבוב`,
+  il:n=>`${n} כותרים נבדקו באתרי השירותים הישראליים`,kw:n=>`${n} כותרים עם שינוי בתיאורי תוכן רגיש`,'viral+':n=>`${n} סומנו "ויראלי באדיטים"`,'viral-':n=>`${n} הוסר מהם "ויראלי באדיטים"`,
+  'ttrec+':n=>`${n} סומנו "מומלץ בטיקטוק"`,'ttrec-':n=>`${n} הוסר מהם "מומלץ בטיקטוק"`,'trend+':n=>`${n} נכנסו ל"טרנד עכשיו"`,'trend-':n=>`${n} יצאו מ"טרנד עכשיו"`};
+let NEWS=null,nwTab='data';
+async function openNews(){$('#newsBg').classList.add('on');
+  if(!NEWS){$('#newsBody').innerHTML='<p class="note"><span class="spin"></span>טוענת…</p>';
+    const[a,b]=await Promise.all(['/data/sitelog.json','/data/changelog.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)));NEWS={log:a?.runs||[],site:b?.items||[]}}
+  drawNews()}
+function drawNews(){
+  for(const b of document.querySelectorAll('#nwTabs button'))b.setAttribute('aria-pressed',String(b.dataset.nw===nwTab));
+  let h='';
+  if(nwTab==='site')h=NEWS.site.map(([d,t])=>`<div class="nrun"><h3>${esc(new Date(d).toLocaleDateString('he-IL'))}</h3><p style="margin:0">${esc(t)}</p></div>`).join('')||'<p class="note">אין עדיין.</p>';
+  else h=NEWS.log.map(r=>{const when=new Date(r.t);const order=Object.keys(CNT).filter(c=>r.counts[c]);
+    return `<div class="nrun"><h3>${esc(when.toLocaleDateString('he-IL'))} ${esc(when.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}))} · ${esc(RUNN[r.run]||r.run)}</h3>`+
+      order.map(c=>`<details><summary>${esc(CNT[c](r.counts[c]))}</summary><ul class="hist">${(r.ex[c]||[]).map(([k,d])=>{const x=CATMAP.get(k);const name=x?.t||(c==='gone'?d:k);
+        return `<li>${x?`<button type="button" class="tl" data-k="${esc(k)}">${esc(name)}</button>`:esc(name)} – ${esc(evText([0,c,d]))}</li>`}).join('')}${r.counts[c]>(r.ex[c]||[]).length?`<li class="note">ועוד ${r.counts[c]-(r.ex[c]||[]).length}</li>`:''}</ul></details>`).join('')+'</div>'}).join('')
+      ||'<p class="note">ההיסטוריה הכוללת נרשמת מ-17.12.2026, והעדכון הראשון יופיע אחרי הבדיקה הבאה.</p>';
+  $('#newsBody').innerHTML=h;
+  for(const b of document.querySelectorAll('#newsBody .tl'))b.onclick=()=>{const x=CATMAP.get(b.dataset.k);if(x){$('#newsBg').classList.remove('on');openDet(fromCat(x))}};
 }
 function ilBox(m){
   let h='';const wk=m.wk,n=m.net;
@@ -1361,7 +1418,7 @@ function renderDet(m){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
     const aiUnk=a?[...a[1]].filter(ch=>ch==='?').length:0;
-    warn+=`<div class="srcs"><p><b>Does The Dog Die:</b> ${dd.s?`ראו למעלה (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'אין מידע'}</p>
+    warn+=`<div class="srcs"><p class="note" style="margin-top:0"><b>המצב הנוכחי לפי כל מקור.</b> מה השתנה ומתי – בקטע "היסטוריית עדכונים" בסוף הכרטיס.</p><p><b>Does The Dog Die:</b> ${dd.s?`ראו למעלה (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'אין מידע'}</p>
       <p><b>ועדות סיווג:</b> ${rdl.length?esc(rdl.join(', ')):x&&x.r?'אין תיאורי תוכן':'עוד לא נבדק'}</p>
       <p><b>מילות מפתח של TMDB:</b> ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}</p>
       <p><b>הערכת AI${AIDB?.model?' ('+esc(AIDB.model)+')':''}:</b> ${a?(aiYes.length?esc(aiYes.join(', ')):'לא זוהה תוכן רגיש')+(aiUnk?` · לא בטוח ב-${aiUnk} קטגוריות`:'')+` · ${new Date(a[0]*864e5).toLocaleDateString('he-IL')}`:'עוד לא נבדק'}</p>
@@ -1401,7 +1458,7 @@ function renderDet(m){
       ${vid?sec('טריילר',`<p>${ext('https://www.youtube.com/watch?v='+encodeURIComponent(vid.key),'▶ לצפייה בטריילר ביוטיוב')}</p>`):''}
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
-      ${sec('היסטוריית עדכונים',histBox(m))}
+      ${sec('היסטוריית עדכונים – מה השתנה ומתי',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
@@ -1435,6 +1492,8 @@ function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO'
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
 $('#reload').onclick=()=>location.reload();
+$('#news').onclick=openNews;$('#newsClose').onclick=()=>$('#newsBg').classList.remove('on');$('#newsBg').onclick=e=>{if(e.target.id==='newsBg')$('#newsBg').classList.remove('on')};
+for(const b of document.querySelectorAll('#nwTabs button'))b.onclick=()=>{nwTab=b.dataset.nw;drawNews()};
 $('#about').onclick=()=>$('#aboutBg').classList.add('on');$('#aboutClose').onclick=()=>$('#aboutBg').classList.remove('on');
 $('#aboutBg').onclick=e=>{if(e.target.id==='aboutBg')$('#aboutBg').classList.remove('on')};
 $('#toTop').onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});

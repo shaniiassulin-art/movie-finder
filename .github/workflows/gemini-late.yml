@@ -64,6 +64,7 @@ jobs:
       - name: Update history
         if: env.SKIP != '1'
         continue-on-error: true
+        env: { RUN_NAME: 'gemini' }
         run: node scripts/history.mjs
       - name: Commit
         if: env.SKIP != '1'
