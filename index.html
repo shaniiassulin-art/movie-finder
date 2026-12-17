@@ -75,6 +75,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:2px}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
+.srow{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.srow small{color:var(--mute)}.sic{font-size:17px;line-height:1.3;width:20px;flex:none;text-align:center}.sic.bad{color:#b3261e}.sic.ok{color:#2e7d32}
 .nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
@@ -432,11 +433,11 @@ const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,ttrec:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
-const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr',false)});
+const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr2',true)});
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
 const fixAvoid=o=>{if(Array.isArray(o.avoid)&&o.avoid.includes('sex'))o.avoid=[...new Set(o.avoid.flatMap(a=>a==='sex'?['sexscene','nudity']:[a]))]};fixAvoid(st);
 for(const k of['genres','noGenres','prov','avoid','avoidT','kw'])if(!Array.isArray(st[k]))st[k]=[];
-const save=()=>{SS.set('mf_state',st);LS.set('mf_tr',!!st.autoTr)};
+const save=()=>{SS.set('mf_state',st);LS.set('mf_tr2',!!st.autoTr)};
 
 const ANIMAL=/\bdogs?\b|\bcats?\b|horses?|animals?|\bpets?\b|\bbirds?\b|\bfish\b|\bbunn(y|ies)\b|\brabbits?\b/i;
 const GROUPS=[
@@ -1322,6 +1323,12 @@ function evText(e){
   }
   return e[1];
 }
+/* keyword changes are English words from TMDB: shown translated to Hebrew */
+function evHtml(e){if(e[1]==='kw'&&String(e[2]).includes(';')){const[a,r]=String(e[2]).split(';');const sp=l=>l.split('|').filter(Boolean).map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(', ');
+  return ['תיאורי תוכן רגיש',a?'נוספו: '+sp(a):'',r?'הוסרו: '+sp(r):''].filter(Boolean).join(' – ')}return esc(evText(e))}
+async function trHe(root){const els=[...root.querySelectorAll('[data-trh]')];let i=0;
+  const work=async()=>{while(i<els.length){const el=els[i++];const t=await tr(el.dataset.trh);if(t&&el.isConnected){el.textContent=t;el.removeAttribute('data-trh')}}};
+  await Promise.all([work(),work(),work()])}
 /* per-title update history (data/history.json, loaded with the first card opened) */
 let HIST=null,histLoading=false;
 function loadHist(m){if(HIST||histLoading)return;histLoading=true;
@@ -1330,7 +1337,7 @@ function histBox(m){
   let h='<p class="note">כל שינוי שנרשם בכותר הזה, לפי תאריך. המצב הנוכחי של כל מקור מופיע בתיבה האפורה בקטע "תכנים רגישים".</p>';
   if(!HIST){loadHist(m);h+='<p class="note"><span class="spin"></span>טוענת…</p>'}
   else{const ev=HIST.items?.[m.key]||[];
-    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${evDate(e[0])}</b> · ${esc(evText(e))}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים בכותר הזה מאז שהתחיל המעקב (16.12.2026).</p>'}
+    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${evDate(e[0])}</b> · ${evHtml(e)}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים בכותר הזה מאז שהתחיל המעקב (16.12.2026).</p>'}
   const x=CATMAP?.get(m.key),last=[];
   if(x?.a)last.push(['נכנס למאגר',x.a]);
   if(x?.kd)last.push(['מילות מפתח ותיאורי סיווג',x.kd]);
@@ -1360,9 +1367,9 @@ function drawNews(){
   else h=NEWS.log.map(r=>{const when=new Date(r.t);const order=Object.keys(CNT).filter(c=>r.counts[c]);
     return `<div class="nrun"><h3>${esc(when.toLocaleDateString('he-IL'))} ${esc(when.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}))} · ${esc(RUNN[r.run]||r.run)}</h3>`+
       order.map(c=>`<details><summary>${esc(CNT[c](r.counts[c]))}</summary><ul class="hist">${(r.ex[c]||[]).map(([k,d])=>{const x=CATMAP.get(k);const name=x?.t||(c==='gone'?d:k);
-        return `<li>${x?`<button type="button" class="tl" data-k="${esc(k)}">${esc(name)}</button>`:esc(name)} – ${esc(evText([0,c,d]))}</li>`}).join('')}${r.counts[c]>(r.ex[c]||[]).length?`<li class="note">ועוד ${r.counts[c]-(r.ex[c]||[]).length}</li>`:''}</ul></details>`).join('')+'</div>'}).join('')
+        return `<li>${x?`<button type="button" class="tl" data-k="${esc(k)}">${esc(name)}</button>`:esc(name)} – ${evHtml([0,c,d])}</li>`}).join('')}${r.counts[c]>(r.ex[c]||[]).length?`<li class="note">ועוד ${r.counts[c]-(r.ex[c]||[]).length}</li>`:''}</ul></details>`).join('')+'</div>'}).join('')
       ||'<p class="note">ההיסטוריה הכוללת נרשמת מ-17.12.2026, והעדכון הראשון יופיע אחרי הבדיקה הבאה.</p>';
-  $('#newsBody').innerHTML=h;
+  $('#newsBody').innerHTML=h;trHe($('#newsBody'));
   for(const b of document.querySelectorAll('#newsBody .tl'))b.onclick=()=>{const x=CATMAP.get(b.dataset.k);if(x){$('#newsBg').classList.remove('on');openDet(fromCat(x))}};
 }
 function ilBox(m){
@@ -1418,11 +1425,21 @@ function renderDet(m){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
     const aiUnk=a?[...a[1]].filter(ch=>ch==='?').length:0;
-    warn+=`<div class="srcs"><p class="note" style="margin-top:0"><b>המצב הנוכחי לפי כל מקור.</b> מה השתנה ומתי – בקטע "היסטוריית עדכונים" בסוף הכרטיס.</p><p><b>Does The Dog Die:</b> ${dd.s?`ראו למעלה (נבדק ${new Date(dd.t||Date.now()).toLocaleDateString('he-IL')})`:'אין מידע'}</p>
-      <p><b>ועדות סיווג:</b> ${rdl.length?esc(rdl.join(', ')):x&&x.r?'אין תיאורי תוכן':'עוד לא נבדק'}</p>
-      <p><b>מילות מפתח של TMDB:</b> ${kwl.length?esc(kwl.join(', ')):'לא נמצאו מילות מפתח רגישות'}</p>
-      <p><b>הערכת AI${AIDB?.model?' ('+esc(AIDB.model)+')':''}:</b> ${a?(aiYes.length?esc(aiYes.join(', ')):'לא זוהה תוכן רגיש')+(aiUnk?` · לא בטוח ב-${aiUnk} קטגוריות`:'')+` · ${new Date(a[0]*864e5).toLocaleDateString('he-IL')}`:'עוד לא נבדק'}</p>
-      <p class="note">הערכת AI עדיין בבדיקת דיוק ולא משמשת כרגע לסינון.${CAT?` המאגר עודכן ${new Date(CAT.updated).toLocaleDateString('he-IL')}.`:''}</p></div>`;
+    /* one clear row per source: what it is, what it found, when */
+    const D=t=>new Date(t).toLocaleDateString('he-IL');
+    const row=(ic,name,what,found,when)=>`<div class="srow"><span class="sic ${ic==='!'?'bad':ic==='✓'?'ok':''}">${ic==='!'?'⚠':ic}</span><div><b>${name}</b> <small>${what}</small><div>${found}</div>${when?`<small>${when}</small>`:''}</div></div>`;
+    const RDHE=[[/sex|sexual/i,'תוכן מיני'],[/nud|naakt/i,'עירום'],[/violen|geweld/i,'אלימות'],[/language|grof|profan|swear/i,'שפה גסה'],[/drug|drog|alcohol|smok|tobacco/i,'סמים, אלכוהול או עישון'],[/fear|frighten|horror|angst|scary/i,'פחד ואימה'],[/discrimin/i,'אפליה'],[/gamb/i,'הימורים'],[/suicid/i,'התאבדות'],[/self.?harm/i,'פגיעה עצמית']];
+    const rdHe=t=>(RDHE.find(([re])=>re.test(t))||[0,''])[1];
+    const ddFound=!dd.s?'אין מידע':h.yes.length?`הקהילה סימנה ${h.yes.length===1?'נושא אחד':h.yes.length+' נושאים'} – הרשימה המלאה למעלה.`+(h.bad.length?` ${h.yes.length===1?'הוא':'מתוכם'} ממה שבחרת להימנע: <b>${esc(h.bad.map(b=>b.g.he).join(', '))}</b>`:(h.yes.length===1?' הוא לא ממה שבחרת להימנע.':' אף אחד מהם לא ממה שבחרת להימנע.')):'הקהילה לא סימנה אף טריגר.';
+    warn+=`<div class="srcs"><p style="margin:0 0 4px"><b>מה כל מקור מצא בכותר הזה</b></p><p class="note" style="margin:0 0 6px">זה המצב הנוכחי. מה השתנה ומתי – ב"היסטוריית עדכונים" בסוף הכרטיס.</p>`+
+      row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','– קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'')+
+      row(!(x&&x.r)?'…':rdl.length?'!':'✓','ועדות סיווג','– תיאורי התוכן שליד דירוג הגיל הרשמי',
+        rdl.length?[...new Set(rdl.map(t=>rdHe(t)||t))].map(t=>isHe(t)?esc(t):`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'')+
+      row(!(x&&x.kd)?'…':kwl.length?'!':'✓','מילות מפתח של TMDB','– תגיות שמשתמשי TMDB הוסיפו',
+        kwl.length?kwl.map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):'אין מילות מפתח רגישות',x?.kd?'נבדק '+evDate(x.kd):'')+
+      row(!a?'…':aiYes.length?'!':'✓','הערכת AI','– ניחוש של מודל שפה, מוצג לעיון בלבד ולא משמש לסינון',
+        a?(aiYes.length?'לדעתו יש: '+esc(aiYes.join(', ')):'לדעתו אין תוכן רגיש')+(aiUnk?` <small>(לא הכריע ב-${aiUnk} מתוך 12 סוגים)</small>`:''):'עוד לא נבדק',a?'נבדק '+evDate(a[0]):'')+
+      `</div>`;
   }
   const cr=d.credits||{},dirs=tv?(d.created_by||[]).map(x=>x.name):(cr.crew||[]).filter(x=>x.job==='Director').map(x=>x.name);
   const cast=(cr.cast||[]).slice(0,10).map(x=>x.name);
@@ -1465,6 +1482,7 @@ function renderDet(m){
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
   for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{toggleAvoidT(b.dataset.t);renderDet(m)};
   if(st.autoTr)applyTr();
+  trHe($('#det'));
   for(const b of document.querySelectorAll('#det .rec'))b.onclick=()=>{
     const r=recs.find(x=>String(x.id)===b.dataset.id);if(r){const t=b.dataset.t==='tv'?'tv':'movie';openDet(makeItem(r,t))}};
 }
