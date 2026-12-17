@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 
 const KEY = process.env.SA_KEY;
-const BUDGET = +(process.env.SA_PER_RUN || 90); // free plan: 100 requests a day; leaves a few for opening cards
+const BUDGET = +(process.env.SA_PER_RUN || 80); // free plan: 100 requests a day; leaves a few for opening cards
 if (!KEY) { console.log('SA_KEY missing – skipping dub step'); process.exit(0); }
 const SERVICES = ['netflix', 'prime', 'apple', 'hbo'];
 const HOSTS = [
@@ -32,6 +32,19 @@ async function get(path) {
   throw new Error('key');
 }
 const keyOf = (s) => { const t = String(s.tmdbId || ''); if (t.includes('/')) { const [a, b] = t.split('/'); return (a === 'tv' ? 'tv' : 'movie') + ':' + b; } return t ? (s.showType === 'series' ? 'tv' : 'movie') + ':' + t : ''; };
+
+// 0) the official Top 10 of each service in Israel, saved for the site's "הטופ 10 בישראל" button (4 requests),
+//    so the button needs no key in the browser and does not compete with this script for the daily quota
+{
+  const map = {}; let ok = 0;
+  for (const [id, name] of [['netflix', 'Netflix'], ['prime', 'Prime Video'], ['apple', 'Apple TV'], ['hbo', 'HBO Max']]) {
+    try { const j = await get(`/shows/top?country=il&service=${id}`); if (!Array.isArray(j)) continue; ok++;
+      j.forEach((x, i) => { const k = keyOf(x); if (k) (map[k] ||= []).push({ svc: name, rank: i + 1, title: x.title, year: x.releaseYear || x.firstAirYear || '' }); }); }
+    catch (e) { console.log('top 10', id, e.message); if (e.message === 'quota' || e.message === 'key') break; }
+  }
+  if (ok) fs.writeFileSync('data/top10.json', JSON.stringify({ updated: new Date().toISOString(), map }));
+  console.log('top 10 lists saved', ok);
+}
 
 // 1) titles that arrived this fortnight on a covered service: checked one by one right away (1 request each)
 const svcOf = (name) => /netflix/i.test(name) ? 'netflix' : /amazon|prime/i.test(name) ? 'prime' : /apple/i.test(name) ? 'apple' : /hbo|^max$/i.test(name) ? 'hbo' : '';

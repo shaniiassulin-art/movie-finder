@@ -1057,10 +1057,13 @@ async function sa(m){
 }
 /* official top-10 lists of the services in Israel */
 const TOP_SVC=[['netflix','Netflix'],['prime','Prime Video'],['apple','Apple TV'],['hbo','HBO Max']];
-let tops=null;
+let tops=null,topsDate=null;
 const saKey=x=>{const t=String(x.tmdbId||'');if(t.includes('/')){const[a,b]=t.split('/');return(a==='tv'?'tv':'movie')+':'+b}return t?((x.showType==='series'?'tv':'movie')+':'+t):''};
 async function loadTops(){
-  if(tops)return tops;const c=LS.get('tops',null);if(c&&Date.now()-c.t<12*36e5){tops=c.map;return tops}
+  if(tops)return tops;
+  /* saved every night by the catalogue run – no key needed here */
+  try{const r=await fetch('/data/top10.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j?.map&&Object.keys(j.map).length){tops=j.map;topsDate=j.updated;return tops}}}catch(e){}
+  if(!keys.sa)return {};const c=LS.get('tops',null);if(c&&Date.now()-c.t<12*36e5){tops=c.map;return tops}
   const map={};let any=false;
   for(const[id,name]of TOP_SVC){
     const{json}=await saFetch(`/shows/top?country=il&service=${id}`);if(!Array.isArray(json))continue;any=true;
@@ -1071,16 +1074,15 @@ async function loadTops(){
 async function hotNow(){
   markRunning('hot');
   if(!keys.tmdb)return openSettings();
-  if(!keys.sa){setStatus('לטופ 10 צריך את מפתח Streaming Availability בהגדרות.',true);return}
   runId++;list=[];mode='hot';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;$('#status').scrollIntoView({behavior:'smooth'});setStatus('טוענת את הטופ 10 של השירותים בישראל…');
   const my=runId,map=await loadTops();if(my!==runId)return;
   const ents=Object.entries(map).sort((a,b)=>Math.min(...a[1].map(x=>x.rank))-Math.min(...b[1].map(x=>x.rank)));
-  if(!ents.length){setStatus('לא הצלחתי לטעון את רשימות הטופ 10. בדקי את המפתח.',true);return}
+  if(!ents.length){setStatus('רשימות הטופ 10 עוד לא נשמרו – הן מתעדכנות בבדיקה הלילית.',true);return}
   buffer=[];visCount=0;checked=0;$('#hidLine').hidden=true;
   for(const[k,arr]of ents){const[type,id]=k.split(':');buffer.push(makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type))}
   while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
   revealCards();
-  setStatus(`הטופ 10 הרשמי של ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל – סרטים וסדרות, בלי סינון. תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`);
+  setStatus(`עשרת הכותרים הנצפים ביותר עכשיו בכל אחד מהשירותים ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל, לפי הדירוג הרשמי של השירותים${topsDate?` (עודכן ${new Date(topsDate).toLocaleDateString('he-IL')})`:''}. בלי סינון; תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`);
 }
 
 /* "בקולנוע עכשיו": films now in Israeli cinemas / coming soon to them / in cinemas elsewhere (nightly catalogue), most popular first, no filtering */
@@ -1450,16 +1452,17 @@ function renderDet(m){
     const aiUnk=a?[...a[1]].filter(ch=>ch==='?').length:0;
     /* one clear row per source: what it is, what it found, when */
     const D=t=>new Date(t).toLocaleDateString('he-IL');
-    const row=(ic,name,what,found,when)=>`<div class="srow"><span class="sic ${ic==='!'?'bad':ic==='✓'?'ok':''}">${ic==='!'?'⚠':ic}</span><div><b>${name}</b> <small>${what}</small><div>${found}</div>${when?`<small>${when}</small>`:''}</div></div>`;
+    const row=(ic,name,what,found,when,url)=>`<div class="srow"><span class="sic ${ic==='!'?'bad':ic==='✓'?'ok':''}">${ic==='!'?'⚠':ic}</span><div><b>${name}</b> <small>${what}</small><div>${found}</div>${when||url?`<small>${when||''}${when&&url?' · ':''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">לעמוד במקור ↗</a>`:''}</small>`:''}</div></div>`;
+    const tm=`https://www.themoviedb.org/${tv?'tv':'movie'}/${m.id}`,ddId=dd.id||DDB?.items?.[m.key]?.[0];
     const RDHE=[[/sex|sexual/i,'תוכן מיני'],[/nud|naakt/i,'עירום'],[/violen|geweld/i,'אלימות'],[/language|grof|profan|swear/i,'שפה גסה'],[/drug|drog|alcohol|smok|tobacco/i,'סמים, אלכוהול או עישון'],[/fear|frighten|horror|angst|scary/i,'פחד ואימה'],[/discrimin/i,'אפליה'],[/gamb/i,'הימורים'],[/suicid/i,'התאבדות'],[/self.?harm/i,'פגיעה עצמית']];
     const rdHe=t=>(RDHE.find(([re])=>re.test(t))||[0,''])[1];
     const ddFound=!dd.s?'אין מידע':h.yes.length?`הקהילה סימנה ${h.yes.length===1?'נושא אחד':h.yes.length+' נושאים'} – הרשימה המלאה למעלה.`+(h.bad.length?` ${h.yes.length===1?'הוא':'מתוכם'} ממה שבחרת להימנע: <b>${esc(h.bad.map(b=>b.g.he).join(', '))}</b>`:(h.yes.length===1?' הוא לא ממה שבחרת להימנע.':' אף אחד מהם לא ממה שבחרת להימנע.')):'הקהילה לא סימנה אף טריגר.';
     warn+=`<div class="srcs"><p style="margin:0 0 4px"><b>מה כל מקור מצא בכותר הזה</b></p><p class="note" style="margin:0 0 6px">זה המצב הנוכחי. מה השתנה ומתי – ב"היסטוריית עדכונים" בסוף הכרטיס.</p>`+
-      row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','– קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'')+
+      row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','– קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'',ddId?'https://www.doesthedogdie.com/media/'+ddId:'')+
       row(!(x&&x.r)?'…':rdl.length?'!':'✓','ועדות סיווג','– תיאורי התוכן שליד דירוג הגיל הרשמי',
-        rdl.length?[...new Set(rdl.map(t=>rdHe(t)||t))].map(t=>isHe(t)?esc(t):`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'')+
+        rdl.length?[...new Set(rdl.map(t=>rdHe(t)||t))].map(t=>isHe(t)?esc(t):`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'',tm+(tv?'/content_ratings':'/releases'))+
       row(!(x&&x.kd)?'…':kwl.length?'!':'✓','מילות מפתח של TMDB','– תגיות שמשתמשי TMDB הוסיפו',
-        kwl.length?kwl.map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):'אין מילות מפתח רגישות',x?.kd?'נבדק '+evDate(x.kd):'')+
+        kwl.length?kwl.map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):'אין מילות מפתח רגישות',x?.kd?'נבדק '+evDate(x.kd):'',tm)+
       row(!a?'…':aiYes.length?'!':'✓','הערכת AI','– ניחוש של מודל שפה, מוצג לעיון בלבד ולא משמש לסינון',
         a?(aiYes.length?'לדעתו יש: '+esc(aiYes.join(', ')):'לדעתו אין תוכן רגיש')+(aiUnk?` <small>(לא הכריע ב-${aiUnk} מתוך 12 סוגים)</small>`:''):'עוד לא נבדק',a?'נבדק '+evDate(a[0]):'')+
       `</div>`;
