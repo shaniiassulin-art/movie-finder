@@ -367,7 +367,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <button type="button" class="more" id="invite" style="margin:0 0 8px">קישור לחבר (עם המפתחות, בלי הרשימה שלך)</button>
       <textarea class="field" id="inviteTxt" readonly hidden rows="3" style="margin:0 0 8px;font-size:13px;direction:ltr" aria-label="קישור לחבר"></textarea>
       <button type="button" class="more" id="lockKeys">נעילת המפתחות במכשיר הזה</button>
-      <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם – לשלוח רק לאנשים שסומכים עליהם.</p>
+      <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. מפתח Streaming Availability לא נשלח בקישור, כדי לשמור את המכסה היומית שלו לבדיקת הדיבוב הלילית ולך. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם – לשלוח רק לאנשים שסומכים עליהם.</p>
     </div>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
@@ -1459,7 +1459,7 @@ function renderDet(m){
   const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
   const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
   let dub='',S=m.sa;
-  if(!keys.sa)dub='<p class="note">למידע מדויק על דיבוב וכתוביות מומלץ להוסיף מפתח Streaming Availability בהגדרות.</p>';
+  if(!keys.sa)dub=KLOCK()?'<p class="note">מידע הדיבוב מגיע מהבדיקה הלילית ומ-JustWatch.</p>':'<p class="note">למידע מדויק על דיבוב וכתוביות מומלץ להוסיף מפתח Streaming Availability בהגדרות.</p>';
   else if(!S||S.loading)dub='<p class="note"><span class="spin"></span>בודקת דיבוב וכתוביות בשירותים…</p>';
   else if(S.err)dub=`<p class="note">${S.err==='key'?'מפתח Streaming Availability לא תקין':S.err==='limit'?'נגמרה המכסה היומית של Streaming Availability':'שגיאה בבדיקת דיבוב'}</p>`;
   else if(!S.rows.length)dub='<p class="note">הכותר לא נמצא בשירותים שנבדקים בישראל (Netflix, Prime Video, HBO Max, Apple TV ועוד).</p>';
@@ -1602,7 +1602,8 @@ $('#exp').onclick=()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.s
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({text:code}).then(()=>{$('#bkMsg').textContent='אפשר להדביק את הקוד בשדה השחזור במכשיר השני.'}).catch(e=>{if(e?.name!=='AbortError')manual()});return}
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(done,manual);else manual();
 };
-$('#invite').onclick=()=>{const k=Object.fromEntries(Object.entries(keys).filter(([,v])=>v&&v!=='@srv'));
+$('#invite').onclick=()=>{/* Streaming Availability stays out: its 100 requests a day are kept for the nightly dub check and this phone */
+  const k=Object.fromEntries(Object.entries(keys).filter(([n,v])=>v&&v!=='@srv'&&n!=='sa'));
   const url=location.origin+location.pathname+'#invite='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(k)))));
   const box=$('#inviteTxt');box.value=url;box.hidden=false;
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({title:'מה רואים הערב?',url}).catch(()=>{box.focus();box.select()});return}
