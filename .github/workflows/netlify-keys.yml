@@ -25,7 +25,8 @@ jobs:
           for k in TMDB_KEY DDD_KEY OMDB_KEY SA_KEY MDB_KEY TAVILY_KEY; do
             v="${!k}"
             if [ -z "$v" ]; then echo "$k: not in GitHub secrets – skipped"; continue; fi
-            netlify env:set "$k" "$v" --secret --context production deploy-preview branch-deploy --scope functions --site "$SITE" >/dev/null 2>&1 \
-              || netlify env:set "$k" "$v" --site "$SITE" >/dev/null 2>&1 \
-              && echo "$k: copied" || echo "$k: FAILED"
+            if netlify env:set "$k" "$v" --site "$SITE" 2>&1 | sed "s/$v/***/g" | tail -2; then echo "$k: sent"; fi
           done
+          echo "--- variables now on the site (names only):"
+          netlify env:list --site "$SITE" --json 2>&1 | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{console.log(Object.keys(JSON.parse(s)).join(", "))}catch(e){console.log(s.slice(0,400))}})'
+
