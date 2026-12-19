@@ -366,7 +366,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     </div>
     <div id="roleBox" class="adv" style="margin:14px 0" hidden>
       <p style="margin:0 0 10px"><b>המכשיר הזה:</b> <span id="roleTxt"></span></p>
-      <div id="ownerIn" hidden style="display:flex;gap:8px;margin:0 0 6px"><input class="field" id="ownerCode" autocomplete="off" spellcheck="false" placeholder="קישור או קוד בעלים" style="flex:1"><button type="button" class="more" id="ownerOk" style="margin:0;width:auto;padding:0 14px">אישור</button></div>
+      <details id="ownerIn" hidden><summary class="hint" style="cursor:pointer">יש לי קישור בעלים</summary><div style="display:flex;gap:8px;margin:8px 0 6px"><input class="field" id="ownerCode" autocomplete="off" spellcheck="false" placeholder="קישור או קוד בעלים" style="flex:1"><button type="button" class="more" id="ownerOk" style="margin:0;width:auto;padding:0 14px">אישור</button></div></details>
       <div id="shareBox" hidden>
         <button type="button" class="more" id="shareFriend" style="margin:0 0 8px">שיתוף עם חבר</button>
         <p class="hint" style="margin:0 0 12px">רשימה משלו. בלי בדיקת דיבוב בזמן אמת ובלי חיפוש באתרי השירותים הישראליים (רואה מה שנבדק בלילה). עד 20 בדיקות תכנים חדשות ביום.</p>
@@ -380,7 +380,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <button type="button" class="more" id="lockKeys">נעילת המפתחות במכשיר הזה</button>
       <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. מפתח Streaming Availability לא נשלח בקישור, כדי לשמור את המכסה היומית שלו לבדיקת הדיבוב הלילית ולך. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם - לשלוח רק לאנשים שסומכים עליהם.</p>
     </div>
-    <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
+    <details class="adv"><summary>גיבוי ושחזור הרשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
       <textarea class="field" id="expTxt" readonly hidden rows="3" style="margin:0 0 10px;font-size:13px;direction:ltr" aria-label="קוד הגיבוי"></textarea>
@@ -1591,11 +1591,13 @@ async function applyTr(){
 const KF={kT:'tmdb',kD:'ddd',kO:'omdb',kS:'sa',kM:'mdb',kV:'tv'};
 function openSettings(){let srv=0,own=0;
   const lk=KLOCK();
-  for(const[f,k]of Object.entries(KF)){const isS=keys[k]==='@srv'||(lk&&!!keys[k]);$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
-  $('#srvNote').hidden=!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
-  $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
+  const srvMode=keys.tmdb==='@srv'||!!SRV.tmdb;
+  /* when the site's keys are on the server, nobody needs to see or type keys here */
+  for(const[f,k]of Object.entries(KF)){const isS=srvMode||keys[k]==='@srv'||(lk&&!!keys[k]);$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
+  $('#srvNote').hidden=srvMode||!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
+  $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות שמורים בשרת.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
-  const srvMode=keys.tmdb==='@srv';$('#roleBox').hidden=!srvMode;
+  $('#roleBox').hidden=!srvMode;
   $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)';$('#shareBox').hidden=!SRV.owner;$('#ownerIn').hidden=!!SRV.owner;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
