@@ -1598,7 +1598,7 @@ function openSettings(){let srv=0,own=0;
   $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות שמורים בשרת.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   $('#roleBox').hidden=!srvMode;
-  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)';$('#shareBox').hidden=!SRV.owner;$('#ownerIn').hidden=!!SRV.owner;
+  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)'+(OWNER_T?' · יש קוד בעלים במכשיר, אבל השרת לא אישר אותו':'');$('#shareBox').hidden=!SRV.owner;$('#ownerIn').hidden=!!SRV.owner;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
