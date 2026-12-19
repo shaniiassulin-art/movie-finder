@@ -461,7 +461,11 @@ const KLOCK=()=>localStorage.getItem('mf_klock')==='1';
    ('@srv' marks such a key in memory; it is never saved, shown or editable) */
 const API='/.netlify/functions/api';let SRV={};
 const SRVP=fetch(API+'?s=status').then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
-  for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';return SRV});
+  for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';
+  /* a key the server has is not needed on this phone any more: remove the old browser copy */
+  const own=Object.fromEntries(Object.entries(LS.get('mf_keys',{})).filter(([k,v])=>v&&keys[k]!=='@srv'));
+  if(Object.keys(own).length)LS.set('mf_keys',own);else{localStorage.removeItem('mf_keys');localStorage.removeItem('mf_klock')}
+  return SRV});
 const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,ttrec:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
