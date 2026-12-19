@@ -363,6 +363,12 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
     <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
     </div>
+    <div id="lockBox" class="adv" style="margin:14px 0">
+      <button type="button" class="more" id="invite" style="margin:0 0 8px">קישור לחבר (עם המפתחות, בלי הרשימה שלך)</button>
+      <textarea class="field" id="inviteTxt" readonly hidden rows="3" style="margin:0 0 8px;font-size:13px;direction:ltr" aria-label="קישור לחבר"></textarea>
+      <button type="button" class="more" id="lockKeys">נעילת המפתחות במכשיר הזה</button>
+      <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם – לשלוח רק לאנשים שסומכים עליהם.</p>
+    </div>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
@@ -443,7 +449,14 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
+/* invite link (#invite=…): brings the keys only – no list, no settings – and locks them on that phone */
+(()=>{const m=/[#&]invite=([^&]+)/.exec(location.hash);if(!m)return;
+  try{const k=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    const clean=Object.fromEntries(['tmdb','omdb','ddd','sa','mdb','tv'].map(x=>[x,String(k[x]||'').slice(0,400)]).filter(([,v])=>v));
+    if(clean.tmdb){localStorage.setItem('mf_keys',JSON.stringify(clean));localStorage.setItem('mf_klock','1')}}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search)})();
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
+const KLOCK=()=>localStorage.getItem('mf_klock')==='1';
 /* server keys: when the site's own keys are set in Netlify, every visitor uses them through /.netlify/functions/api
    ('@srv' marks such a key in memory; it is never saved, shown or editable) */
 const API='/.netlify/functions/api';let SRV={};
@@ -1557,8 +1570,11 @@ async function applyTr(){
 /* ---------- settings ---------- */
 const KF={kT:'tmdb',kD:'ddd',kO:'omdb',kS:'sa',kM:'mdb',kV:'tv'};
 function openSettings(){let srv=0,own=0;
-  for(const[f,k]of Object.entries(KF)){const isS=keys[k]==='@srv';$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
+  const lk=KLOCK();
+  for(const[f,k]of Object.entries(KF)){const isS=keys[k]==='@srv'||(lk&&!!keys[k]);$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
   $('#srvNote').hidden=!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
+  $('#srvNote').textContent=lk?'המפתחות נעולים: הם עובדים, ואי אפשר לראות, לשנות או למחוק אותם מכאן.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
+  $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
@@ -1572,7 +1588,7 @@ addEventListener('scroll',()=>{$('#toTop').hidden=scrollY<500},{passive:true});$
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
 $('#save').onclick=()=>{
-  for(const[f,k]of Object.entries(KF))if(keys[k]!=='@srv')keys[k]=$('#'+f).value.trim();
+  for(const[f,k]of Object.entries(KF))if(keys[k]!=='@srv'&&!(KLOCK()&&keys[k]))keys[k]=$('#'+f).value.trim();
   LS.set('mf_keys',Object.fromEntries(Object.entries(keys).filter(([k,v])=>v!=='@srv')));tops=null;if(keys.sa)loadTops().then(redrawAll);
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
@@ -1586,6 +1602,12 @@ $('#exp').onclick=()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.s
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({text:code}).then(()=>{$('#bkMsg').textContent='אפשר להדביק את הקוד בשדה השחזור במכשיר השני.'}).catch(e=>{if(e?.name!=='AbortError')manual()});return}
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(done,manual);else manual();
 };
+$('#invite').onclick=()=>{const k=Object.fromEntries(Object.entries(keys).filter(([,v])=>v&&v!=='@srv'));
+  const url=location.origin+location.pathname+'#invite='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(k)))));
+  const box=$('#inviteTxt');box.value=url;box.hidden=false;
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({title:'מה רואים הערב?',url}).catch(()=>{box.focus();box.select()});return}
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>{$('#lockMsg').textContent='הקישור הועתק. אפשר לשלוח אותו לחבר.'},()=>{box.focus();box.select()});else{box.focus();box.select()}};
+$('#lockKeys').onclick=()=>{if(!keys.tmdb)return;localStorage.setItem('mf_klock','1');openSettings();$('#bkMsg').textContent='המפתחות נעולים במכשיר הזה.'};
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
   $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.presets){presets=Object.assign(presets,k.presets);LS.set('mf_presets',presets);renderPresets()}if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
