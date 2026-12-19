@@ -1,0 +1,31 @@
+name: Copy keys to Netlify (run by hand)
+# Copies the API keys from this repo's GitHub secrets into the Netlify site's environment variables, so the website's
+# server function can use them. The values never appear in logs (GitHub masks secrets) and are stored on Netlify as secrets.
+# Needs one more GitHub secret: NETLIFY_AUTH_TOKEN (a Netlify personal access token).
+on: { workflow_dispatch: {} }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Copy keys
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE: 39789f3c-e013-47fc-90b7-5ceebc866ffa
+          TMDB_KEY: ${{ secrets.TMDB_KEY || vars.TMDB_KEY }}
+          DDD_KEY: ${{ secrets.DDD_KEY || vars.DDD_KEY }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY || vars.OMDB_KEY }}
+          SA_KEY: ${{ secrets.SA_KEY || vars.SA_KEY }}
+          MDB_KEY: ${{ secrets.MDB_KEY || vars.MDB_KEY }}
+          TAVILY_KEY: ${{ secrets.TAVILY_KEY || vars.TAVILY_KEY }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then echo "NETLIFY_AUTH_TOKEN secret is missing"; exit 1; fi
+          npm i -g netlify-cli@latest >/dev/null 2>&1
+          for k in TMDB_KEY DDD_KEY OMDB_KEY SA_KEY MDB_KEY TAVILY_KEY; do
+            v="${!k}"
+            if [ -z "$v" ]; then echo "$k: not in GitHub secrets – skipped"; continue; fi
+            netlify env:set "$k" "$v" --secret --context production deploy-preview branch-deploy --scope functions --site "$SITE" >/dev/null 2>&1 \
+              || netlify env:set "$k" "$v" --site "$SITE" >/dev/null 2>&1 \
+              && echo "$k: copied" || echo "$k: FAILED"
+          done
