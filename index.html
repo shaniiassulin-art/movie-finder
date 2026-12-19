@@ -78,6 +78,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
 .inf{display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-start:6px;border-radius:50%;border:1.5px solid var(--link);background:none;color:var(--link);font:700 12px/1 inherit;cursor:pointer;vertical-align:middle;padding:0}
 .tip{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:var(--chip);color:var(--ink);font-size:13px;line-height:1.5}
+.quota{margin:0 0 14px;margin-inline-end:52px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);color:var(--ink)}
 .srow{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.srow small{color:var(--mute)}.sic{font-size:17px;line-height:1.3;width:20px;flex:none;text-align:center}.sic.bad{color:#b3261e}.sic.ok{color:#2e7d32}
 .nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
@@ -1010,7 +1011,7 @@ async function omdb(m){
   m.omdb={loading:true};const ck='om2:'+m.imdb;let c=LS.get(ck,null);
   if(!c||Date.now()-c.t>7*864e5){
     try{const r=keys.omdb==='@srv'?await srvGet('omdb',`/?i=${m.imdb}&plot=full`):await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}&plot=full`);const j=await r.json();
-      if(j.Response==='False'){m.omdb={err:j.Error};return}
+      if(j.Response==='False'){m.omdb={err:/limit/i.test(j.Error||'')?'limit':j.Error};return}
       const nv=v=>v&&v!=='N/A'?v:'';
       c={t:Date.now(),r:j.Ratings||[],votes:nv(j.imdbVotes),awards:nv(j.Awards),plot:nv(j.Plot),box:nv(j.BoxOffice),country:nv(j.Country)};LS.set(ck,c)}
     catch(e){m.omdb={err:'net'};return}
@@ -1174,7 +1175,8 @@ async function mdb(m){
     try{
       let r=keys.mdb==='@srv'?await srvGet('mdb',`/tmdb/${t}/${m.id}`):await fetch(`https://api.mdblist.com/tmdb/${t}/${m.id}?apikey=${k}`);
       if(!r.ok&&keys.mdb!=='@srv')r=await fetch(`https://mdblist.com/api/?apikey=${k}&tm=${m.id}&m=${t}`);
-      const j=await r.json();if(!r.ok||j.error||j.response===false){m.mdb={err:1};return}
+      if(r.status===429){m.mdb={err:'limit'};return}
+      const j=await r.json();if(!r.ok||j.error||j.response===false){m.mdb={err:/limit/i.test(String(j.error||''))?'limit':1};return}
       c={t:Date.now(),r:(j.ratings||[]).filter(x=>x.value!=null&&x.value!==0).map(x=>({s:x.source,v:x.value,n:x.votes||0})),
         age:typeof j.age_rating==='number'&&j.age_rating>0?j.age_rating:null};LS.set(ck,c);
     }catch(e){m.mdb={err:1};return}
@@ -1388,6 +1390,17 @@ function evText(e){
   }
   return e[1];
 }
+/* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
+function quotaBox(m){
+  const L=[];
+  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)','הכותר לא נבדק עכשיו אצל קהילת הצופים. מוצג רק מה שכבר נבדק בלילה, ועדות הסיווג ומילות המפתח. המכסה מתחדשת בתחילת החודש.']);
+  if(m.sa?.err==='limit')L.push(['דיבוב וכתוביות (Streaming Availability)','מוצג מידע מהבדיקה הלילית או מ-JustWatch, שעלול להיות חלקי. המכסה מתחדשת מחר.']);
+  if(m.omdb?.err==='limit')L.push(['ציוני IMDb, ‏Rotten Tomatoes ו-Metacritic (OMDb)','הציונים האלה לא מוצגים עכשיו. המכסה מתחדשת מחר.']);
+  if(m.mdb?.err==='limit')L.push(['ציוני Letterboxd, Trakt וגיל Common Sense (MDBList)','לא מוצגים עכשיו. המכסה מתחדשת מחר.']);
+  if(m.net?.err==='limit')L.push(['חיפוש באתרי השירותים הישראליים ודיסני+ ישראל (Tavily)','מוצגות רק בדיקות קודמות. המכסה מתחדשת בתחילת החודש.']);
+  if(!L.length)return'';
+  return `<div class="quota"><p style="margin:0 0 6px"><b>⛔ נגמרה המכסה – חלק מהמידע בכרטיס חסר</b></p><ul class="hist">${L.map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div>`;
+}
 /* keyword changes are English words from TMDB: shown translated to Hebrew */
 function evHtml(e){if(e[1]==='kw'&&String(e[2]).includes(';')){const[a,r]=String(e[2]).split(';');const sp=l=>l.split('|').filter(Boolean).map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(', ');
   return ['תיאורי תוכן רגיש',a?'נוספו: '+sp(a):'',r?'הוסרו: '+sp(r):''].filter(Boolean).join(' – ')}return esc(evText(e))}
@@ -1533,6 +1546,7 @@ function renderDet(m){
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
         ${o.awards?`<p><b>פרסים:</b> <span dir="ltr"${trA(o.awards)}>${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
+      ${quotaBox(m)}
       ${sec('איפה רואים בישראל',((c=>c?.ci==='il'?'<p><span class="yes">🎬 בקולנוע בישראל עכשיו</span></p>':c?.cu?'<p><span class="yes">🎬 בקרוב בקולנוע בישראל</span></p>':c?.ci?'<p>🎬 בקולנוע בעולם עכשיו (לא ברשימת הקולנוע בישראל)</p>':'')(CATMAP.get(m.key)))+(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?(ilAlt(m).length?'<p>לא נמצא בשירותי הסטרימינג הבינלאומיים, אבל ראו למטה.</p>':'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>'):'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`+ilBox(m))}
       ${sec('דיבוב וכתוביות',dub)}
       ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
