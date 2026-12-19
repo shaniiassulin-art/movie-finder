@@ -263,8 +263,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
         <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">רק בישראל (סטרימינג או קולנוע)</option><option value="all">גם מחוץ לישראל</option><option value="cineIL">רק בקולנוע בישראל עכשיו</option><option value="cine">רק בקולנוע עכשיו (בעולם)</option></select></div>
         <div><label class="lbl" for="rent">סוג צפייה</label><select class="field" id="rent"><option value="0">מנוי וחינם</option><option value="1">גם השכרה</option></select></div>
         <div><label class="lbl" for="dubOnly">דיבוב לעברית</label><select class="field" id="dubOnly"><option value="0">לא משנה</option><option value="1">רק מדובב</option></select></div>
-        <div><label class="lbl" for="viral">אדיטים ברשתות</label><select class="field" id="viral"><option value="0">לא משנה</option><option value="1">רק ויראליים באדיטים</option></select></div>
-        <div><label class="lbl" for="ttrec">המלצות בטיקטוק</label><select class="field" id="ttrec"><option value="0">לא משנה</option><option value="1">רק מומלצים בטיקטוק</option></select></div>
+        <div><label class="lbl" for="viral">טיקטוק</label><select class="field" id="viral"><option value="0">לא משנה</option><option value="1">רק פופולריים בטיקטוק</option></select></div>
         <div><label class="lbl" for="wtrend">טרנד עכשיו</label><select class="field" id="wtrend"><option value="0">לא משנה</option><option value="1">רק מה שבטרנד עכשיו</option></select></div>
         <div><label class="lbl" for="sort">מיון</label><select class="field" id="sort"><option value="must">סרטי חובה קודם</option><option value="popularity">הכי פופולריים</option><option value="rating">הכי מדורגים</option><option value="new">הכי חדשים</option></select></div>
         <div><span class="lbl">ז'אנרים</span><div class="dd" id="ddGen"></div></div>
@@ -402,8 +401,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <li><b>קולנוע (כל לילה):</b> הסרטים שמוקרנים עכשיו בבתי הקולנוע בישראל, בארה"ב, בבריטניה וברשימה העולמית של TMDB, וגם אלה שיגיעו בקרוב לבתי הקולנוע בישראל. סרט שמוקרן בישראל נחשב זמין בישראל.</li>
       <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
       <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-20 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
-      <li><b>ויראלי באדיטים (פעם בשבוע):</b> אין לטיקטוק ולאינסטגרם נתונים ציבוריים על אדיטים. לכן פעם בשבוע האתר מחפש ברשת כתבות ורשימות על סרטים וסדרות שהפכו ויראליים באדיטים, וה-AI מוציא מהן רק את הכותרים שהן עצמן מזכירות. וגם טיקטוק: כ-6 כותרים בלילה (קודם אלה שהכתבות הזכירו, אחר כך המוכרים ביותר), האתר מחפש אדיטים שלו בטיקטוק דרך מנוע החיפוש. אדיט עם חצי מיליון לייקים ומעלה מסמן את הכותר כוויראלי. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. זה משקף את מה שנכתב ברשת, לא ספירה אמיתית של אדיטים.</li>
-      <li><b>מומלץ בטיקטוק (פעם בשבוע):</b> באותה שיטה: האתר מחפש כתבות ורשימות כמו "סרטים שטיקטוק גרם לי לראות", וה-AI מוציא מהן רק את הכותרים שהן מזכירות. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון.</li>
+      <li><b>פופולרי בטיקטוק:</b> לטיקטוק אין נתונים פתוחים, אז כותר מסומן אם מתקיים אחד מאלה: (1) כתבות ורשימות ברשת על סרטים וסדרות שהפכו ויראליים באדיטים בטיקטוק מזכירות אותו; (2) כתבות על מה שמשתמשי טיקטוק ממליצים לראות ("טיקטוק גרם לי לראות") מזכירות אותו; (3) יש לו בטיקטוק אדיט עם חצי מיליון לייקים ומעלה. הכתבות נבדקות פעם בשבוע (ה-AI מוציא מהן רק את הכותרים שהן מזכירות), והלייקים – כ-6 כותרים בלילה. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. בכרטיס כתוב למה הוא סומן.</li>
       <li><b>טרנד עכשיו (כל לילה, ויקיפדיה):</b> ויקיפדיה מפרסמת כמה אנשים קוראים כל ערך. האתר בודק אילו סרטים וסדרות היו בין 1,000 הערכים הנקראים ביותר בשבוע האחרון, בוויקיפדיה האנגלית והעברית. כותר נחשב בטרנד אם הוא נקרא לפחות פי 2 מאשר לפני חודש-חודשיים. כותר ישן מסומן "חזר לטרנד", ונשאר מסומן 3 שבועות אחרי הקפיצה.</li>
     </ul>
     <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
@@ -467,7 +465,7 @@ const SRVP=fetch(API+'?s=status').then(r=>r.ok?r.json():{}).catch(()=>({})).then
   if(Object.keys(own).length)LS.set('mf_keys',own);else{localStorage.removeItem('mf_keys');localStorage.removeItem('mf_klock')}
   return SRV});
 const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path));
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,ttrec:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
 const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr2',true)});
@@ -548,7 +546,7 @@ function renderFilters(){
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
   $('#notIL').value=st.cine?(st.cine==='il'?'cineIL':'cine'):st.onlyIL?'only':'all';$('#notIL').onchange=e=>{const v=e.target.value;st.onlyIL=v==='only';st.cine=v==='cineIL'?'il':v==='cine'?'w':'';save();redrawAll()};
   st.hide=true;
-  for(const id of['rent','noKids','hideU','hideSeen','dubOnly','viral','ttrec','wtrend']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
+  for(const id of['rent','noKids','hideU','hideSeen','dubOnly','viral','wtrend']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='0'||st.score!=='0')$('#adv').open=true;
 }
 $('#kw').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.kw.splice(+b.dataset.i,1);save();renderKw()};
@@ -656,8 +654,7 @@ async function fromText(){
   else if(at(/חדש|עדכני|אחרונ/)){st.yFrom=String(y-3);said.push(`חדש (מ-${y-3})`)}
   for(const[re,code,he]of LANGW){const h=at(re);if(h&&!h.neg){st.lang=code;said.push('שפה: '+he);break}}
   if(at(/מדובב|דיבוב/)){st.dubOnly=true;said.push('רק עם דיבוב לעברית')}
-  if(at(/אדיט|ויראלי|רילס|\bedits?\b/i)){st.viral=true;said.push('ויראלי באדיטים ברשתות')}
-  else if(at(/טיקטוק|tiktok/i)){st.ttrec=true;said.push('מומלץ בטיקטוק')}
+  if(at(/אדיט|ויראלי|רילס|טיקטוק|tiktok|\bedits?\b/i)){st.viral=true;said.push('פופולרי בטיקטוק')}
   if(at(/טרנד|טרנדי|באזז|מדברים עליו/)){st.wtrend=true;said.push('בטרנד עכשיו')}
   if(at(/מעולה|הכי טוב|מומלץ|איכותי|חובה|קאלט|מושלם|מופת|יצירת/)){st.score='7.5';said.push('ציון 7.5 ומעלה')}
   if(at(/פופולרי|מפורסם|כולם מדברים|להיט|טרנד/)){st.sort='popularity';said.push('הכי פופולריים')}
@@ -730,7 +727,6 @@ function localCandidates(q){
     if(st.hideSeen&&lib.seen[x.k])return false;
     if(st.dubOnly&&dubFromDB(x.k)==='no')return false;
     if(st.viral&&!isViral(x.k))return false;
-    if(st.ttrec&&!TTREC?.items?.[x.k])return false;
     if(st.wtrend&&!WTREND?.items?.[x.k])return false;
     const kws=extraStats(x.k);
     let known=hasInfo(x.k);
@@ -964,7 +960,11 @@ const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).fi
 /* YouTube alone counts only for well-known titles (1,500+ votes): a name that is also a common word ("Adults") collects unrelated edits */
 const YT_MIN=15e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const ytOk=k=>ytViews(k)>=YT_MIN&&(CATMAP.get(k)?.n||0)>=1500;const ttLikes=k=>TT?.items?.[k]?.[2]||0;const ttOk=k=>ttLikes(k)>=5e5&&(CATMAP.get(k)?.n||0)>=300;
 /* YouTube is collected but not used: its "edit" results turned out to be mostly ordinary clips (Young Sheldon, Bonanza scored like Twilight) */
-const isViral=k=>!!VIRAL?.items?.[k]||ttOk(k);
+/* "פופולרי בטיקטוק" – one mark for everything TikTok: named in articles about viral TikTok edits, named in articles about what
+   TikTok users recommend ("TikTok made me watch it"), or has a TikTok edit with 500K+ likes */
+const ttWhy=k=>[VIRAL?.items?.[k]&&'כתבות על אדיטים ויראליים מזכירות אותו',TTREC?.items?.[k]&&'כתבות על המלצות בטיקטוק מזכירות אותו',
+  ttOk(k)&&`יש לו אדיט בטיקטוק עם ${ttLikes(k)>=1e6?(ttLikes(k)/1e6).toFixed(1)+' מיליון':Math.round(ttLikes(k)/1e3)+' אלף'} לייקים`].filter(Boolean);
+const isViral=k=>ttWhy(k).length>0;
 async function netIL(m){
   if(m.net)return;
   const e=ILDB?.items?.[m.key];
@@ -1241,7 +1241,6 @@ function filteredOut(m){
   if(st.hideSeen&&lib.seen[m.key])return true;
   if(st.dubOnly&&m.det===true){const ds=dubState(m);if(ds==='no'||ds==='unknown')return true}
   if(st.viral&&!isViral(m.key))return true;
-  if(st.ttrec&&!TTREC?.items?.[m.key])return true;
   if(st.wtrend&&!WTREND?.items?.[m.key])return true;
   if(tooOld(m))return true;
   {const cx=CATMAP.get(m.key);if(st.cine==='il'&&cx?.ci!=='il')return true;if(st.cine==='w'&&!cx?.ci)return true;if(st.onlyIL&&(cx?.ci==='il'||cx?.cu))return false}
@@ -1306,9 +1305,8 @@ function draw(m){
   if(m.sa?.rows?.some(r=>r.dub)||m.jw?.dub?.length)tags+='<span class="t ok">מדובב לעברית</span>';
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(WTREND?.items?.[m.key]){const old=(+m.year||9999)<=new Date().getFullYear()-2;tags+=`<span class="t ok">${old?'חזר לטרנד':'בטרנד עכשיו'}</span>`}
-  if(TTREC?.items?.[m.key])tags+='<span class="t ok">מומלץ בטיקטוק</span>';
   {const cx=CATMAP.get(m.key);if(cx?.ci)tags+=`<span class="t ok">${cx.ci==='il'?'בקולנוע בישראל':'בקולנוע בעולם'}</span>`;else if(cx?.cu)tags+='<span class="t ok">בקרוב בקולנוע בישראל</span>'}
-  if(isViral(m.key))tags+=`<span class="t ok">ויראלי באדיטים${ttOk(m.key)?` · אדיט בטיקטוק עם ${ttLikes(m.key)>=1e6?(ttLikes(m.key)/1e6).toFixed(1)+' מיליון':Math.round(ttLikes(m.key)/1e3)+' אלף'} לייקים`:''}</span>`;
+  if(isViral(m.key))tags+='<span class="t ok">פופולרי בטיקטוק</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
   if(ilAlt(m).length)tags+=`<span class="t ok">בישראל: ${esc(ilAlt(m).join(', '))}</span>`;
@@ -1382,8 +1380,8 @@ function evText(e){
       return (f(n)?'נמצא באתר של: '+f(n):'נבדק באתרים של דיסני+ ישראל, סלקום TV, HOT, yes ופרטנר: לא נמצא')+(o?` (קודם: ${f(o)||'לא נמצא'})`:'')}
     case 'kw':{if(!d.includes(';'))return 'השתנו מילות המפתח או תיאורי הסיווג הרגישים';const[a,r]=d.split(';');
       return ['תיאורי תוכן רגיש',a?'נוספו: '+a.split('|').join(', '):'',r?'הוסרו: '+r.split('|').join(', '):''].filter(Boolean).join(' – ')}
-    case 'viral+':return 'סומן "ויראלי באדיטים"';case 'viral-':return 'הסימון "ויראלי באדיטים" הוסר';
-    case 'ttrec+':return 'סומן "מומלץ בטיקטוק"';case 'ttrec-':return 'הסימון "מומלץ בטיקטוק" הוסר';
+    case 'viral+':return 'סומן "פופולרי בטיקטוק" (כתבות על אדיטים ויראליים)';case 'viral-':return 'כתבות על אדיטים כבר לא מזכירות אותו';
+    case 'ttrec+':return 'סומן "פופולרי בטיקטוק" (כתבות על המלצות בטיקטוק)';case 'ttrec-':return 'כתבות על המלצות בטיקטוק כבר לא מזכירות אותו';
     case 'trend+':return 'נכנס ל"טרנד עכשיו" (קפיצה בקוראים בוויקיפדיה)';case 'trend-':return 'יצא מ"טרנד עכשיו"';
   }
   return e[1];
@@ -1418,8 +1416,8 @@ function histBox(m){
 const RUNN={nightly:'בדיקה לילית (מאגר, Does The Dog Die, דיבוב, קולנוע, טרנדים)',gemini:'בדיקות AI (הערכת תוכן, אתרי שירותים ישראליים, רשימות טיקטוק)',trends:'עדכון טרנדים',edits:'עדכון רשימות טיקטוק',update:'עדכון'};
 const CNT={new:n=>`${n} כותרים חדשים נוספו למאגר`,gone:n=>`${n} כותרים ירדו מהמאגר`,'svc+':n=>`${n} כותרים נוספו לשירות סטרימינג`,'svc-':n=>`${n} כותרים הוסרו משירות סטרימינג`,
   cine:n=>`${n} שינויים ברשימות הקולנוע`,ddd:n=>`${n} כותרים נבדקו ב-Does The Dog Die`,ai:n=>`${n} כותרים קיבלו הערכת AI`,dub:n=>`${n} עדכוני דיבוב`,
-  il:n=>`${n} כותרים נבדקו באתרי השירותים הישראליים`,kw:n=>`${n} כותרים עם שינוי בתיאורי תוכן רגיש`,'viral+':n=>`${n} סומנו "ויראלי באדיטים"`,'viral-':n=>`${n} הוסר מהם "ויראלי באדיטים"`,
-  'ttrec+':n=>`${n} סומנו "מומלץ בטיקטוק"`,'ttrec-':n=>`${n} הוסר מהם "מומלץ בטיקטוק"`,'trend+':n=>`${n} נכנסו ל"טרנד עכשיו"`,'trend-':n=>`${n} יצאו מ"טרנד עכשיו"`};
+  il:n=>`${n} כותרים נבדקו באתרי השירותים הישראליים`,kw:n=>`${n} כותרים עם שינוי בתיאורי תוכן רגיש`,'viral+':n=>`${n} סומנו "פופולרי בטיקטוק" (אדיטים)`,'viral-':n=>`${n} כבר לא מוזכרים בכתבות על אדיטים`,
+  'ttrec+':n=>`${n} סומנו "פופולרי בטיקטוק" (המלצות)`,'ttrec-':n=>`${n} כבר לא מוזכרים בכתבות על המלצות בטיקטוק`,'trend+':n=>`${n} נכנסו ל"טרנד עכשיו"`,'trend-':n=>`${n} יצאו מ"טרנד עכשיו"`};
 let NEWS=null,nwTab='data';
 async function openNews(){$('#newsBg').classList.add('on');
   if(!NEWS){$('#newsBody').innerHTML='<p class="note"><span class="spin"></span>טוענת…</p>';
@@ -1541,6 +1539,7 @@ function renderDet(m){
       ${vid?sec('טריילר',`<p>${ext('https://www.youtube.com/watch?v='+encodeURIComponent(vid.key),'▶ לצפייה בטריילר ביוטיוב')}</p>`):''}
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
+      ${isViral(m.key)?sec('למה מסומן "פופולרי בטיקטוק"',`<ul class="hist">${ttWhy(m.key).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`):''}
       ${sec('היסטוריית עדכונים – מה השתנה ומתי',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
@@ -1622,7 +1621,7 @@ for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
 $('#qGo').onclick=()=>{if(!$('#q').value.trim())return;document.activeElement?.blur?.();search(false)};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qGo').click()}});
 /* ---------- saved filters (kept on this device until deleted) ---------- */
-const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','cine','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','viral','ttrec','wtrend','binge','kw'];
+const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','cine','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','viral','wtrend','binge','kw'];
 let presets=LS.get('mf_presets',{});
 function renderPresets(sel){
   const names=Object.keys(presets).sort((a,b)=>a.localeCompare(b,'he'));
