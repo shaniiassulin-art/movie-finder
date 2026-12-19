@@ -229,25 +229,24 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
         <textarea class="field" id="ai" rows="2" placeholder="למשל: סרט קליל ומצחיק בלי עצב"></textarea>
         <button type="button" class="go sm" id="aiGo">חפשי לפי התיאור</button>
         <div id="aiSum" class="aisum" hidden></div>
-        <details class="how"><summary>איך החיפוש לפי תיאור עובד?</summary>
-      <p>אני קורא את התיאור ומחפש בו מילים מוכרות, ומתרגם כל אחת לסינון אמיתי. אחר כך מעדכן את הסינון למטה ומריץ חיפוש רגיל, כך שתמיד אפשר לראות ולשנות מה נקבע:</p>
+        <details class="how"><summary>איך זה עובד?</summary>
+      <p>מילים בתיאור הופכות לסינון, שמופיע למטה ואפשר לשנות:</p>
       <ul>
-        <li><b>ז'אנר:</b> מצחיק ← קומדיה, רומנטי ← רומנטיקה, מותח ← מותחן, מפחיד ← אימה, בלש ← פשע ועוד. כמה ז'אנרים ביחד ("רומנטי ומצחיק") צריכים להתקיים כולם.</li>
-        <li><b>שלילה:</b> "בלי אימה", "לא דרמה" ← הז'אנר מוחרג.</li>
-        <li><b>מצב רוח:</b> קליל, משמח, לא עצוב ← בלי אימה, מלחמה ומותחנים, ומסננים מוות של דמות ראשית, מחלה סופנית, סוף עצוב והתאבדות.</li>
-        <li><b>אורך ותקופה:</b> קצר, ארוך, ישן, קלאסי, חדש, שנות ה-90, שנה מסוימת.</li>
-        <li><b>שפה ומקור:</b> ישראלי, קוריאני, יפני, ספרדי, צרפתי, טורקי, הודי ועוד. "מדובב" ← רק עם דיבוב לעברית.</li>
-        <li><b>סוג:</b> סרט, סדרה, בינג, מיני-סדרה, לילדים.</li>
-        <li><b>איכות:</b> מעולה, חובה, מומלץ ← ציון 7.5 ומעלה. פופולרי ← מיון לפי פופולריות.</li>
-        <li><b>נושאים:</b> חג המולד, שוד, ספורט, חתונה, תיכון, סיפור אמיתי, חלל, מסע בזמן, גיבורי על, ריגול, הישרדות ועוד. אלה מחפשים מילות מפתח ב-TMDB.</li>
+        <li><b>ז'אנר:</b> מצחיק, רומנטי, מותח, מפחיד. "בלי אימה" מוציא ז'אנר.</li>
+        <li><b>מצב רוח:</b> קליל, לא עצוב - בלי סופים עצובים ומוות.</li>
+        <li><b>אורך ותקופה:</b> קצר, ישן, חדש, שנות ה-90.</li>
+        <li><b>מקור:</b> ישראלי, קוריאני, צרפתי. "מדובב" - רק עם דיבוב.</li>
+        <li><b>סוג:</b> סרט, סדרה, בינג, לילדים.</li>
+        <li><b>איכות:</b> מעולה, חובה - ציון 7.5+.</li>
+        <li><b>נושא:</b> חג המולד, שוד, חלל, סיפור אמיתי.</li>
+        <li><b>טיקטוק / טרנד:</b> פופולרי בטיקטוק, בטרנד עכשיו.</li>
       </ul>
-      <p>זה לא בינה מלאכותית אלא מילון של ביטויים, אז ניסוח פשוט עובד הכי טוב. מה שלא כתבת נשאר לפי ההגדרות האישיות שלך (שירותים, תכנים להימנע, דיבוב).</p>
     </details>
       </div>
       <div class="tp" data-t="sim" hidden>
         <input class="field" id="sim" type="search" placeholder="סרט או סדרה שאהבת, למשל: Friends" autocomplete="off">
         <button type="button" class="go sm" id="simGo">חפשי דומים</button>
-        <p class="hint">לפי ההמלצות של TMDB: מה שאנשים שאהבו את הכותר הזה אהבו. התוצאות עוברות את הסינון שלך.</p>
+        <p class="hint">לפי ההמלצות של TMDB, עם הסינון שלך.</p>
       </div>
       <div class="tp" data-t="name" hidden>
         <input class="field" id="q" type="search" placeholder="למשל: Paddington או שטיסל" autocomplete="off">
@@ -293,7 +292,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <section class="blk">
       <h2 class="sh">מה לא בא לי לראות</h2>
       <div class="chips" id="avoid"></div>
-      <p class="hint" style="margin-top:8px">לפי הצבעות הקהילה ב-Does The Dog Die. אזהרה מדויקת מוסיפים מתוך כרטיס של סרט, בלחיצה על "להימנע".</p>
+      <p class="hint" style="margin-top:8px">אזהרה ספציפית מוסיפים מכרטיס, ב"להימנע".</p>
       <div class="row">
         <div><label class="lbl" for="hideU">כותרים שעוד לא נבדקו</label><select class="field" id="hideU"><option value="0">להציג</option><option value="1">להסתיר</option></select></div>
         <div><label class="lbl" for="hideSeen">מה שכבר צפיתי</label><select class="field" id="hideSeen"><option value="0">להציג</option><option value="1">להסתיר</option></select></div>
@@ -334,34 +333,34 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
   <div class="sheet">
     <h2 id="sh">מפתחות API</h2>
     <p class="hint" id="kHint">נשמרים רק בדפדפן שלך, במכשיר הזה.</p>
-    <p class="hint" id="srvNote" hidden>המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.</p>
+    <p class="hint" id="srvNote" hidden>המפתחות שמורים בשרת ולא ניתנים לשינוי.</p>
     <div class="kf" data-f="kT">
-    <label class="lbl" for="kT">TMDB – חובה</label>
+    <label class="lbl" for="kT">TMDB - חובה</label>
     <input class="field" id="kT" autocomplete="off" spellcheck="false" placeholder="API Key">
     <p class="hint"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">איפה מוצאים</a> · המפתח הקצר (32 תווים)</p>
     </div>
     <div class="kf" data-f="kD">
-    <label class="lbl" for="kD">Does The Dog Die – לבדיקת תכנים</label>
+    <label class="lbl" for="kD">Does The Dog Die - לבדיקת תכנים</label>
     <input class="field" id="kD" autocomplete="off" spellcheck="false" placeholder="X-API-KEY">
     <p class="hint"><a href="https://api.doesthedogdie.com" target="_blank" rel="noopener">api.doesthedogdie.com</a> · בעמוד הפרופיל אחרי הרשמה</p>
     </div>
     <div class="kf" data-f="kO">
-    <label class="lbl" for="kO">OMDb – לציוני IMDb, RT ו-Metacritic</label>
+    <label class="lbl" for="kO">OMDb - לציוני IMDb, RT ו-Metacritic</label>
     <input class="field" id="kO" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a> · לבחור FREE, המפתח מגיע במייל</p>
     </div>
     <div class="kf" data-f="kS">
-    <label class="lbl" for="kS">Streaming Availability – לבדיקת דיבוב וכתוביות</label>
+    <label class="lbl" for="kS">Streaming Availability - לבדיקת דיבוב וכתוביות</label>
     <input class="field" id="kS" autocomplete="off" spellcheck="false" placeholder="API Key">
     <p class="hint"><a href="https://developers.movieofthenight.com" target="_blank" rel="noopener">developers.movieofthenight.com</a> · תוכנית חינמית, בלי כרטיס אשראי</p>
     </div>
     <div class="kf" data-f="kM">
-    <label class="lbl" for="kM">MDBList – ציוני Letterboxd, קהל RT, Trakt וגיל Common Sense</label>
+    <label class="lbl" for="kM">MDBList - ציוני Letterboxd, קהל RT, Trakt וגיל Common Sense</label>
     <input class="field" id="kM" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://mdblist.com/preferences/" target="_blank" rel="noopener">mdblist.com/preferences</a> · אחרי כניסה, תחת API Access · 1,000 בדיקות ביום בחינם</p>
     </div>
     <div class="kf" data-f="kV">
-    <label class="lbl" for="kV">Tavily – חיפוש ברשת אם כותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר</label>
+    <label class="lbl" for="kV">Tavily - חיפוש ברשת אם כותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר</label>
     <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
     <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
     </div>
@@ -369,7 +368,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <button type="button" class="more" id="invite" style="margin:0 0 8px">קישור לחבר (עם המפתחות, בלי הרשימה שלך)</button>
       <textarea class="field" id="inviteTxt" readonly hidden rows="3" style="margin:0 0 8px;font-size:13px;direction:ltr" aria-label="קישור לחבר"></textarea>
       <button type="button" class="more" id="lockKeys">נעילת המפתחות במכשיר הזה</button>
-      <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. מפתח Streaming Availability לא נשלח בקישור, כדי לשמור את המכסה היומית שלו לבדיקת הדיבוב הלילית ולך. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם – לשלוח רק לאנשים שסומכים עליהם.</p>
+      <p class="hint" id="lockMsg">החבר מקבל אתר עובד עם רשימה משלו, והמפתחות ננעלים אצלו: הם לא מוצגים ואי אפשר לשנות או למחוק אותם מהאתר. מפתח Streaming Availability לא נשלח בקישור, כדי לשמור את המכסה היומית שלו לבדיקת הדיבוב הלילית ולך. הנעילה מסתירה את המפתחות, אבל מי שמקבל את הקישור ומבין בקוד יכול לחלץ אותם - לשלוח רק לאנשים שסומכים עליהם.</p>
     </div>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
@@ -379,7 +378,6 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <button type="button" class="more" id="imp" style="margin:10px 0 0">שחזור מהקוד</button>
       <p class="hint" id="bkMsg" style="margin-top:8px"></p>
     </details>
-    <p class="hint" style="margin-top:12px">המפתחות נשמרים אוטומטית בדפדפן הזה, ולא צריך להזין אותם שוב.</p>
     <div class="btns"><button type="button" id="cancel">ביטול</button><button type="button" class="pri" id="save">שמירה</button></div>
   </div>
 </div>
@@ -387,7 +385,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 <div class="sheet-bg" id="newsBg" role="dialog" aria-modal="true" aria-labelledby="nwh">
   <div class="sheet about">
     <h2 id="nwh">היסטוריה</h2>
-    <p class="hint">כל מה שהשתנה במידע ובאתר, מהחדש לישן. לחיצה על שם של כותר פותחת את הכרטיס שלו.</p>
+    <p class="hint">מה השתנה, מהחדש לישן.</p>
     <div class="seg" id="nwTabs" role="group" style="margin:10px 0"><button type="button" data-nw="data" aria-pressed="true">עדכוני מידע</button><button type="button" data-nw="site" aria-pressed="false">שינויים באתר</button></div>
     <div id="newsBody"></div>
     <div class="btns"><button type="button" class="pri" id="newsClose">סגירה</button></div>
@@ -395,38 +393,24 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 </div>
 <div class="sheet-bg" id="aboutBg" role="dialog" aria-modal="true" aria-labelledby="abh">
   <div class="sheet about">
-    <h2 id="abh">מאיפה המידע ומתי הוא מתעדכן</h2>
-    <p class="hint">הבדיקה הקבועה רצה כל יום ב-10:47 בבוקר בשרתים של גיטהאב, גם כשהאתר סגור.</p>
-    <h3>כל לילה, על כל המאגר</h3>
+    <h2 id="abh">מאיפה המידע</h2>
+    <h3>כל לילה</h3>
     <ul>
-      <li><b>TMDB – מה זמין בישראל:</b> אילו סרטים וסדרות זמינים בכל שירות, ציון, מספר מדרגים ופופולריות. נבנה מחדש בכל לילה, כך שכותרים חדשים נכנסים וכותרים שירדו מהשירותים יוצאים.</li>
-      <li><b>TMDB – פופולריים מחוץ לישראל:</b> 3,000 סרטים ו-3,000 סדרות.</li>
-      <li><b>קולנוע (כל לילה):</b> הסרטים שמוקרנים עכשיו בבתי הקולנוע בישראל, בארה"ב, בבריטניה וברשימה העולמית של TMDB, וגם אלה שיגיעו בקרוב לבתי הקולנוע בישראל. סרט שמוקרן בישראל נחשב זמין בישראל.</li>
-      <li><b>דיסני+:</b> אין לאף מקור מידע ציבורי נתונים על הקטלוג של דיסני+ בישראל. לכן כותר נחשב "בדיסני+" אם הוא זמין בדיסני+ ב-3 לפחות מתוך 5 מדינות באירופה (בריטניה, אירלנד, הולנד, גרמניה וצרפת), שהקטלוג שלהן דומה לישראלי. בכרטיס זה מסומן "לפי הקטלוג באירופה". כשהבדיקה הלילית באתר של דיסני+ ישראל מוצאת את הכותר, זה מסומן "נמצא באתר דיסני+ ישראל".</li>
-      <li><b>דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר (חיפוש באתרים שלהם):</b> כ-20 כותרים בלילה, כי זו המכסה החינמית של מנוע החיפוש. קודם החדשים, אחר כך מהפופולריים ומטה, וכל כותר נבדק שוב אחרי 3 חודשים. AI קורא רק את הדפים שנמצאו וקובע באיזה שירות הכותר מופיע. כותר שעוד לא נבדק נבדק מיד כשפותחים את הכרטיס (עם מפתח Tavily).</li>
-      <li><b>פופולרי בטיקטוק:</b> לטיקטוק אין נתונים פתוחים, אז כותר מסומן אם מתקיים אחד מאלה: (1) כתבות ורשימות ברשת על סרטים וסדרות שהפכו ויראליים באדיטים בטיקטוק מזכירות אותו; (2) כתבות על מה שמשתמשי טיקטוק ממליצים לראות ("טיקטוק גרם לי לראות") מזכירות אותו; (3) יש לו בטיקטוק אדיט עם חצי מיליון לייקים ומעלה. הכתבות נבדקות פעם בשבוע (ה-AI מוציא מהן רק את הכותרים שהן מזכירות), והלייקים – כ-6 כותרים בלילה. כותר נשאר מסומן 4 חודשים אחרי האזכור האחרון. בכרטיס כתוב למה הוא סומן.</li>
-      <li><b>טרנד עכשיו (כל לילה, ויקיפדיה):</b> ויקיפדיה מפרסמת כמה אנשים קוראים כל ערך. האתר בודק אילו סרטים וסדרות היו בין 1,000 הערכים הנקראים ביותר בשבוע האחרון, בוויקיפדיה האנגלית והעברית. כותר נחשב בטרנד אם הוא נקרא לפחות פי 2 מאשר לפני חודש-חודשיים. כותר ישן מסומן "חזר לטרנד", ונשאר מסומן 3 שבועות אחרי הקפיצה.</li>
+      <li><b>מה זמין בישראל:</b> TMDB (נתוני JustWatch).</li>
+      <li><b>קולנוע:</b> מוקרן עכשיו ובקרוב - TMDB.</li>
+      <li><b>דיסני+:</b> אין נתונים מישראל, אז לפי 5 מדינות באירופה.</li>
+      <li><b>סלקום, HOT, yes, פרטנר, דיסני+ ישראל:</b> חיפוש באתרים שלהם, כ-20 כותרים בלילה.</li>
+      <li><b>תכנים רגישים:</b> Does The Dog Die (50 בלילה), תיאורי ועדות סיווג ומילות מפתח של TMDB.</li>
+      <li><b>דיבוב:</b> Streaming Availability, כ-80 כותרים בלילה.</li>
+      <li><b>טרנד עכשיו:</b> קפיצה בקוראים בוויקיפדיה.</li>
+      <li><b>פופולרי בטיקטוק:</b> כתבות על אדיטים והמלצות (פעם בשבוע), ולייקים לאדיטים.</li>
+      <li><b>הערכת AI:</b> לעיון בכרטיס בלבד, לא לסינון.</li>
     </ul>
-    <h3>כל לילה, על חלק מהמאגר (בסבב)</h3>
+    <h3>כשפותחים כרטיס</h3>
     <ul>
-      <li><b>מילות מפתח ותיאורי ועדות סיווג (TMDB):</b> כותר חדש נבדק בלילה הראשון שלו. כל השאר מתעדכנים בסבב של שבועיים, יחד עם אורך, מצב הסדרה ומספר העונות.</li>
-      <li><b>דיבוב וכתוביות (Streaming Availability):</b> כ-1,800 כותרים בלילה מנטפליקס, Prime, ‏Apple ו-HBO Max. כל כותר מתעדכן בערך פעם בשבוע.</li>
-      <li><b>Does The Dog Die:</b> 50 כותרים בלילה בגלל המכסה החודשית. קודם כל הכותרים שהגיעו לשירותים בשבועיים האחרונים, אחר כך הפופולריים שעוד לא נבדקו, ועוד כ-10 שהבדיקה שלהם בת יותר מ-4 חודשים.</li>
-      <li><b>הערכת AI (Gemini):</b> כ-4,000 כותרים בלילה עד שכל המאגר מכוסה, ואחר כך כל כותר פעם ב-3 חודשים. כרגע מוצגת בכרטיס בלבד ולא משמשת לסינון.</li>
+      <li>פרטים, שחקנים וטריילר - TMDB. ציונים - OMDb ו-MDBList.</li>
+      <li>מה שעוד לא נבדק בלילה נבדק עכשיו.</li>
     </ul>
-    <h3>חד-פעמי לכל כותר</h3>
-    <ul><li><b>פרטים קבועים מ-TMDB:</b> הגבלת גיל ומזהה IMDb, כשהכותר נכנס למאגר.</li></ul>
-    <h3>רק כשפותחים כרטיס</h3>
-    <ul>
-      <li><b>פרטים מלאים מ-TMDB:</b> שחקנים, טריילר, "אם אהבת את זה".</li>
-      <li><b>ציונים מ-OMDb ו-MDBList:</b> IMDb, ‏RT, ‏Letterboxd וגיל Common Sense. נשמרים במכשיר ל-7 ימים.</li>
-      <li><b>Does The Dog Die:</b> אם אין בדיקה או שהיא בת יותר משבועיים, נבדק מחדש.</li>
-      <li><b>דיבוב:</b> מהבדיקה הלילית. אם הכותר עוד לא נבדק בה, נבדק בזמן אמת, ואם צריך גם ב-JustWatch.</li>
-      <li><b>שירותים ישראליים:</b> ויקיפדיה העברית (14 יום) וחיפוש ברשת דרך Tavily (7 ימים).</li>
-    </ul>
-    <h3>כשלוחצים על הכפתור</h3>
-    <ul><li><b>טופ 10 בישראל:</b> נשמר ל-12 שעות.</li></ul>
-    <p class="hint">כותר מוסתר אם אחד המקורות מסמן משהו שבחרת להימנע ממנו. בכרטיס של כל כותר מופיע מה כל מקור אמר.</p>
     <div class="btns"><button type="button" class="pri" id="aboutClose">סגירה</button></div>
   </div>
 </div>
@@ -450,7 +434,7 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
-/* invite link (#invite=…): brings the keys only – no list, no settings – and locks them on that phone */
+/* invite link (#invite=…): brings the keys only - no list, no settings - and locks them on that phone */
 (()=>{const m=/[#&]invite=([^&]+)/.exec(location.hash);if(!m)return;
   try{const k=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const clean=Object.fromEntries(['tmdb','omdb','ddd','sa','mdb','tv'].map(x=>[x,String(k[x]||'').slice(0,400)]).filter(([,v])=>v));
@@ -564,7 +548,7 @@ async function loadLists(){
     const withDisney=a=>a.some(x=>/disney/i.test(x.provider_name))?a:[{provider_id:337,provider_name:'Disney Plus',logo_path:''},...a];
     providers={movie:sortP(withDisney(pm.results||[])),tv:sortP(withDisney(pt.results||[]))};PNAME=null;
     renderProv();renderGenres();setStatus('');return true;
-  }catch(e){setStatus('לא הצלחתי להתחבר ל-TMDB. כדאי לבדוק את המפתח בהגדרות (גלגל השיניים).',true);return false}
+  }catch(e){setStatus('אין חיבור ל-TMDB.',true);return false}
 }
 
 /* ---------- "in the style of": TMDB recommendations + similar titles ---------- */
@@ -586,8 +570,8 @@ async function similarTo(){
     setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: מחפשת…`);
     while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
     revealCards();
-    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`);
-    if(!visCount)$('#list').insertAdjacentHTML('afterbegin','<p class="empty">אף כותר דומה לא עבר את הסינון. אפשר לרכך אותו, למשל לסמן "להציג גם מה שלא זמין בסטרימינג בישראל".</p>');
+    setStatus(`דומים ל"${srcName}"${yr?' ('+yr+')':''}: ${visCount} כותרים`);
+    if(!visCount)$('#list').insertAdjacentHTML('afterbegin','<p class="empty">אף כותר דומה לא עבר את הסינון.</p>');
   }catch(e){if(my===runId){$('#prog').hidden=true;busy2=false;setStatus('משהו השתבש בחיפוש. נסי שוב.',true)}}
 }
 $('#simGo').onclick=()=>{document.activeElement?.blur?.();similarTo()};
@@ -651,7 +635,7 @@ async function fromText(){
   if(sh&&!sh.neg){st.runtime=tv?'30':'90';said.push(tv?'פרקים קצרים (עד 30 דק\')':'קצר (עד 90 דק\')')}
   else if(lo&&!lo.neg){st.runtime='121';said.push('ארוך')}
   const y=new Date().getFullYear(),dec=/שנות ה ?(\d0|2000)/.exec(t)||/(\d0)'?s/.exec(t),yr=/(19[2-9]\d|20[0-3]\d)/.exec(t);
-  if(dec){const d=dec[1]==='2000'?2000:(+dec[1]>=30?1900:2000)+ +dec[1];st.yFrom=String(d);st.yTo=String(d+9);said.push(`${d}–${d+9}`)}
+  if(dec){const d=dec[1]==='2000'?2000:(+dec[1]>=30?1900:2000)+ +dec[1];st.yFrom=String(d);st.yTo=String(d+9);said.push(`${d}-${d+9}`)}
   else if(yr){st.yFrom=st.yTo=yr[1];said.push(yr[1])}
   else if(at(/ישן|קלאסי|נוסטלג/)){st.yTo='1999';said.push('ישן (עד 1999)')}
   else if(at(/חדש|עדכני|אחרונ/)){st.yFrom=String(y-3);said.push(`חדש (מ-${y-3})`)}
@@ -665,7 +649,7 @@ async function fromText(){
   for(const[,en,he]of topics){const id=await kwId(en);if(id){st.kw.push({id,he});said.push('נושא: '+he)}}
   save();renderFilters();renderType();renderProv();renderGenres();renderKw();
   const box=$('#aiSum');box.hidden=false;
-  box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('')+(said.length<2?'<span class="note">לא זיהיתי הרבה – נסי מילים כמו מצחיק, רומנטי, קצר, קוריאני.</span>':'');
+  box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('')+(said.length<2?'<span class="note">לא זיהיתי הרבה - נסי מילים כמו מצחיק, רומנטי, קצר, קוריאני.</span>':'');
   $('#q').value='';search(false);
 }
 $('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
@@ -868,7 +852,7 @@ async function search(more){
   revealCards();
   const moreLeft=buffer.length>0||(localMode?localIdx<localArr.length:page<totalPages);
   if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
-  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד – "עוד תוצאות" למטה':''));
+  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד - "עוד תוצאות" למטה':''));
   $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
@@ -926,7 +910,7 @@ function dubState(m){
   if(m.sa?.rows?.length||m.jw?.state==='ok')return'no';
   return'unknown';
 }
-/* ---------- Israeli TV services (Cellcom TV, HOT, yes, Partner) – not in any streaming database ---------- */
+/* ---------- Israeli TV services (Cellcom TV, HOT, yes, Partner) - not in any streaming database ---------- */
 const IL_TV=[['סלקום TV',/סלקום|cellcom/i],['yes',/\byes\+?(?=[\s.,)]|$)|\bיס\b|סטינג|sting ?tv/i],['HOT',/\bHOT\b|הוט\b|נקסט ?TV|next ?tv/i],['פרטנר TV',/פרטנר|partner ?tv/i],
   ['כאן 11',/כאן ?11|כאן חינוכית/],['קשת 12',/קשת ?12|\bקשת\b/],['רשת 13',/רשת ?13|ערוץ 13/],['ערוץ 14',/ערוץ 14/]];
 const IL_SVC=[{id:'il_cellcom',name:'סלקום TV'},{id:'il_hot',name:'HOT'},{id:'il_yes',name:'yes'},{id:'il_partner',name:'פרטנר TV'}];
@@ -963,7 +947,7 @@ const svcOfUrl=u=>{try{const h=new URL(u).hostname;return Object.keys(IL_DOM).fi
 /* YouTube alone counts only for well-known titles (1,500+ votes): a name that is also a common word ("Adults") collects unrelated edits */
 const YT_MIN=15e6;const ytViews=k=>YT?.items?.[k]?.[1]||0;const ytOk=k=>ytViews(k)>=YT_MIN&&(CATMAP.get(k)?.n||0)>=1500;const ttLikes=k=>TT?.items?.[k]?.[2]||0;const ttOk=k=>ttLikes(k)>=5e5&&(CATMAP.get(k)?.n||0)>=300;
 /* YouTube is collected but not used: its "edit" results turned out to be mostly ordinary clips (Young Sheldon, Bonanza scored like Twilight) */
-/* "פופולרי בטיקטוק" – one mark for everything TikTok: named in articles about viral TikTok edits, named in articles about what
+/* "פופולרי בטיקטוק" - one mark for everything TikTok: named in articles about viral TikTok edits, named in articles about what
    TikTok users recommend ("TikTok made me watch it"), or has a TikTok edit with 500K+ likes */
 const ttWhy=k=>[VIRAL?.items?.[k]&&'כתבות על אדיטים ויראליים מזכירות אותו',TTREC?.items?.[k]&&'כתבות על המלצות בטיקטוק מזכירות אותו',
   ttOk(k)&&`יש לו אדיט בטיקטוק עם ${ttLikes(k)>=1e6?(ttLikes(k)/1e6).toFixed(1)+' מיליון':Math.round(ttLikes(k)/1e3)+' אלף'} לייקים`].filter(Boolean);
@@ -1104,7 +1088,7 @@ let tops=null,topsDate=null;
 const saKey=x=>{const t=String(x.tmdbId||'');if(t.includes('/')){const[a,b]=t.split('/');return(a==='tv'?'tv':'movie')+':'+b}return t?((x.showType==='series'?'tv':'movie')+':'+t):''};
 async function loadTops(){
   if(tops)return tops;
-  /* saved every night by the catalogue run – no key needed here */
+  /* saved every night by the catalogue run - no key needed here */
   try{const r=await fetch('/data/top10.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j?.map&&Object.keys(j.map).length){tops=j.map;topsDate=j.updated;return tops}}}catch(e){}
   if(!keys.sa)return {};const c=LS.get('tops',null);if(c&&Date.now()-c.t<12*36e5){tops=c.map;return tops}
   const map={};let any=false;
@@ -1120,12 +1104,12 @@ async function hotNow(){
   runId++;list=[];mode='hot';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;$('#status').scrollIntoView({behavior:'smooth'});setStatus('טוענת את הטופ 10 של השירותים בישראל…');
   const my=runId,map=await loadTops();if(my!==runId)return;
   const ents=Object.entries(map).sort((a,b)=>Math.min(...a[1].map(x=>x.rank))-Math.min(...b[1].map(x=>x.rank)));
-  if(!ents.length){setStatus('רשימות הטופ 10 עוד לא נשמרו – הן מתעדכנות בבדיקה הלילית.',true);return}
+  if(!ents.length){setStatus('הטופ 10 עוד לא עודכן.',true);return}
   buffer=[];visCount=0;checked=0;$('#hidLine').hidden=true;
   for(const[k,arr]of ents){const[type,id]=k.split(':');buffer.push(makeItem({id:+id,title:arr[0].title,release_date:String(arr[0].year||'')},type))}
   while(buffer.length){const r=await processBatch(my,20);if(r<0)return}
   revealCards();
-  setStatus(`עשרת הכותרים הנצפים ביותר עכשיו בכל אחד מהשירותים ${TOP_SVC.map(x=>x[1]).join(', ')} בישראל, לפי הדירוג הרשמי של השירותים${topsDate?` (עודכן ${new Date(topsDate).toLocaleDateString('he-IL')})`:''}. בלי סינון; תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`);
+  setStatus(`הנצפים ביותר בישראל${topsDate?` · ${new Date(topsDate).toLocaleDateString('he-IL')}`:''}. בלי סינון.`);
 }
 
 /* "בקולנוע עכשיו": films now in Israeli cinemas / coming soon to them / in cinemas elsewhere (nightly catalogue), most popular first, no filtering */
@@ -1142,7 +1126,7 @@ async function showCinema(tab){
   for(const b of seg.querySelectorAll('button'))b.onclick=()=>showCinema(b.dataset.v);
   $('#list').appendChild(seg);
   $('#status').scrollIntoView({behavior:'smooth'});
-  setStatus(arr.length?`${arr.length} סרטים ${{il:'שמוקרנים עכשיו בבתי הקולנוע בישראל',soon:'שיגיעו בקרוב לבתי הקולנוע בישראל',w:'שמוקרנים עכשיו בעולם ולא ברשימת הקולנוע בישראל'}[cineTab]} · מהפופולרי ביותר, בלי סינון. תגית אדומה מסמנת תוכן שסימנת שלא בא לך לראות.`:'אין כרגע סרטים ברשימה הזו. היא מתעדכנת כל לילה.');
+  setStatus(arr.length?`${arr.length} סרטים ${{il:'שמוקרנים עכשיו בבתי הקולנוע בישראל',soon:'שיגיעו בקרוב לבתי הקולנוע בישראל',w:'שמוקרנים עכשיו בעולם ולא ברשימת הקולנוע בישראל'}[cineTab]}. בלי סינון.`:'אין כרגע סרטים ברשימה הזו. היא מתעדכנת כל לילה.');
   const my=runId;let at=0;
   const more=document.createElement('button');more.type='button';more.className='more';more.textContent='הצגת עוד סרטים';more.style.gridColumn='1/-1';
   const chunk=()=>{if(my!==runId)return;for(const x of arr.slice(at,at+40)){const m=fromCat(x);m.run=my;list.push(m);m.rank=list.length;
@@ -1156,7 +1140,7 @@ async function showMine(){
   runId++;list=[];mode='mine';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;
   const all={...lib.seen,...lib.list};const ks=Object.keys(all);
   $('#status').scrollIntoView({behavior:'smooth'});
-  if(!ks.length){setStatus('');$('#list').innerHTML='<p class="empty">הרשימה ריקה. בכל כרטיס יש כפתור "+ לרשימה שלי" וכפתור "סימון שצפיתי".</p>';return}
+  if(!ks.length){setStatus('');$('#list').innerHTML='<p class="empty">הרשימה ריקה. מוסיפים מכל כרטיס.</p>';return}
   ks.sort((a,b)=>(!!lib.seen[a]-!!lib.seen[b])||(all[b].t-all[a].t));
   const toWatch=ks.filter(k=>!lib.seen[k]).length;
   setStatus(`${toWatch} לצפייה · ${ks.length-toWatch} כבר צפית`);
@@ -1218,7 +1202,7 @@ async function jw(m){
 function trLabel(t){return trCache?.[t]||t}
 function renderAvoidT(){
   $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('')+
-    st.avoidT.map(t=>`<button type="button" class="chip av" data-t="${esc(t)}" aria-pressed="true" title="אזהרה מדויקת – לחיצה מסירה">${esc(trLabel(t))} ✕</button>`).join('');
+    st.avoidT.map(t=>`<button type="button" class="chip av" data-t="${esc(t)}" aria-pressed="true" title="אזהרה מדויקת - לחיצה מסירה">${esc(trLabel(t))} ✕</button>`).join('');
 }
 $('#avoid').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
   if(b.dataset.t!=null){toggleAvoidT(b.dataset.t);return}
@@ -1278,7 +1262,7 @@ function filteredOut(m){
   return false;
 }
 const tooOld=m=>st.cert&&m.cert&&AGE[m.cert]!=null&&AGE[m.cert]>AGE[st.cert];
-const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן – אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
+const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן - אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
 const RLAB={'Internet Movie Database':'IMDb','Rotten Tomatoes':'Rotten Tomatoes','Metacritic':'Metacritic'};
 function subs(w){
   const seen=new Set(),u=a=>(a||[]).filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id));
@@ -1367,7 +1351,7 @@ const CINE={il:'בקולנוע בישראל',w:'בקולנוע בעולם'};
 function evText(e){
   const d=e[2]||'';
   switch(e[1]){
-    case 'new':{const[sv,ci]=d.split(';');return 'נוסף למאגר'+(ci?` – ${CINE[ci]}`:'')+(sv?` – זמין ב: ${pnames(sv)}`:ci?'':' (זמין מחוץ לישראל)')}
+    case 'new':{const[sv,ci]=d.split(';');return 'נוסף למאגר'+(ci?` - ${CINE[ci]}`:'')+(sv?` - זמין ב: ${pnames(sv)}`:ci?'':' (זמין מחוץ לישראל)')}
     case 'gone':return 'ירד מהמאגר: כבר לא זמין באף שירות בישראל ולא מוקרן בקולנוע';
     case 'svc+':return 'נוסף לשירות: '+pnames(d);
     case 'svc-':return 'הוסר מהשירות: '+pnames(d);
@@ -1383,7 +1367,7 @@ function evText(e){
     case 'il':{const[o,n]=split2(d);const f=v=>v&&v!=='-'?v.split(',').map(k=>IL_HE[k]||k).join(', '):'';
       return (f(n)?'נמצא באתר של: '+f(n):'נבדק באתרים של דיסני+ ישראל, סלקום TV, HOT, yes ופרטנר: לא נמצא')+(o?` (קודם: ${f(o)||'לא נמצא'})`:'')}
     case 'kw':{if(!d.includes(';'))return 'השתנו מילות המפתח או תיאורי הסיווג הרגישים';const[a,r]=d.split(';');
-      return ['תיאורי תוכן רגיש',a?'נוספו: '+a.split('|').join(', '):'',r?'הוסרו: '+r.split('|').join(', '):''].filter(Boolean).join(' – ')}
+      return ['תיאורי תוכן רגיש',a?'נוספו: '+a.split('|').join(', '):'',r?'הוסרו: '+r.split('|').join(', '):''].filter(Boolean).join(' - ')}
     case 'viral+':return 'סומן "פופולרי בטיקטוק" (כתבות על אדיטים ויראליים)';case 'viral-':return 'כתבות על אדיטים כבר לא מזכירות אותו';
     case 'ttrec+':return 'סומן "פופולרי בטיקטוק" (כתבות על המלצות בטיקטוק)';case 'ttrec-':return 'כתבות על המלצות בטיקטוק כבר לא מזכירות אותו';
     case 'trend+':return 'נכנס ל"טרנד עכשיו" (קפיצה בקוראים בוויקיפדיה)';case 'trend-':return 'יצא מ"טרנד עכשיו"';
@@ -1393,17 +1377,17 @@ function evText(e){
 /* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
 function quotaBox(m){
   const L=[];
-  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)','הכותר לא נבדק עכשיו אצל קהילת הצופים. מוצג רק מה שכבר נבדק בלילה, ועדות הסיווג ומילות המפתח. המכסה מתחדשת בתחילת החודש.']);
-  if(m.sa?.err==='limit')L.push(['דיבוב וכתוביות (Streaming Availability)','מוצג מידע מהבדיקה הלילית או מ-JustWatch, שעלול להיות חלקי. המכסה מתחדשת מחר.']);
-  if(m.omdb?.err==='limit')L.push(['ציוני IMDb, ‏Rotten Tomatoes ו-Metacritic (OMDb)','הציונים האלה לא מוצגים עכשיו. המכסה מתחדשת מחר.']);
-  if(m.mdb?.err==='limit')L.push(['ציוני Letterboxd, Trakt וגיל Common Sense (MDBList)','לא מוצגים עכשיו. המכסה מתחדשת מחר.']);
-  if(m.net?.err==='limit')L.push(['חיפוש באתרי השירותים הישראליים ודיסני+ ישראל (Tavily)','מוצגות רק בדיקות קודמות. המכסה מתחדשת בתחילת החודש.']);
+  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)','מוצג רק מה שנבדק בלילה. חוזר בתחילת החודש.']);
+  if(m.sa?.err==='limit')L.push(['דיבוב וכתוביות (Streaming Availability)','מוצג מהבדיקה הלילית או מ-JustWatch. חוזר מחר.']);
+  if(m.omdb?.err==='limit')L.push(['ציוני IMDb, ‏Rotten Tomatoes ו-Metacritic (OMDb)','חוזר מחר.']);
+  if(m.mdb?.err==='limit')L.push(['ציוני Letterboxd, Trakt וגיל Common Sense (MDBList)','חוזר מחר.']);
+  if(m.net?.err==='limit')L.push(['חיפוש באתרי השירותים הישראליים ודיסני+ ישראל (Tavily)','מוצגות רק בדיקות קודמות. חוזר בתחילת החודש.']);
   if(!L.length)return'';
-  return `<div class="quota"><p style="margin:0 0 6px"><b>⛔ נגמרה המכסה – חלק מהמידע בכרטיס חסר</b></p><ul class="hist">${L.map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div>`;
+  return `<div class="quota"><p style="margin:0 0 6px"><b>⛔ נגמרה המכסה - חלק מהמידע חסר</b></p><ul class="hist">${L.map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div>`;
 }
 /* keyword changes are English words from TMDB: shown translated to Hebrew */
 function evHtml(e){if(e[1]==='kw'&&String(e[2]).includes(';')){const[a,r]=String(e[2]).split(';');const sp=l=>l.split('|').filter(Boolean).map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(', ');
-  return ['תיאורי תוכן רגיש',a?'נוספו: '+sp(a):'',r?'הוסרו: '+sp(r):''].filter(Boolean).join(' – ')}return esc(evText(e))}
+  return ['תיאורי תוכן רגיש',a?'נוספו: '+sp(a):'',r?'הוסרו: '+sp(r):''].filter(Boolean).join(' - ')}return esc(evText(e))}
 async function trHe(root){const els=[...root.querySelectorAll('[data-trh]')];let i=0;
   const work=async()=>{while(i<els.length){const el=els[i++];const t=await tr(el.dataset.trh);if(t&&el.isConnected){el.textContent=t;el.removeAttribute('data-trh')}}};
   await Promise.all([work(),work(),work()])}
@@ -1412,7 +1396,7 @@ let HIST=null,histLoading=false;
 function loadHist(m){if(HIST||histLoading)return;histLoading=true;
   fetch('/data/history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:{}}).catch(()=>({items:{}})).then(j=>{HIST=j;histLoading=false;if(openKey===m.key)renderDet(m)})}
 function histBox(m){
-  let h='<p class="note">כל שינוי שנרשם בכותר הזה, לפי תאריך. המצב הנוכחי של כל מקור מופיע בתיבה האפורה בקטע "תכנים רגישים".</p>';
+  let h='';
   if(!HIST){loadHist(m);h+='<p class="note"><span class="spin"></span>טוענת…</p>'}
   else{const ev=HIST.items?.[m.key]||[];
     h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${evDate(e[0])}</b> · ${evHtml(e)}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים בכותר הזה מאז שהתחיל המעקב (16.12.2026).</p>'}
@@ -1445,8 +1429,8 @@ function drawNews(){
   else h=NEWS.log.map(r=>{const when=new Date(r.t);const order=Object.keys(CNT).filter(c=>r.counts[c]);
     return `<div class="nrun"><h3>${esc(when.toLocaleDateString('he-IL'))} ${esc(when.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}))} · ${esc(RUNN[r.run]||r.run)}</h3>`+
       order.map(c=>`<details><summary>${esc(CNT[c](r.counts[c]))}</summary><ul class="hist">${(r.ex[c]||[]).map(([k,d])=>{const x=CATMAP.get(k);const name=x?.t||(c==='gone'?d:k);
-        return `<li>${x?`<button type="button" class="tl" data-k="${esc(k)}">${esc(name)}</button>`:esc(name)} – ${evHtml([0,c,d])}</li>`}).join('')}${r.counts[c]>(r.ex[c]||[]).length?`<li class="note">ועוד ${r.counts[c]-(r.ex[c]||[]).length}</li>`:''}</ul></details>`).join('')+'</div>'}).join('')
-      ||'<p class="note">ההיסטוריה הכוללת נרשמת מ-17.12.2026, והעדכון הראשון יופיע אחרי הבדיקה הבאה.</p>';
+        return `<li>${x?`<button type="button" class="tl" data-k="${esc(k)}">${esc(name)}</button>`:esc(name)} - ${evHtml([0,c,d])}</li>`}).join('')}${r.counts[c]>(r.ex[c]||[]).length?`<li class="note">ועוד ${r.counts[c]-(r.ex[c]||[]).length}</li>`:''}</ul></details>`).join('')+'</div>'}).join('')
+      ||'<p class="note">אין עדיין עדכונים.</p>';
   $('#newsBody').innerHTML=h;trHe($('#newsBody'));
   for(const b of document.querySelectorAll('#newsBody .tl'))b.onclick=()=>{const x=CATMAP.get(b.dataset.k);if(x){$('#newsBg').classList.remove('on');openDet(fromCat(x))}};
 }
@@ -1456,11 +1440,11 @@ function ilBox(m){
   else if(wk&&!wk.loading)h+='<p class="note">בוויקיפדיה העברית לא מוזכר שירות ישראלי לכותר הזה.</p>';
   else h+='<p class="note"><span class="spin"></span>בודקת בוויקיפדיה העברית…</p>';
   const when=n?.db?` (בדיקה לילית, ${new Date(n.t).toLocaleDateString('he-IL')})`:'';
-  if(!n&&!keys.tv)h+='<p class="note">הכותר עוד לא הגיע לבדיקה הלילית באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר. לבדיקה מיידית צריך מפתח Tavily בהגדרות.</p>';
+  if(!n&&!keys.tv)h+='<p class="note">עוד לא נבדק באתרי השירותים הישראליים.</p>';
   else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
   else if(n.err)h+=`<p class="note">${n.err==='key'?'מפתח Tavily לא תקין':n.err==='limit'?'נגמרה המכסה החודשית של Tavily':'החיפוש ברשת נכשל'}</p>`;
-  else if(n.svc?.length)h+=`<p><span class="yes">נמצא באתר של: ${esc(n.svc.map(k=>IL_HE[k]).join(', '))}${esc(when)}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul><p class="note">נמצא בחיפוש באתר של השירות עצמו. קטלוגים משתנים – כדאי להציץ בקישור.</p>`;
-  else h+=`<p class="note">לא נמצא באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר${esc(when)}. ייתכן שהאתר שלהם פשוט לא מופיע בחיפוש.</p>`;
+  else if(n.svc?.length)h+=`<p><span class="yes">נמצא באתר של: ${esc(n.svc.map(k=>IL_HE[k]).join(', '))}${esc(when)}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul>`;
+  else h+=`<p class="note">לא נמצא באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר${esc(when)}.</p>`;
   return h;
 }
 function renderDet(m){
@@ -1476,11 +1460,11 @@ function renderDet(m){
   const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
   const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
   let dub='',S=m.sa;
-  if(!keys.sa)dub=KLOCK()?'<p class="note">מידע הדיבוב מגיע מהבדיקה הלילית ומ-JustWatch.</p>':'<p class="note">למידע מדויק על דיבוב וכתוביות מומלץ להוסיף מפתח Streaming Availability בהגדרות.</p>';
+  if(!keys.sa)dub=KLOCK()?'<p class="note">מידע הדיבוב מגיע מהבדיקה הלילית ומ-JustWatch.</p>':'<p class="note">אין מידע על דיבוב.</p>';
   else if(!S||S.loading)dub='<p class="note"><span class="spin"></span>בודקת דיבוב וכתוביות בשירותים…</p>';
   else if(S.err)dub=`<p class="note">${S.err==='key'?'מפתח Streaming Availability לא תקין':S.err==='limit'?'נגמרה המכסה היומית של Streaming Availability':'שגיאה בבדיקת דיבוב'}</p>`;
-  else if(!S.rows.length)dub='<p class="note">הכותר לא נמצא בשירותים שנבדקים בישראל (Netflix, Prime Video, HBO Max, Apple TV ועוד).</p>';
-  else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API – נתונים מהשירותים עצמם${S.db?` (נבדק ${new Date(S.t).toLocaleDateString('he-IL')})`:''}. דיסני+ ו-yes לא נכללים בו בישראל.</p>`;
+  else if(!S.rows.length)dub='<p class="note">לא נמצא בשירותים שנבדקים.</p>';
+  else dub=`<table class="dub"><thead><tr><th>שירות</th><th>דיבוב לעברית</th><th>כתוביות בעברית</th></tr></thead><tbody>${S.rows.map(r=>`<tr><td>${r.link?ext(r.link,esc(r.name)):esc(r.name)}<br><small class="no">${r.types.map(t=>TYP[t]||t).join(', ')}</small></td><td>${r.dub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td><td>${r.sub?'<span class="yes">✓ יש</span>':'<span class="no">אין</span>'}</td></tr>`).join('')}</tbody></table><p class="note">מקור: Streaming Availability API - נתונים מהשירותים עצמם${S.db?` (נבדק ${new Date(S.t).toLocaleDateString('he-IL')})`:''}. דיסני+ ו-yes לא נכללים בו בישראל.</p>`;
   const j=m.jw;let jwh='';
   if(!j||j.loading)jwh='';
   else if(j.state==='ok'||j.state==='nodata'){
@@ -1498,7 +1482,7 @@ function renderDet(m){
   else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">כל מה שהקהילה סימנה שיש (כן/לא):</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (h.yes.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
@@ -1509,14 +1493,14 @@ function renderDet(m){
     const tm=`https://www.themoviedb.org/${tv?'tv':'movie'}/${m.id}`,ddId=dd.id||DDB?.items?.[m.key]?.[0];
     const RDHE=[[/sex|sexual/i,'תוכן מיני'],[/nud|naakt/i,'עירום'],[/violen|geweld/i,'אלימות'],[/language|grof|profan|swear/i,'שפה גסה'],[/drug|drog|alcohol|smok|tobacco/i,'סמים, אלכוהול או עישון'],[/fear|frighten|horror|angst|scary/i,'פחד ואימה'],[/discrimin/i,'אפליה'],[/gamb/i,'הימורים'],[/suicid/i,'התאבדות'],[/self.?harm/i,'פגיעה עצמית']];
     const rdHe=t=>(RDHE.find(([re])=>re.test(t))||[0,''])[1];
-    const ddFound=!dd.s?'אין מידע':h.yes.length?`הקהילה סימנה ${h.yes.length===1?'נושא אחד':h.yes.length+' נושאים'} – הרשימה המלאה למעלה.`+(h.bad.length?` ${h.yes.length===1?'הוא':'מתוכם'} ממה שבחרת להימנע: <b>${esc(h.bad.map(b=>b.g.he).join(', '))}</b>`:(h.yes.length===1?' הוא לא ממה שבחרת להימנע.':' אף אחד מהם לא ממה שבחרת להימנע.')):'הקהילה לא סימנה אף טריגר.';
-    warn+=`<div class="srcs"><p style="margin:0 0 4px"><b>מה כל מקור מצא בכותר הזה</b></p><p class="note" style="margin:0 0 6px">זה המצב הנוכחי. מה השתנה ומתי – ב"היסטוריית עדכונים" בסוף הכרטיס.</p>`+
-      row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','– קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'',ddId?'https://www.doesthedogdie.com/media/'+ddId:'')+
-      row(!(x&&x.r)?'…':rdl.length?'!':'✓','ועדות סיווג','– תיאורי התוכן שליד דירוג הגיל הרשמי',
+    const ddFound=!dd.s?'אין מידע':h.yes.length?`הקהילה סימנה ${h.yes.length===1?'נושא אחד':h.yes.length+' נושאים'} - הרשימה המלאה למעלה.`+(h.bad.length?` ${h.yes.length===1?'הוא':'מתוכם'} ממה שבחרת להימנע: <b>${esc(h.bad.map(b=>b.g.he).join(', '))}</b>`:(h.yes.length===1?' הוא לא ממה שבחרת להימנע.':' אף אחד מהם לא ממה שבחרת להימנע.')):'הקהילה לא סימנה אף טריגר.';
+    warn+=`<div class="srcs"><p style="margin:0 0 4px"><b>מה כל מקור מצא בכותר הזה</b></p>`+
+      row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','- קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'',ddId?'https://www.doesthedogdie.com/media/'+ddId:'')+
+      row(!(x&&x.r)?'…':rdl.length?'!':'✓','ועדות סיווג','- תיאורי התוכן שליד דירוג הגיל הרשמי',
         rdl.length?[...new Set(rdl.map(t=>rdHe(t)||t))].map(t=>isHe(t)?esc(t):`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'',tm+(tv?'/content_ratings':'/releases'))+
-      row(!(x&&x.kd)?'…':kwl.length?'!':'✓','מילות מפתח של TMDB','– תגיות שמשתמשי TMDB הוסיפו',
+      row(!(x&&x.kd)?'…':kwl.length?'!':'✓','מילות מפתח של TMDB','- תגיות שמשתמשי TMDB הוסיפו',
         kwl.length?kwl.map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):'אין מילות מפתח רגישות',x?.kd?'נבדק '+evDate(x.kd):'',tm)+
-      row(!a?'…':aiYes.length?'!':'✓','הערכת AI','– ניחוש של מודל שפה, מוצג לעיון בלבד ולא משמש לסינון',
+      row(!a?'…':aiYes.length?'!':'✓','הערכת AI','- ניחוש של מודל שפה, מוצג לעיון בלבד ולא משמש לסינון',
         a?(aiYes.length?'לדעתו יש: '+esc(aiYes.join(', ')):'לדעתו אין תוכן רגיש')+(aiUnk?` <small>(לא הכריע ב-${aiUnk} מתוך 12 סוגים)</small>`:''):'עוד לא נבדק',a?'נבדק '+evDate(a[0]):'')+
       `</div>`;
   }
@@ -1556,7 +1540,7 @@ function renderDet(m){
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
       ${isViral(m.key)?sec('למה מסומן "פופולרי בטיקטוק"',`<ul class="hist">${ttWhy(m.key).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`):''}
-      ${sec('היסטוריית עדכונים – מה השתנה ומתי',histBox(m))}
+      ${sec('היסטוריית עדכונים',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
@@ -1583,7 +1567,7 @@ async function applyTr(){
   const work=async()=>{while(i<els.length){const el=els[i++];const t=await tr(el.dataset.tr);if(!el.isConnected)continue;
     if(!t){fail++;continue}el.textContent=t;el.dir='rtl';el.style.textAlign='right';const ul=el.closest('ul.warns');if(ul){ul.dir='rtl';ul.style.textAlign='right'}}};
   await Promise.all([work(),work(),work(),work()]);
-  if(fail&&$('#trb'))$('#trb').textContent='התרגום לא הצליח – לנסות שוב';
+  if(fail&&$('#trb'))$('#trb').textContent='התרגום לא הצליח - לנסות שוב';
 }
 
 /* ---------- settings ---------- */
@@ -1592,7 +1576,7 @@ function openSettings(){let srv=0,own=0;
   const lk=KLOCK();
   for(const[f,k]of Object.entries(KF)){const isS=keys[k]==='@srv'||(lk&&!!keys[k]);$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
   $('#srvNote').hidden=!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
-  $('#srvNote').textContent=lk?'המפתחות נעולים: הם עובדים, ואי אפשר לראות, לשנות או למחוק אותם מכאן.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
+  $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
@@ -1601,27 +1585,27 @@ $('#reload').onclick=()=>location.reload();
 
 /* "!" next to every filter: which source it checks and what exactly */
 const TIPS={
-  'שירותי סטרימינג':'איפה הכותר זמין בסטרימינג בישראל – לפי TMDB (נתוני JustWatch). דיסני+ – לפי הקטלוג שלו באירופה, כי אין נתונים מישראל. סלקום TV, HOT, yes ופרטנר – לפי חיפוש באתרים של השירותים עצמם.',
-  'זמינות':'האם אפשר לראות את הכותר בישראל: בסטרימינג (TMDB / JustWatch) או בקולנוע (רשימות "מוקרן עכשיו" ו"בקרוב" של TMDB, מתעדכנות כל לילה).',
-  'סוג צפייה':'האם הכותר כלול במנוי או חינמי, או שאפשר רק לשכור או לקנות – לפי TMDB (JustWatch).',
-  'דיבוב לעברית':'האם יש פסקול בעברית. נבדק בשירותים עצמם דרך Streaming Availability (נטפליקס, פריים, Apple TV+, HBO Max); כשאין שם מידע – לפי JustWatch.',
-  'טיקטוק':'"פופולרי בטיקטוק": כתבות ורשימות ברשת על אדיטים ויראליים בטיקטוק או על מה שמשתמשי טיקטוק ממליצים לראות מזכירות את הכותר, או שיש לו בטיקטוק אדיט עם חצי מיליון לייקים ומעלה. נבדק בחיפוש ברשת (Tavily) ו-AI שקורא את הכתבות.',
-  'טרנד עכשיו':'כמה אנשים קוראים את הערך של הכותר בוויקיפדיה (עברית ואנגלית): בטרנד = לפחות פי 2 בשבוע האחרון לעומת לפני חודש-חודשיים.',
-  'מיון':'"סרטי חובה" = הציון הממוצע ב-TMDB, משוקלל בכמות המדרגים (ציון גבוה מהרבה אנשים עולה למעלה). "פופולריים" = מדד הפופולריות של TMDB.',
-  'אנימציה':'לפי הז\'אנר "אנימציה" ב-TMDB.',
-  'הגבלת גיל':'דירוג הגיל הרשמי של הכותר (ארה"ב), כפי שמופיע ב-TMDB.',
-  'ילדים ומשפחה':'לפי הז\'אנרים "משפחה" ו"ילדים" ב-TMDB.',
-  'סדרות לבינג':'לפי מספר העונות והפרקים ואורך פרק ב-TMDB.',
-  'שפת מקור':'השפה המקורית של הכותר, לפי TMDB.',
-  'ציון מינימלי':'הציון הממוצע של משתמשי TMDB (מ-0 עד 10).',
-  'מינימום מדרגים':'כמה משתמשי TMDB דירגו את הכותר – מסנן כותרים לא מוכרים שהציון שלהם לא אמין.',
-  'אורך':'אורך הסרט, או אורך פרק בסדרה, לפי TMDB.',
-  'משנה':'שנת היציאה לפי TMDB.','עד שנה':'שנת היציאה לפי TMDB.',
-  'ז\'אנרים':'ז\'אנרים לפי TMDB.','בלי ז\'אנרים':'מסתיר כותרים מהז\'אנרים שבחרת, לפי TMDB.',
-  'כותרים שעוד לא נבדקו':'כותר שאף מקור תוכן עוד לא בדק: לא Does The Dog Die, לא ועדות הסיווג ולא מילות המפתח של TMDB. "להסתיר" = לא להציג אותו, כי אי אפשר לדעת מה יש בו.',
-  'נושאים מהתיאור':'נושאים שזוהו בתיאור שכתבת בחיפוש החופשי, לפי מילות המפתח של TMDB. מוצגים רק כותרים עם הנושאים האלה.',
-  'מה שכבר צפיתי':'לפי הסימון "צפיתי" שלך בכרטיסים.',
-  'מה לא בא לי לראות':'כותר מוסתר אם אחד מהמקורות מצא בו תוכן שסימנת: Does The Dog Die (קהילת צופים שמסמנת טריגרים), תיאורי התוכן של ועדות הסיווג, או מילות המפתח של TMDB. הערכת ה-AI לא משמשת לסינון.'};
+  'שירותי סטרימינג':'TMDB (נתוני JustWatch). דיסני+ - לפי אירופה. סלקום, HOT, yes ופרטנר - חיפוש באתרים שלהם.',
+  'זמינות':'סטרימינג או קולנוע בישראל - TMDB.',
+  'סוג צפייה':'מנוי/חינם או השכרה - TMDB.',
+  'דיבוב לעברית':'פסקול בעברית - Streaming Availability, ואם אין מידע JustWatch.',
+  'טיקטוק':'כתבות על אדיטים או המלצות בטיקטוק מזכירות אותו, או אדיט עם 500 אלף לייקים.',
+  'טרנד עכשיו':'קפיצה של פי 2 בקוראים בוויקיפדיה בשבוע האחרון.',
+  'מיון':'"סרטי חובה" - ציון TMDB משוקלל בכמות המדרגים.',
+  'אנימציה':'ז\'אנר אנימציה - TMDB.',
+  'הגבלת גיל':'דירוג גיל רשמי - TMDB.',
+  'ילדים ומשפחה':'ז\'אנרים משפחה וילדים - TMDB.',
+  'סדרות לבינג':'עונות, פרקים ואורך - TMDB.',
+  'שפת מקור':'TMDB.',
+  'ציון מינימלי':'ציון TMDB, 0-10.',
+  'מינימום מדרגים':'כמה דירגו ב-TMDB.',
+  'אורך':'אורך סרט או פרק - TMDB.',
+  'משנה':'TMDB.','עד שנה':'TMDB.',
+  'ז\'אנרים':'TMDB.','בלי ז\'אנרים':'TMDB.',
+  'כותרים שעוד לא נבדקו':'כותר שאף מקור תוכן עוד לא בדק.',
+  'נושאים מהתיאור':'נושאים מהתיאור שכתבת - מילות מפתח של TMDB.',
+  'מה שכבר צפיתי':'הסימון "צפיתי" שלך.',
+  'מה לא בא לי לראות':'Does The Dog Die, ועדות סיווג ומילות מפתח של TMDB.'};
 for(const el of document.querySelectorAll('.panel .lbl, .panel h2.sh')){
   const t=el.textContent.trim(),tip=TIPS[t];if(!tip||el.querySelector('.inf'))continue;
   const b=document.createElement('button');b.type='button';b.className='inf';b.textContent='!';b.setAttribute('aria-label','מה זה בודק: '+t);
@@ -1650,7 +1634,7 @@ $('#exp').onclick=()=>{const code='MF1:'+btoa(unescape(encodeURIComponent(JSON.s
   /* the code is always shown, so it can be copied by hand too */
   const box=$('#expTxt');box.value=code;box.hidden=false;
   const done=()=>{$('#bkMsg').textContent='הקוד הועתק. אפשר להדביק אותו בשדה השחזור במכשיר השני.'};
-  const manual=()=>{box.focus();box.setSelectionRange(0,code.length);$('#bkMsg').textContent='הקוד מסומן בשדה – ללחוץ עליו לחיצה ארוכה ← "העתק".'};
+  const manual=()=>{box.focus();box.setSelectionRange(0,code.length);$('#bkMsg').textContent='הקוד מסומן בשדה - ללחוץ עליו לחיצה ארוכה ← "העתק".'};
   /* iPhone: the share sheet ("העתקה" / send to yourself) works on the first tap; the clipboard API there often fails the first time */
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({text:code}).then(()=>{$('#bkMsg').textContent='אפשר להדביק את הקוד בשדה השחזור במכשיר השני.'}).catch(e=>{if(e?.name!=='AbortError')manual()});return}
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(done,manual);else manual();
