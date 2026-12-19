@@ -76,6 +76,8 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .blk .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:2px}
 .blk .row{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .blk .lbl{font:600 14px Assistant,Arial,sans-serif;color:var(--mute);margin:14px 0 6px}
+.inf{display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-start:6px;border-radius:50%;border:1.5px solid var(--link);background:none;color:var(--link);font:700 12px/1 inherit;cursor:pointer;vertical-align:middle;padding:0}
+.tip{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:var(--chip);color:var(--ink);font-size:13px;line-height:1.5}
 .srow{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.srow small{color:var(--mute)}.sic{font-size:17px;line-height:1.3;width:20px;flex:none;text-align:center}.sic.bad{color:#b3261e}.sic.ok{color:#2e7d32}
 .nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
@@ -1582,6 +1584,40 @@ function openSettings(){let srv=0,own=0;
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
 $('#reload').onclick=()=>location.reload();
+
+/* "!" next to every filter: which source it checks and what exactly */
+const TIPS={
+  'שירותי סטרימינג':'איפה הכותר זמין בסטרימינג בישראל – לפי TMDB (נתוני JustWatch). דיסני+ – לפי הקטלוג שלו באירופה, כי אין נתונים מישראל. סלקום TV, HOT, yes ופרטנר – לפי חיפוש באתרים של השירותים עצמם.',
+  'זמינות':'האם אפשר לראות את הכותר בישראל: בסטרימינג (TMDB / JustWatch) או בקולנוע (רשימות "מוקרן עכשיו" ו"בקרוב" של TMDB, מתעדכנות כל לילה).',
+  'סוג צפייה':'האם הכותר כלול במנוי או חינמי, או שאפשר רק לשכור או לקנות – לפי TMDB (JustWatch).',
+  'דיבוב לעברית':'האם יש פסקול בעברית. נבדק בשירותים עצמם דרך Streaming Availability (נטפליקס, פריים, Apple TV+, HBO Max); כשאין שם מידע – לפי JustWatch.',
+  'טיקטוק':'"פופולרי בטיקטוק": כתבות ורשימות ברשת על אדיטים ויראליים בטיקטוק או על מה שמשתמשי טיקטוק ממליצים לראות מזכירות את הכותר, או שיש לו בטיקטוק אדיט עם חצי מיליון לייקים ומעלה. נבדק בחיפוש ברשת (Tavily) ו-AI שקורא את הכתבות.',
+  'טרנד עכשיו':'כמה אנשים קוראים את הערך של הכותר בוויקיפדיה (עברית ואנגלית): בטרנד = לפחות פי 2 בשבוע האחרון לעומת לפני חודש-חודשיים.',
+  'מיון':'"סרטי חובה" = הציון הממוצע ב-TMDB, משוקלל בכמות המדרגים (ציון גבוה מהרבה אנשים עולה למעלה). "פופולריים" = מדד הפופולריות של TMDB.',
+  'אנימציה':'לפי הז\'אנר "אנימציה" ב-TMDB.',
+  'הגבלת גיל':'דירוג הגיל הרשמי של הכותר (ארה"ב), כפי שמופיע ב-TMDB.',
+  'ילדים ומשפחה':'לפי הז\'אנרים "משפחה" ו"ילדים" ב-TMDB.',
+  'סדרות לבינג':'לפי מספר העונות והפרקים ואורך פרק ב-TMDB.',
+  'שפת מקור':'השפה המקורית של הכותר, לפי TMDB.',
+  'ציון מינימלי':'הציון הממוצע של משתמשי TMDB (מ-0 עד 10).',
+  'מינימום מדרגים':'כמה משתמשי TMDB דירגו את הכותר – מסנן כותרים לא מוכרים שהציון שלהם לא אמין.',
+  'אורך':'אורך הסרט, או אורך פרק בסדרה, לפי TMDB.',
+  'משנה':'שנת היציאה לפי TMDB.','עד שנה':'שנת היציאה לפי TMDB.',
+  'ז\'אנרים':'ז\'אנרים לפי TMDB.','בלי ז\'אנרים':'מסתיר כותרים מהז\'אנרים שבחרת, לפי TMDB.',
+  'כותרים שעוד לא נבדקו':'כותר שאף מקור תוכן עוד לא בדק: לא Does The Dog Die, לא ועדות הסיווג ולא מילות המפתח של TMDB. "להסתיר" = לא להציג אותו, כי אי אפשר לדעת מה יש בו.',
+  'נושאים מהתיאור':'נושאים שזוהו בתיאור שכתבת בחיפוש החופשי, לפי מילות המפתח של TMDB. מוצגים רק כותרים עם הנושאים האלה.',
+  'מה שכבר צפיתי':'לפי הסימון "צפיתי" שלך בכרטיסים.',
+  'מה לא בא לי לראות':'כותר מוסתר אם אחד מהמקורות מצא בו תוכן שסימנת: Does The Dog Die (קהילת צופים שמסמנת טריגרים), תיאורי התוכן של ועדות הסיווג, או מילות המפתח של TMDB. הערכת ה-AI לא משמשת לסינון.'};
+for(const el of document.querySelectorAll('.panel .lbl, .panel h2.sh')){
+  const t=el.textContent.trim(),tip=TIPS[t];if(!tip||el.querySelector('.inf'))continue;
+  const b=document.createElement('button');b.type='button';b.className='inf';b.textContent='!';b.setAttribute('aria-label','מה זה בודק: '+t);
+  const p=document.createElement('p');p.className='tip';p.hidden=true;p.textContent=tip;
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();p.hidden=!p.hidden};
+  el.appendChild(b);
+  /* in a two-column row the explanation spans the full width, under that row's cell */
+  const cell=el.parentElement,grid=cell&&getComputedStyle(cell.parentElement).display==='grid'&&cell.parentElement!==document.querySelector('.panel');
+  if(grid){p.style.gridColumn='1/-1';cell.insertAdjacentElement('afterend',p)}else el.insertAdjacentElement('afterend',p);
+}
 $('#news').onclick=openNews;$('#newsClose').onclick=()=>$('#newsBg').classList.remove('on');$('#newsBg').onclick=e=>{if(e.target.id==='newsBg')$('#newsBg').classList.remove('on')};
 for(const b of document.querySelectorAll('#nwTabs button'))b.onclick=()=>{nwTab=b.dataset.nw;drawNews()};
 $('#about').onclick=()=>$('#aboutBg').classList.add('on');$('#aboutClose').onclick=()=>$('#aboutBg').classList.remove('on');
