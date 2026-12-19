@@ -48,9 +48,10 @@ details.how{margin-top:8px;font-size:14px;color:var(--mute)}
 details.how summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--link);font-weight:700}
 details.how ul{padding-inline-start:18px;margin:6px 0}
 .simrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.simrow .more{margin:0;padding:0 16px}
-.hdr2{display:flex;gap:8px}
-.top .in.hdr2{margin-top:24px;justify-content:flex-start}
-.pill{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;font-weight:700;cursor:pointer}
+.top .in.hdr2,.hdr2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:640px){.top .in.hdr2{grid-template-columns:repeat(4,1fr)}}
+.top .in.hdr2{margin-top:24px}
+.pill{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer}
 .dd{position:relative}
 .ddb{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;cursor:pointer}
 .ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
