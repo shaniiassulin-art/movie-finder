@@ -45,7 +45,7 @@ const json = (code, obj, extra = {}) => ({ statusCode: code, headers: { 'Content
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
   const s = q.s || '';
-  if (s === 'status') return json(200, { ...Object.fromEntries(Object.keys(ENV).map((k) => [k, !!key(k)])), owner: isOwner(event) }, { 'Cache-Control': 'no-store' });
+  if (s === 'status') return json(200, { ...Object.fromEntries(Object.keys(ENV).map((k) => [k, !!key(k)])), owner: isOwner(event) }, { 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store', Vary: 'X-Owner' });
   if (event.httpMethod !== 'GET' || !ALLOW[s]) return json(400, { error: 'service not allowed' });
   const p = q.p || '';
   if (!ALLOW[s].test(p)) return json(400, { error: 'path not allowed' });

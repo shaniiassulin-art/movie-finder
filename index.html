@@ -460,7 +460,7 @@ const KLOCK=()=>localStorage.getItem('mf_klock')==='1';
 /* server keys: when the site's own keys are set in Netlify, every visitor uses them through /.netlify/functions/api
    ('@srv' marks such a key in memory; it is never saved, shown or editable) */
 const API='/.netlify/functions/api';let SRV={};
-const SRVP=fetch(API+'?s=status',{headers:srvHeaders()}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
+const SRVP=fetch(API+'?s=status&t='+Date.now(),{headers:srvHeaders(),cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
   for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';
   /* friends: no live dub checks and no live search on the Israeli services' sites */
   if(SRV.tmdb&&!SRV.owner){if(keys.sa==='@srv')keys.sa='';if(keys.tv==='@srv')keys.tv=''}
