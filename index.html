@@ -366,6 +366,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     </div>
     <div id="roleBox" class="adv" style="margin:14px 0" hidden>
       <p style="margin:0 0 10px"><b>המכשיר הזה:</b> <span id="roleTxt"></span></p>
+      <div id="ownerIn" hidden style="display:flex;gap:8px;margin:0 0 6px"><input class="field" id="ownerCode" autocomplete="off" spellcheck="false" placeholder="קישור או קוד בעלים" style="flex:1"><button type="button" class="more" id="ownerOk" style="margin:0;width:auto;padding:0 14px">אישור</button></div>
       <div id="shareBox" hidden>
         <button type="button" class="more" id="shareFriend" style="margin:0 0 8px">שיתוף עם חבר</button>
         <p class="hint" style="margin:0 0 12px">רשימה משלו. בלי בדיקת דיבוב בזמן אמת ובלי חיפוש באתרי השירותים הישראליים (רואה מה שנבדק בלילה). עד 20 בדיקות תכנים חדשות ביום.</p>
@@ -1595,7 +1596,7 @@ function openSettings(){let srv=0,own=0;
   $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   const srvMode=keys.tmdb==='@srv';$('#roleBox').hidden=!srvMode;
-  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)';$('#shareBox').hidden=!SRV.owner;
+  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)';$('#shareBox').hidden=!SRV.owner;$('#ownerIn').hidden=!!SRV.owner;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
@@ -1665,6 +1666,7 @@ $('#invite').onclick=()=>{/* Streaming Availability stays out: its 100 requests 
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>{$('#lockMsg').textContent='הקישור הועתק. אפשר לשלוח אותו לחבר.'},()=>{box.focus();box.select()});else{box.focus();box.select()}};
 $('#lockKeys').onclick=()=>{if(!keys.tmdb)return;localStorage.setItem('mf_klock','1');openSettings();$('#bkMsg').textContent='המפתחות נעולים במכשיר הזה.'};
 const shareUrl=(u,title)=>{if(navigator.share)navigator.share({title,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>{$('#bkMsg').textContent='הקישור הועתק.'})};
+$('#ownerOk').onclick=()=>{const v=$('#ownerCode').value.trim(),m=/(?:owner=)?([A-Za-z0-9_-]{10,64})$/.exec(v);if(!m)return;localStorage.setItem('mf_owner',m[1]);localStorage.setItem('mf_role_note','owner');location.reload()};
 $('#shareFriend').onclick=()=>shareUrl(location.origin+location.pathname,'מה רואים הערב?');
 $('#shareOwner').onclick=()=>shareUrl(location.origin+location.pathname+'#owner='+encodeURIComponent(OWNER_T),'מה רואים הערב? - בעלים');
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
