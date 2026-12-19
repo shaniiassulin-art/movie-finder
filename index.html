@@ -331,25 +331,38 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 <div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
   <div class="sheet">
     <h2 id="sh">מפתחות API</h2>
-    <p class="hint">נשמרים רק בדפדפן שלך, במכשיר הזה.</p>
+    <p class="hint" id="kHint">נשמרים רק בדפדפן שלך, במכשיר הזה.</p>
+    <p class="hint" id="srvNote" hidden>המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.</p>
+    <div class="kf" data-f="kT">
     <label class="lbl" for="kT">TMDB – חובה</label>
     <input class="field" id="kT" autocomplete="off" spellcheck="false" placeholder="API Key">
     <p class="hint"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">איפה מוצאים</a> · המפתח הקצר (32 תווים)</p>
+    </div>
+    <div class="kf" data-f="kD">
     <label class="lbl" for="kD">Does The Dog Die – לבדיקת תכנים</label>
     <input class="field" id="kD" autocomplete="off" spellcheck="false" placeholder="X-API-KEY">
     <p class="hint"><a href="https://api.doesthedogdie.com" target="_blank" rel="noopener">api.doesthedogdie.com</a> · בעמוד הפרופיל אחרי הרשמה</p>
+    </div>
+    <div class="kf" data-f="kO">
     <label class="lbl" for="kO">OMDb – לציוני IMDb, RT ו-Metacritic</label>
     <input class="field" id="kO" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a> · לבחור FREE, המפתח מגיע במייל</p>
+    </div>
+    <div class="kf" data-f="kS">
     <label class="lbl" for="kS">Streaming Availability – לבדיקת דיבוב וכתוביות</label>
     <input class="field" id="kS" autocomplete="off" spellcheck="false" placeholder="API Key">
     <p class="hint"><a href="https://developers.movieofthenight.com" target="_blank" rel="noopener">developers.movieofthenight.com</a> · תוכנית חינמית, בלי כרטיס אשראי</p>
+    </div>
+    <div class="kf" data-f="kM">
     <label class="lbl" for="kM">MDBList – ציוני Letterboxd, קהל RT, Trakt וגיל Common Sense</label>
     <input class="field" id="kM" autocomplete="off" spellcheck="false" placeholder="apikey">
     <p class="hint"><a href="https://mdblist.com/preferences/" target="_blank" rel="noopener">mdblist.com/preferences</a> · אחרי כניסה, תחת API Access · 1,000 בדיקות ביום בחינם</p>
+    </div>
+    <div class="kf" data-f="kV">
     <label class="lbl" for="kV">Tavily – חיפוש ברשת אם כותר נמצא בסלקום TV, ‏HOT, ‏yes או פרטנר</label>
     <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
     <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
+    </div>
     <details class="adv"><summary>גיבוי ושחזור מפתחות ורשימות</summary>
       <p class="hint">מעבירים את כל המפתחות, הרשימה שלי, מה שצפיתי והסינונים השמורים למכשיר אחר, או לאפליקציה שבמסך הבית, בהדבקה אחת.</p>
       <button type="button" class="more" id="exp" style="margin:0 0 10px">העתקת קוד גיבוי</button>
@@ -431,6 +444,12 @@ let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catc
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
 const keys=Object.assign({tmdb:'',omdb:'',ddd:'',sa:'',mdb:'',tv:''},LS.get('mf_keys',{}));
+/* server keys: when the site's own keys are set in Netlify, every visitor uses them through /.netlify/functions/api
+   ('@srv' marks such a key in memory; it is never saved, shown or editable) */
+const API='/.netlify/functions/api';let SRV={};
+const SRVP=fetch(API+'?s=status').then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
+  for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';return SRV});
+const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path));
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,ttrec:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
@@ -473,8 +492,9 @@ const store=new Map();
 /* ---------- TMDB ---------- */
 async function T(path,params={}){
   const u=new URL('https://api.themoviedb.org/3'+path);const h={};
-  if(keys.tmdb.startsWith('eyJ'))h.Authorization='Bearer '+keys.tmdb;else u.searchParams.set('api_key',keys.tmdb);
   for(const[k,v]of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  if(keys.tmdb==='@srv'){u.searchParams.sort();const r=await srvGet('tmdb',path+(u.search||''));if(!r.ok)throw new Error('tmdb '+r.status);return r.json()}
+  if(keys.tmdb.startsWith('eyJ'))h.Authorization='Bearer '+keys.tmdb;else u.searchParams.set('api_key',keys.tmdb);
   const r=await fetch(u,{headers:h});if(!r.ok)throw new Error('tmdb '+r.status);return r.json();
 }
 
@@ -938,7 +958,7 @@ async function netIL(m){
   const he=m.title||'',en=m.orig||'';
   const q=`לצפייה ב${he||en} ${en&&en!==he?en:''}`.trim();
   try{
-    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:{'X-Tavily-Key':keys.tv}});
+    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:keys.tv==='@srv'?{}:{'X-Tavily-Key':keys.tv}});
     if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432||r.status===433){m.net={err:'limit'};return}
     if(!r.ok){m.net={err:'http'};return}
     const j=await r.json();
@@ -970,7 +990,7 @@ function afterDetails(m){
 async function omdb(m){
   m.omdb={loading:true};const ck='om2:'+m.imdb;let c=LS.get(ck,null);
   if(!c||Date.now()-c.t>7*864e5){
-    try{const r=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}&plot=full`);const j=await r.json();
+    try{const r=keys.omdb==='@srv'?await srvGet('omdb',`/?i=${m.imdb}&plot=full`):await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${encodeURIComponent(m.imdb)}&plot=full`);const j=await r.json();
       if(j.Response==='False'){m.omdb={err:j.Error};return}
       const nv=v=>v&&v!=='N/A'?v:'';
       c={t:Date.now(),r:j.Ratings||[],votes:nv(j.imdbVotes),awards:nv(j.Awards),plot:nv(j.Plot),box:nv(j.BoxOffice),country:nv(j.Country)};LS.set(ck,c)}
@@ -983,6 +1003,7 @@ async function omdb(m){
 const DDD='https://www.doesthedogdie.com/api/v3';let dq=[],busy=false,last=0,dddDown='';
 let viaProxy=location.protocol.startsWith('http');
 async function rawDdd(path){
+  if(keys.ddd==='@srv')return srvGet('ddd',path);
   if(viaProxy){
     try{const r=await fetch('/.netlify/functions/ddd?path='+encodeURIComponent(path),{headers:{'X-API-KEY':keys.ddd}});
       if(r.status!==404||(r.headers.get('content-type')||'').includes('json'))return r;}catch(e){}
@@ -1032,6 +1053,7 @@ async function pump(){
 /* ---------- Streaming Availability API (Movie of the Night): audio & subtitles read from the services ---------- */
 const SA_HOSTS=[{u:'https://api.movieofthenight.com/v4',h:'X-API-Key'},{u:'https://streaming-availability.p.rapidapi.com',h:'X-RapidAPI-Key',x:{'X-RapidAPI-Host':'streaming-availability.p.rapidapi.com'}}];
 async function saFetch(path){
+  if(keys.sa==='@srv'){try{const r=await srvGet('sa',path);return{status:r.status,json:r.ok?await r.json():null}}catch(e){return{status:-1,json:null}}}
   const hosts=LS.get('sa_host',0)===1?[SA_HOSTS[1],SA_HOSTS[0]]:SA_HOSTS;let code=401;
   for(const H of hosts){
     let r;try{r=await fetch(H.u+path,{headers:Object.assign({[H.h]:keys.sa},H.x||{})})}catch(e){code=-1;continue}
@@ -1131,8 +1153,8 @@ async function mdb(m){
   if(!c||Date.now()-c.t>7*864e5){
     const t=m.type==='tv'?'show':'movie',k=encodeURIComponent(keys.mdb);
     try{
-      let r=await fetch(`https://api.mdblist.com/tmdb/${t}/${m.id}?apikey=${k}`);
-      if(!r.ok)r=await fetch(`https://mdblist.com/api/?apikey=${k}&tm=${m.id}&m=${t}`);
+      let r=keys.mdb==='@srv'?await srvGet('mdb',`/tmdb/${t}/${m.id}`):await fetch(`https://api.mdblist.com/tmdb/${t}/${m.id}?apikey=${k}`);
+      if(!r.ok&&keys.mdb!=='@srv')r=await fetch(`https://mdblist.com/api/?apikey=${k}&tm=${m.id}&m=${t}`);
       const j=await r.json();if(!r.ok||j.error||j.response===false){m.mdb={err:1};return}
       c={t:Date.now(),r:(j.ratings||[]).filter(x=>x.value!=null&&x.value!==0).map(x=>({s:x.source,v:x.value,n:x.votes||0})),
         age:typeof j.age_rating==='number'&&j.age_rating>0?j.age_rating:null};LS.set(ck,c);
@@ -1533,7 +1555,11 @@ async function applyTr(){
 }
 
 /* ---------- settings ---------- */
-function openSettings(){$('#kT').value=keys.tmdb;$('#kD').value=keys.ddd;$('#kO').value=keys.omdb;$('#kS').value=keys.sa;$('#kM').value=keys.mdb;$('#kV').value=keys.tv;$('#bkMsg').textContent='';$('#sheet').classList.add('on')}
+const KF={kT:'tmdb',kD:'ddd',kO:'omdb',kS:'sa',kM:'mdb',kV:'tv'};
+function openSettings(){let srv=0,own=0;
+  for(const[f,k]of Object.entries(KF)){const isS=keys[k]==='@srv';$('#'+f).value=isS?'':keys[k];document.querySelector(`.kf[data-f="${f}"]`).hidden=isS;isS?srv++:own++}
+  $('#srvNote').hidden=!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
+  $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
 $('#reload').onclick=()=>location.reload();
@@ -1546,7 +1572,8 @@ addEventListener('scroll',()=>{$('#toTop').hidden=scrollY<500},{passive:true});$
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeDet()}});
 $('#save').onclick=()=>{
-  keys.tmdb=$('#kT').value.trim();keys.ddd=$('#kD').value.trim();keys.omdb=$('#kO').value.trim();keys.sa=$('#kS').value.trim();keys.mdb=$('#kM').value.trim();keys.tv=$('#kV').value.trim();LS.set('mf_keys',keys);tops=null;if(keys.sa)loadTops().then(redrawAll);
+  for(const[f,k]of Object.entries(KF))if(keys[k]!=='@srv')keys[k]=$('#'+f).value.trim();
+  LS.set('mf_keys',Object.fromEntries(Object.entries(keys).filter(([k,v])=>v!=='@srv')));tops=null;if(keys.sa)loadTops().then(redrawAll);
   dddDown='';closeSettings();if(keys.tmdb)loadLists();
 };
 
@@ -1610,8 +1637,10 @@ dd('ddGen',{none:'כל הז\'אנרים',opts:()=>[{items:genres[st.type].map(g=
 dd('ddNoGen',{none:'בלי החרגות',opts:()=>[{items:genres[st.type].map(g=>({v:g.id,l:g.name}))}],sel:()=>st.noGenres,
   toggle:v=>{v=+v;st.genres=st.genres.filter(x=>x!==v);const i=st.noGenres.indexOf(v);if(i<0)st.noGenres.push(v);else st.noGenres.splice(i,1)},clear:()=>{st.noGenres=[]},after:()=>ddRender('ddGen')});
 renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
+SRVP.then(()=>{
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
 if(keys.tmdb)loadLists().then(ok=>{if(ok)CATP.then(restoreResults)});else{openSettings()}
+});
 }
 </script>
 </body>

@@ -1,8 +1,9 @@
 // Web search relay (Tavily) used to look for mentions of a title on Israeli TV services.
-// The user's own Tavily key travels in a header; nothing is stored here.
+// Uses the visitor's own Tavily key (header) or the site's server key (TAVILY_KEY in Netlify).
 exports.handler = async (event) => {
   const q = ((event.queryStringParameters && event.queryStringParameters.q) || '').slice(0, 200);
-  const key = event.headers['x-tavily-key'] || '';
+  // the visitor's own key, or the site's key kept in Netlify's environment (never sent to the browser)
+  const key = event.headers['x-tavily-key'] || (process.env.TAVILY_KEY || '').trim();
   const domains = ((event.queryStringParameters && event.queryStringParameters.d) || '').split(',').map((x) => x.trim()).filter((x) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x)).slice(0, 20);
   if (!q.trim()) return { statusCode: 400, body: JSON.stringify({ error: 'missing query' }) };
   if (!key) return { statusCode: 401, body: JSON.stringify({ error: 'missing key' }) };
