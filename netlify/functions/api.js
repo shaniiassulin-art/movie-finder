@@ -18,17 +18,42 @@ const ALLOW = {
 const BASE = { tmdb: 'https://api.themoviedb.org/3', omdb: 'https://www.omdbapi.com', sa: 'https://api.movieofthenight.com/v4', mdb: 'https://api.mdblist.com', ddd: 'https://www.doesthedogdie.com/api/v3' };
 const TTL = { tmdb: 6 * 3600, omdb: 7 * 86400, sa: 86400, mdb: 3 * 86400, ddd: 3 * 86400 }; // how long one answer is shared
 
+// Owner vs. friends: the owner's phone sends X-Owner (OWNER_TOKEN, given only in the owner link) and has no limits.
+// Everyone else: no live dub checks (Streaming Availability keeps its 100 a day for the nightly run and the owner),
+// and live Does The Dog Die checks are capped per visitor and for all friends together each day.
+const OWNER = (process.env.OWNER_TOKEN || '').trim();
+const isOwner = (event) => !!OWNER && (event.headers['x-owner'] || '') === OWNER;
+const OWNER_ONLY = new Set(['sa']);
+const CAP = { ddd: { visitor: 20, all: 100 } };
+async function overCap(event, s) {
+  if (!CAP[s]) return false;
+  try {
+    const { getStore, connectLambda } = require('@netlify/blobs');
+    connectLambda(event);
+    const store = getStore('quota');
+    const day = new Date().toISOString().slice(0, 10);
+    const vid = String(event.headers['x-visitor'] || event.headers['x-nf-client-connection-ip'] || 'anon').slice(0, 64);
+    const kAll = `${s}:${day}:all`, kMe = `${s}:${day}:${vid}`;
+    const [all, me] = await Promise.all([store.get(kAll), store.get(kMe)]);
+    if (+all >= CAP[s].all || +me >= CAP[s].visitor) return true;
+    await Promise.all([store.set(kAll, String(+all + 1 || 1)), store.set(kMe, String(+me + 1 || 1))]);
+    return false;
+  } catch (e) { return false; } // if counting fails, don't block
+}
 const json = (code, obj, extra = {}) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra }, body: JSON.stringify(obj) });
 
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
   const s = q.s || '';
-  if (s === 'status') return json(200, Object.fromEntries(Object.keys(ENV).map((k) => [k, !!key(k)])), { 'Cache-Control': 'public, max-age=300' });
+  if (s === 'status') return json(200, { ...Object.fromEntries(Object.keys(ENV).map((k) => [k, !!key(k)])), owner: isOwner(event) }, { 'Cache-Control': 'no-store' });
   if (event.httpMethod !== 'GET' || !ALLOW[s]) return json(400, { error: 'service not allowed' });
   const p = q.p || '';
   if (!ALLOW[s].test(p)) return json(400, { error: 'path not allowed' });
   const k = key(s);
   if (!k) return json(401, { error: 'no server key for ' + s });
+  const owner = isOwner(event);
+  if (!owner && OWNER_ONLY.has(s)) return json(403, { error: 'owner only' });
+  if (!owner && (await overCap(event, s))) return json(429, { error: 'friend daily limit' }, { 'Retry-After': '86400', 'X-Limit': 'friend' });
 
   const u = new URL(BASE[s] + (s === 'omdb' ? '/' + p.slice(1) : p));
   const headers = { Accept: 'application/json' };

@@ -364,6 +364,15 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
     <input class="field" id="kV" autocomplete="off" spellcheck="false" placeholder="tvly-...">
     <p class="hint"><a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> · הרשמה עם מייל, 1,000 חיפושים בחודש בחינם, בלי כרטיס אשראי</p>
     </div>
+    <div id="roleBox" class="adv" style="margin:14px 0" hidden>
+      <p style="margin:0 0 10px"><b>המכשיר הזה:</b> <span id="roleTxt"></span></p>
+      <div id="shareBox" hidden>
+        <button type="button" class="more" id="shareFriend" style="margin:0 0 8px">שיתוף עם חבר</button>
+        <p class="hint" style="margin:0 0 12px">רשימה משלו. בלי בדיקת דיבוב בזמן אמת ובלי חיפוש באתרי השירותים הישראליים (רואה מה שנבדק בלילה). עד 20 בדיקות תכנים חדשות ביום.</p>
+        <button type="button" class="more" id="shareOwner" style="margin:0 0 8px">קישור בעלים - רק למכשירים שלך</button>
+        <p class="hint" style="margin:0">בלי הגבלות. לא לשלוח לאחרים.</p>
+      </div>
+    </div>
     <div id="lockBox" class="adv" style="margin:14px 0">
       <button type="button" class="more" id="invite" style="margin:0 0 8px">קישור לחבר (עם המפתחות, בלי הרשימה שלך)</button>
       <textarea class="field" id="inviteTxt" readonly hidden rows="3" style="margin:0 0 8px;font-size:13px;direction:ltr" aria-label="קישור לחבר"></textarea>
@@ -434,6 +443,11 @@ const ext=(href,txt)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${t
 let langNames;try{langNames=new Intl.DisplayNames(['he'],{type:'language'})}catch(e){}
 const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 
+/* owner link (#owner=…): marks this phone as the owner's – no limits. Everyone else is a friend. */
+(()=>{const m=/[#&]owner=([A-Za-z0-9_-]{10,64})/.exec(location.hash);if(!m)return;localStorage.setItem('mf_owner',m[1]);localStorage.setItem('mf_role_note','owner');history.replaceState(null,'',location.pathname+location.search)})();
+if(!localStorage.getItem('mf_vid'))localStorage.setItem('mf_vid',Math.random().toString(36).slice(2)+Date.now().toString(36));
+const OWNER_T=localStorage.getItem('mf_owner')||'';
+const srvHeaders=()=>Object.assign({'X-Visitor':localStorage.getItem('mf_vid')||''},OWNER_T?{'X-Owner':OWNER_T}:{});
 /* invite link (#invite=…): brings the keys only - no list, no settings - and locks them on that phone */
 (()=>{const m=/[#&]invite=([^&]+)/.exec(location.hash);if(!m)return;
   try{const k=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
@@ -445,13 +459,15 @@ const KLOCK=()=>localStorage.getItem('mf_klock')==='1';
 /* server keys: when the site's own keys are set in Netlify, every visitor uses them through /.netlify/functions/api
    ('@srv' marks such a key in memory; it is never saved, shown or editable) */
 const API='/.netlify/functions/api';let SRV={};
-const SRVP=fetch(API+'?s=status').then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
+const SRVP=fetch(API+'?s=status',{headers:srvHeaders()}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
   for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';
+  /* friends: no live dub checks and no live search on the Israeli services' sites */
+  if(SRV.tmdb&&!SRV.owner){if(keys.sa==='@srv')keys.sa='';if(keys.tv==='@srv')keys.tv=''}
   /* a key the server has is not needed on this phone any more: remove the old browser copy */
   const own=Object.fromEntries(Object.entries(LS.get('mf_keys',{})).filter(([k,v])=>v&&keys[k]!=='@srv'));
   if(Object.keys(own).length)LS.set('mf_keys',own);else{localStorage.removeItem('mf_keys');localStorage.removeItem('mf_klock')}
   return SRV});
-const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path));
+const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path),{headers:srvHeaders()});
 const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
@@ -962,7 +978,7 @@ async function netIL(m){
   const he=m.title||'',en=m.orig||'';
   const q=`לצפייה ב${he||en} ${en&&en!==he?en:''}`.trim();
   try{
-    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:keys.tv==='@srv'?{}:{'X-Tavily-Key':keys.tv}});
+    const r=await fetch('/.netlify/functions/websearch?q='+encodeURIComponent(q)+'&d='+encodeURIComponent(Object.values(IL_DOM).flat().join(',')),{headers:keys.tv==='@srv'?srvHeaders():{'X-Tavily-Key':keys.tv}});
     if(r.status===401||r.status===403){m.net={err:'key'};return}if(r.status===429||r.status===432||r.status===433){m.net={err:'limit'};return}
     if(!r.ok){m.net={err:'http'};return}
     const j=await r.json();
@@ -1377,7 +1393,7 @@ function evText(e){
 /* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
 function quotaBox(m){
   const L=[];
-  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)','מוצג רק מה שנבדק בלילה. חוזר בתחילת החודש.']);
+  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)',SRV.tmdb&&!SRV.owner?'נגמרו הבדיקות היומיות לחברים. מוצג רק מה שנבדק בלילה. חוזר מחר.':'מוצג רק מה שנבדק בלילה. חוזר בתחילת החודש.']);
   if(m.sa?.err==='limit')L.push(['דיבוב וכתוביות (Streaming Availability)','מוצג מהבדיקה הלילית או מ-JustWatch. חוזר מחר.']);
   if(m.omdb?.err==='limit')L.push(['ציוני IMDb, ‏Rotten Tomatoes ו-Metacritic (OMDb)','חוזר מחר.']);
   if(m.mdb?.err==='limit')L.push(['ציוני Letterboxd, Trakt וגיל Common Sense (MDBList)','חוזר מחר.']);
@@ -1578,6 +1594,8 @@ function openSettings(){let srv=0,own=0;
   $('#srvNote').hidden=!srv;$('#kHint').hidden=!own;$('#sh').textContent=own?'מפתחות API':'הגדרות';
   $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות של האתר שמורים בשרת: הם עובדים לכל מי שנכנס לקישור, ואי אפשר לראות, לשנות או למחוק אותם מכאן.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
+  const srvMode=keys.tmdb==='@srv';$('#roleBox').hidden=!srvMode;
+  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)';$('#shareBox').hidden=!SRV.owner;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
@@ -1646,6 +1664,9 @@ $('#invite').onclick=()=>{/* Streaming Availability stays out: its 100 requests 
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.share){navigator.share({title:'מה רואים הערב?',url}).catch(()=>{box.focus();box.select()});return}
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>{$('#lockMsg').textContent='הקישור הועתק. אפשר לשלוח אותו לחבר.'},()=>{box.focus();box.select()});else{box.focus();box.select()}};
 $('#lockKeys').onclick=()=>{if(!keys.tmdb)return;localStorage.setItem('mf_klock','1');openSettings();$('#bkMsg').textContent='המפתחות נעולים במכשיר הזה.'};
+const shareUrl=(u,title)=>{if(navigator.share)navigator.share({title,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>{$('#bkMsg').textContent='הקישור הועתק.'})};
+$('#shareFriend').onclick=()=>shareUrl(location.origin+location.pathname,'מה רואים הערב?');
+$('#shareOwner').onclick=()=>shareUrl(location.origin+location.pathname+'#owner='+encodeURIComponent(OWNER_T),'מה רואים הערב? - בעלים');
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
   $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.presets){presets=Object.assign(presets,k.presets);LS.set('mf_presets',presets);renderPresets()}if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
 for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
@@ -1698,6 +1719,7 @@ dd('ddNoGen',{none:'בלי החרגות',opts:()=>[{items:genres[st.type].map(g=
   toggle:v=>{v=+v;st.genres=st.genres.filter(x=>x!==v);const i=st.noGenres.indexOf(v);if(i<0)st.noGenres.push(v);else st.noGenres.splice(i,1)},clear:()=>{st.noGenres=[]},after:()=>ddRender('ddGen')});
 renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
 SRVP.then(()=>{
+if(localStorage.getItem('mf_role_note')){localStorage.removeItem('mf_role_note');setTimeout(()=>setStatus(SRV.owner?'המכשיר הזה מוגדר כבעלים - בלי הגבלות.':'קישור הבעלים לא תקין.',!SRV.owner),600)}
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
 if(keys.tmdb)loadLists().then(ok=>{if(ok)CATP.then(restoreResults)});else{openSettings()}
 });

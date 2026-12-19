@@ -1,0 +1,8 @@
+{
+  "name": "movie-finder",
+  "private": true,
+  "description": "Netlify functions dependencies (the site itself is a single static index.html)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
