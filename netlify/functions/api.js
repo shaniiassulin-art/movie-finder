@@ -13,7 +13,7 @@ const ALLOW = {
   omdb: /^\/\?i=tt\d{5,10}(&plot=(full|short))?$/,
   sa: /^\/(shows\/(movie|tv)\/\d{1,9}|shows\/tt\d{5,10}|shows\/top)(\?[\w\-.,|:%=&+]*)?$/,
   mdb: /^\/tmdb\/(movie|show)\/\d{1,9}$/,
-  ddd: /^\/items(\?(tmdb|imdb)=[A-Za-z0-9]{1,20}|\/\d{1,10})$/,
+  ddd: /^\/items(\?(tmdb|imdb)=[A-Za-z0-9]{1,20}|\/\d{1,10}(\/ratings(\?topicId=\d{1,6})?)?)$/,
 };
 const BASE = { tmdb: 'https://api.themoviedb.org/3', omdb: 'https://www.omdbapi.com', sa: 'https://api.movieofthenight.com/v4', mdb: 'https://api.mdblist.com', ddd: 'https://www.doesthedogdie.com/api/v3' };
 const TTL = { tmdb: 6 * 3600, omdb: 7 * 86400, sa: 86400, mdb: 3 * 86400, ddd: 3 * 86400 }; // how long one answer is shared

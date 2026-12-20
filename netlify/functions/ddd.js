@@ -1,6 +1,6 @@
 // Relays Does The Dog Die API calls so the browser doesn't hit their CORS block.
 // Only the two lookups the site uses are allowed, so this can't be used as an open proxy.
-const ALLOWED = /^\/items(\?(tmdb|imdb)=[A-Za-z0-9]{1,20}|\/\d{1,10})$/;
+const ALLOWED = /^\/items(\?(tmdb|imdb)=[A-Za-z0-9]{1,20}|\/\d{1,10}(\/ratings(\?topicId=\d{1,6})?)?)$/;
 
 exports.handler = async (event) => {
   const path = (event.queryStringParameters && event.queryStringParameters.path) || '';

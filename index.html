@@ -185,7 +185,7 @@ table.dub th{font-size:13px;color:var(--mute);font-weight:600}
 .note{font-size:14px;color:var(--mute)}
 .yes{color:var(--teal);font-weight:700}
 ul.warns{margin:6px 0;padding-inline-start:0;list-style:none;direction:ltr;text-align:left;font-size:14px}
-ul.warns li{margin:4px 0}
+ul.warns li{margin:4px 0}.dd1{margin-inline-start:4px;min-height:30px;padding:0 8px;border:0;background:none;color:var(--link);font:600 12px Assistant,Arial,sans-serif;cursor:pointer;text-decoration:underline}.ddx{margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:var(--chip);font-weight:400;color:var(--ink)}
 .av1{margin-inline-start:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:600 12px Assistant,Arial,sans-serif;cursor:pointer;vertical-align:middle}
 .av1[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
 ul.warns li.bad{color:var(--warn);font-weight:700}
@@ -1046,6 +1046,7 @@ async function dget(path){
   if(r.status===429){const ra=+r.headers.get('Retry-After')||30;if(ra>120)throw new Error('limit');await sleep(ra*1000);return dget(path)}
   if(r.status===401)throw new Error('key');if(r.status===404)return null;if(!r.ok)throw new Error('http');return r.json();
 }
+const ddMeta=d=>Object.fromEntries((d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',{tid:x.topicId||x.topic?.id,nc:x.numComments||0,sev:x.severity||null}]));
 const arr=a=>Array.isArray(a)?a:(a?.items||a?.data||a?.results||(a&&a.id?[a]:[]));
 async function dddFetch(m){
   const okType=it=>!it.itemTypeName||(m.type==='tv'?/tv|show|series/i:/movie|film/i).test(it.itemTypeName);
@@ -1054,7 +1055,7 @@ async function dddFetch(m){
   if(!it)return{t:Date.now(),none:true};
   const d=await dget('/items/'+it.id);
   const s=(d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',x.yesSum||0,x.noSum||0]).filter(x=>x[0]&&x[1]+x[2]>0);
-  return{t:Date.now(),id:it.id,s};
+  return{t:Date.now(),id:it.id,s,meta:ddMeta(d)};
 }
 const dbStats=v=>v[1].map(e=>Array.isArray(e)?[DDB.topics[e[0]],e[1],e[2]]:[DDB.topics[e],1,0]);
 const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];const t=v&&v[2]?v[2]*864e5:Date.parse(DDB.updated||0)||0;return v===0?{t,none:true}:{t,id:v[0],s:dbStats(v),db:true}};
@@ -1229,7 +1230,7 @@ async function jw(m){
 }
 
 /* ---------- shared bits ---------- */
-function trLabel(t){return trCache?.[t]||t}
+function trLabel(t){return ddHe(t)||trCache?.[t]||t}
 function renderAvoidT(){
   $('#avoid').innerHTML=GROUPS.map(g=>`<button type="button" class="chip av" data-id="${g.id}" aria-pressed="${st.avoid.includes(g.id)}">${esc(g.he)}</button>`).join('')+
     st.avoidT.map(t=>`<button type="button" class="chip av" data-t="${esc(t)}" aria-pressed="true" title="אזהרה מדויקת - לחיצה מסירה">${esc(trLabel(t))} ✕</button>`).join('');
@@ -1417,6 +1418,27 @@ function quotaBox(m){
   if(!L.length)return'';
   return `<div class="quota"><p style="margin:0 0 6px"><b>⛔ נגמרה המכסה - חלק מהמידע חסר</b></p><ul class="hist">${L.map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div>`;
 }
+/* details of one community topic: how severe people rated it, and their comments with the time in the film (Does The Dog Die ratings) */
+const SEVHE={mild:'קל',moderate:'בינוני',severe:'חמור',none:'בלי',low:'נמוך',medium:'בינוני',high:'גבוה',extreme:'קיצוני'};
+async function ddDetails(m,b){
+  const box=b.parentElement.querySelector('.ddx');if(!box)return;
+  if(!box.hidden){box.hidden=true;b.textContent='פרטים';return}
+  box.hidden=false;b.textContent='סגירה';box.innerHTML='<span class="spin"></span>';
+  try{
+    const dd=m.ddd||{};if(!dd.id){box.textContent='אין פרטים.';return}
+    if(!dd.meta){const d=await dget('/items/'+dd.id);dd.meta=ddMeta(d)}
+    const names=b.closest('li').querySelector('.av1')?.dataset.ts?JSON.parse(b.closest('li').querySelector('.av1').dataset.ts):[b.dataset.t];
+    let h='';const rows=[];
+    for(const n of names){const mt=dd.meta[n];if(!mt)continue;
+      const sv=mt.sev;if(sv&&sv.total){const lv=sv.levels||[],pc=sv.percents||[];h+=`<p class="note" style="margin:4px 0"><b>עד כמה זה קשה:</b> ${lv.map((l,i)=>`${esc(SEVHE[String(l).toLowerCase()]||l)} ${Math.round(pc[i]||0)}%`).join(' · ')} <small>(${sv.total} הצבעות)</small></p>`}
+      if(mt.tid&&mt.nc)rows.push(...arr(await dget(`/items/${dd.id}/ratings?topicId=${mt.tid}`)))}
+    const t2=(h1,m1,s1)=>[h1,m1,s1].some(v=>v!=null&&v!=='')?`${+h1||0}:${String(+m1||0).padStart(2,'0')}:${String(+s1||0).padStart(2,'0')}`:'';
+    const tv=m.type==='tv',L=rows.filter(r=>r.triggerDescription||r.cueDescription||r.position1!=null||r.isRampant).slice(0,12);
+    if(L.length)h+=`<ul class="hist">${L.map(r=>{const when=[tv&&r.index1?`עונה ${r.index1}${r.index2?` פרק ${r.index2}`:''}`:'',t2(r.position1,r.position2,r.position3)?'בזמן '+t2(r.position1,r.position2,r.position3):'',r.isRampant?'לאורך כל הסרט':''].filter(Boolean).join(' · ');
+      const txt=r.triggerDescription||r.cueDescription||'';return `<li>${when?`<b>${esc(when)}</b>${txt?' - ':''}`:''}${txt?`<span data-trh="${esc(txt)}">${esc(txt)}</span>`:''}</li>`}).join('')}</ul>`;
+    box.innerHTML=h||'<p class="note" style="margin:4px 0">אין פירוט נוסף מהקהילה.</p>';trHe(box);
+  }catch(e){box.innerHTML=`<p class="note" style="margin:4px 0">${e.message==='limit'?'נגמרו הבדיקות להיום.':'לא הצלחתי לטעון פרטים.'}</p>`}
+}
 /* keyword changes are English words from TMDB: shown translated to Hebrew */
 function evHtml(e){if(e[1]==='kw'&&String(e[2]).includes(';')){const[a,r]=String(e[2]).split(';');const sp=l=>l.split('|').filter(Boolean).map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(', ');
   return ['תיאורי תוכן רגיש',a?'נוספו: '+sp(a):'',r?'הוסרו: '+sp(r):''].filter(Boolean).join(' - ')}return esc(evText(e))}
@@ -1516,7 +1538,7 @@ function renderDet(m){
   else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (ddList.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${ddList.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (ddList.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${ddList.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button> <button type="button" class="dd1" data-t="${esc(n)}">פרטים</button><div class="ddx" hidden></div></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
@@ -1583,6 +1605,7 @@ function renderDet(m){
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
+  for(const b of document.querySelectorAll('#det .dd1'))b.onclick=()=>ddDetails(m,b);
   for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{const all=b.dataset.ts?JSON.parse(b.dataset.ts):[b.dataset.t];const on=st.avoidT.includes(all[0]);for(const t of all)if(st.avoidT.includes(t)===on)toggleAvoidT(t);renderDet(m)};
   if(st.autoTr)applyTr();
   trHe($('#det'));
@@ -1594,7 +1617,10 @@ $('#detBg').onclick=e=>{if(e.target.id==='detBg')closeDet()};
 /* ---------- translation to Hebrew (Google's free web endpoint, MyMemory as backup) ---------- */
 let trCache=LS.get('trc',{}),trT=0;
 const trSave=()=>{clearTimeout(trT);trT=setTimeout(()=>{if(Object.keys(trCache).length>1500)trCache={};LS.set('trc',trCache)},800)};
+let DDHE=null;fetch('/data/ddd-he.json').then(r=>r.ok?r.json():null).then(j=>{DDHE=j}).catch(()=>{});
+const ddHe=t=>DDHE?.[String(t).toLowerCase().trim().replace(/[?.]$/,'')]||'';
 async function tr(t){
+  const dh=ddHe(t);if(dh)return dh;
   if(trCache[t])return trCache[t];let out='';
   try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=iw&dt=t&q='+encodeURIComponent(t));const j=await r.json();out=(j[0]||[]).map(x=>x[0]).join('')}catch(e){}
   if(!out)try{const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|he&q='+encodeURIComponent(t.slice(0,480)));const j=await r.json();if(j.responseStatus==200)out=j.responseData?.translatedText||''}catch(e){}
