@@ -1160,17 +1160,22 @@ async function showCinema(tab){
     at+=40;more.hidden=at>=arr.length};
   more.onclick=chunk;$('#list').appendChild(more);chunk();
 }
-async function showMine(){
+/* "הרשימה שלי": two tabs – what I want to watch, and what I already watched */
+let mineTab='want';
+async function showMine(tab){
   if(!keys.tmdb)return openSettings();
+  if(tab)mineTab=tab;
   runId++;list=[];mode='mine';$('#list').innerHTML='';$('#list').classList.remove('all');$('#more').hidden=true;
-  const all={...lib.seen,...lib.list};const ks=Object.keys(all);
+  const want=Object.keys(lib.list).filter(k=>!lib.seen[k]),seen=Object.keys(lib.seen);
+  const seg=document.createElement('div');seg.className='seg';seg.style.cssText='margin:0 0 12px;grid-column:1/-1';
+  seg.innerHTML=[['want',`רוצה לראות (${want.length})`],['seen',`צפיתי (${seen.length})`]].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${v===mineTab}">${t}</button>`).join('');
+  for(const b of seg.querySelectorAll('button'))b.onclick=()=>showMine(b.dataset.v);
+  $('#list').appendChild(seg);setStatus('');
   $('#status').scrollIntoView({behavior:'smooth'});
-  if(!ks.length){setStatus('');$('#list').innerHTML='<p class="empty">הרשימה ריקה. מוסיפים מכל כרטיס.</p>';return}
-  ks.sort((a,b)=>(!!lib.seen[a]-!!lib.seen[b])||(all[b].t-all[a].t));
-  const toWatch=ks.filter(k=>!lib.seen[k]).length;
-  setStatus(`${toWatch} לצפייה · ${ks.length-toWatch} כבר צפית`);
+  const src=mineTab==='seen'?lib.seen:lib.list,ks=(mineTab==='seen'?seen:want).sort((a,b)=>(src[b].t||0)-(src[a].t||0));
+  if(!ks.length){const p=document.createElement('p');p.className='empty';p.style.gridColumn='1/-1';p.textContent=mineTab==='seen'?'עוד לא סימנת שצפית. מסמנים מכל כרטיס.':'הרשימה ריקה. מוסיפים מכל כרטיס.';$('#list').appendChild(p);return}
   const my=runId;
-  for(const k of ks){const x=all[k];const m=makeItem({id:x.id,title:x.title,poster_path:x.poster,release_date:String(x.year||'')},x.type);
+  for(const k of ks){const x=src[k];const m=makeItem({id:x.id,title:x.title,poster_path:x.poster,release_date:String(x.year||'')},x.type);
     m.run=my;list.push(m);m.rank=list.length;
     const el=document.createElement('article');el.className='tk';el.id=cid(m);el.tabIndex=0;el.dataset.k=m.key;el.setAttribute('role','button');
     $('#list').appendChild(el);draw(m);if(!m.started){m.started=true;enrich(m)}else afterDetails(m);}
@@ -1720,7 +1725,7 @@ $('#peek').onclick=()=>{peek=true;$('#peek').hidden=true;for(const el of documen
 let autoBusy=false;
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&localMode&&mode==='search'&&!$('#more').hidden&&!autoBusy){autoBusy=true;search(true).finally(()=>autoBusy=false)}},{rootMargin:'600px'}).observe($('#more'))}catch(e){}
 $('#hot').onclick=()=>hotNow();
-$('#mine').onclick=()=>showMine();
+$('#mine').onclick=()=>showMine('want');
 $('#cine').onclick=()=>showCinema();
 updMine();
 
