@@ -184,7 +184,7 @@ table.dub th{font-size:13px;color:var(--mute);font-weight:600}
 .wl img{width:28px;height:28px;border-radius:7px}
 .note{font-size:14px;color:var(--mute)}
 .yes{color:var(--teal);font-weight:700}
-ul.warns{margin:6px 0;padding-inline-start:20px;direction:ltr;text-align:left;font-size:14px}
+ul.warns{margin:6px 0;padding-inline-start:0;list-style:none;direction:ltr;text-align:left;font-size:14px}
 ul.warns li{margin:4px 0}
 .av1{margin-inline-start:6px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:600 12px Assistant,Arial,sans-serif;cursor:pointer;vertical-align:middle}
 .av1[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
@@ -1506,6 +1506,8 @@ function renderDet(m){
   }
   if(jwh)dub+=`<p class="note" style="margin-top:10px"><b>השלמה מ-JustWatch (לא רשמי, פחות מדויק):</b></p>${jwh}`;
   dub+=`<p class="note">${ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' מדובב לעברית'),'לחפש בגוגל')}</p>`;
+  /* the community list shows only Does The Dog Die's own topics (keywords and rating descriptors have their own rows below), each topic once */
+  const ddList=(()=>{const seen=new Set();return h.yes.filter(e=>!e[3]&&!seen.has(e[0])&&seen.add(e[0]))})();
   let warn='';
   if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
   else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
@@ -1514,7 +1516,7 @@ function renderDet(m){
   else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (h.yes.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${h.yes.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (ddList.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${ddList.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}>${esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
@@ -1581,7 +1583,7 @@ function renderDet(m){
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
-  for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{toggleAvoidT(b.dataset.t);renderDet(m)};
+  for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{const all=b.dataset.ts?JSON.parse(b.dataset.ts):[b.dataset.t];const on=st.avoidT.includes(all[0]);for(const t of all)if(st.avoidT.includes(t)===on)toggleAvoidT(t);renderDet(m)};
   if(st.autoTr)applyTr();
   trHe($('#det'));
   for(const b of document.querySelectorAll('#det .rec'))b.onclick=()=>{
@@ -1603,6 +1605,11 @@ async function applyTr(){
   const work=async()=>{while(i<els.length){const el=els[i++];const t=await tr(el.dataset.tr);if(!el.isConnected)continue;
     if(!t){fail++;continue}el.textContent=t;el.dir='rtl';el.style.textAlign='right';const ul=el.closest('ul.warns');if(ul){ul.dir='rtl';ul.style.textAlign='right'}}};
   await Promise.all([work(),work(),work(),work()]);
+  for(const ul of document.querySelectorAll('#det ul.warns')){const first=new Map();
+    for(const li of [...ul.children]){const sp=li.querySelector('[data-tr]'),b=li.querySelector('.av1');if(!sp||!b)continue;const key=sp.textContent.trim();
+      const f=first.get(key);if(!f){first.set(key,li);continue}
+      const fb=f.querySelector('.av1');fb.dataset.ts=JSON.stringify([...JSON.parse(fb.dataset.ts||JSON.stringify([fb.dataset.t])),b.dataset.t]);
+      if(li.classList.contains('bad'))f.classList.add('bad');li.remove()}}
   if(fail&&$('#trb'))$('#trb').textContent='התרגום לא הצליח - לנסות שוב';
 }
 
