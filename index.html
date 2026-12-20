@@ -369,6 +369,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <details id="ownerIn" hidden><summary class="hint" style="cursor:pointer">יש לי קישור בעלים</summary><div style="display:flex;gap:8px;margin:8px 0 6px"><input class="field" id="ownerCode" autocomplete="off" spellcheck="false" placeholder="קישור או קוד בעלים" style="flex:1"><button type="button" class="more" id="ownerOk" style="margin:0;width:auto;padding:0 14px">אישור</button></div></details>
       <div id="shareBox" hidden>
         <button type="button" class="more" id="shareFriend" style="margin:0 0 8px">שיתוף עם חבר</button>
+        <p class="hint" style="margin:0 0 4px">נשלח בדיוק: <span dir="ltr" id="friendUrl"></span> - בלי קוד בעלים.</p>
         <p class="hint" style="margin:0 0 12px">רשימה משלו. בלי בדיקת דיבוב בזמן אמת ובלי חיפוש באתרי השירותים הישראליים (רואה מה שנבדק בלילה). עד 20 בדיקות תכנים חדשות ביום.</p>
         <button type="button" class="more" id="asFriend" style="margin:0 0 8px">לראות את האתר כמו חבר</button>
         <button type="button" class="more" id="shareOwner" style="margin:0 0 8px">קישור בעלים - רק למכשירים שלך</button>
@@ -1603,7 +1604,7 @@ function openSettings(){let srv=0,own=0;
   $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות שמורים בשרת.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   $('#roleBox').hidden=!srvMode;
-  $('#shareBox').hidden=!SRV.owner&&!AS_FRIEND;$('#asFriend').textContent=AS_FRIEND?'חזרה לתצוגת בעלים':'לראות את האתר כמו חבר';
+  $('#shareBox').hidden=!SRV.owner&&!AS_FRIEND;$('#friendUrl').textContent=(location.host+location.pathname).replace(/\/index\.html$|\/$/,'');$('#asFriend').textContent=AS_FRIEND?'חזרה לתצוגת בעלים':'לראות את האתר כמו חבר';
   $('#roleTxt').textContent=AS_FRIEND?'בעלים, בתצוגת חבר':SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)'+(OWNER_T?' · יש קוד בעלים במכשיר, אבל השרת לא אישר אותו':'');$('#ownerIn').hidden=!!SRV.owner||AS_FRIEND;for(const el of $('#shareBox').children)if(el.id!=='asFriend')el.hidden=AS_FRIEND;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
