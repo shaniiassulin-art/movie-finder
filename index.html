@@ -1523,13 +1523,17 @@ function renderDet(m){
     const D=t=>new Date(t).toLocaleDateString('he-IL');
     const row=(ic,name,what,found,when,url)=>`<div class="srow"><span class="sic ${ic==='!'?'bad':ic==='✓'?'ok':''}">${ic==='!'?'⚠':ic}</span><div><b>${name}</b> <small>${what}</small><div>${found}</div>${when||url?`<small>${when||''}${when&&url?' · ':''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">לעמוד במקור ↗</a>`:''}</small>`:''}</div></div>`;
     const tm=`https://www.themoviedb.org/${tv?'tv':'movie'}/${m.id}`,ddId=dd.id||DDB?.items?.[m.key]?.[0];
-    const RDHE=[[/sex|sexual/i,'תוכן מיני'],[/nud|naakt/i,'עירום'],[/violen|geweld/i,'אלימות'],[/language|grof|profan|swear/i,'שפה גסה'],[/drug|drog|alcohol|smok|tobacco/i,'סמים, אלכוהול או עישון'],[/fear|frighten|horror|angst|scary/i,'פחד ואימה'],[/discrimin/i,'אפליה'],[/gamb/i,'הימורים'],[/suicid/i,'התאבדות'],[/self.?harm/i,'פגיעה עצמית']];
-    const rdHe=t=>(RDHE.find(([re])=>re.test(t))||[0,''])[1];
+    /* each country's rating board words the same thing differently (and in its own language) – map them all to one Hebrew label each, show each label once */
+    const RDHE=[[/^(SV|Sexuali[sz]ed Violence)$/i,'אלימות מינית'],[/gor/i,'סצנות עקובות מדם'],[/violen|^F?V$/i,'אלימות'],[/horror|fear|frighten|threat|anxiety|stressful|shocking|disturbing/i,'פחד ותוכן מטריד'],
+      [/language|^L$|crude/i,'שפה גסה'],[/explicit sex/i,'מין בוטה'],[/sex|^S$/i,'תוכן מיני'],[/^D$/,'רמיזות מיניות'],[/nud|^N$/i,'עירום'],
+      [/drug|substance|alcohol/i,'סמים ואלכוהול'],[/self.?harm|suicid/i,'פגיעה עצמית'],[/discrimin/i,'אפליה'],[/criminal/i,'מעשים פליליים'],[/risk behav/i,'התנהגות מסוכנת'],
+      [/injur/i,'פציעות'],[/medical/i,'הליכים רפואיים'],[/mature|sensitive theme/i,'נושאים קשים'],[/negative example/i,'דוגמאות שליליות']];
+    const rdHe=t=>{const l=[];for(const[re,he]of RDHE)if(re.test(t)){l.push(he);if(he!=='אלימות'&&he!=='פחד ותוכן מטריד')break}return l}; // "Violence / Horror" → both
     const ddFound=!dd.s?'אין מידע':h.yes.length?`הקהילה סימנה ${h.yes.length===1?'נושא אחד':h.yes.length+' נושאים'} - הרשימה המלאה למעלה.`+(h.bad.length?` ${h.yes.length===1?'הוא':'מתוכם'} ממה שבחרת להימנע: <b>${esc(h.bad.map(b=>b.g.he).join(', '))}</b>`:(h.yes.length===1?' הוא לא ממה שבחרת להימנע.':' אף אחד מהם לא ממה שבחרת להימנע.')):'הקהילה לא סימנה אף טריגר.';
     warn+=`<div class="srcs"><p style="margin:0 0 4px"><b>מה כל מקור מצא בכותר הזה</b></p>`+
       row(!dd.s?'…':h.bad.length?'!':'✓','Does The Dog Die','- קהילת צופים שמסמנת טריגרים',ddFound,dd.s?'נבדק '+D(dd.t||Date.now()):'',ddId?'https://www.doesthedogdie.com/media/'+ddId:'')+
-      row(!(x&&x.r)?'…':rdl.length?'!':'✓','ועדות סיווג','- תיאורי התוכן שליד דירוג הגיל הרשמי',
-        rdl.length?[...new Set(rdl.map(t=>rdHe(t)||t))].map(t=>isHe(t)?esc(t):`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'',tm+(tv?'/content_ratings':'/releases'))+
+      row(!(x&&x.r)?'…':rdl.flatMap(rdHe).length?'!':'✓','ועדות סיווג','- תיאורי התוכן שליד דירוג הגיל הרשמי',
+        rdl.length?([...new Set(rdl.flatMap(rdHe))].join(' · ')||'רק המלצת גיל, בלי תיאור תוכן'):x&&x.r?'אין תיאורי תוכן רגיש':'עוד לא נבדק',x?.kd?'נבדק '+evDate(x.kd):'',tm+(tv?'/content_ratings':'/releases'))+
       row(!(x&&x.kd)?'…':kwl.length?'!':'✓','מילות מפתח של TMDB','- תגיות שמשתמשי TMDB הוסיפו',
         kwl.length?kwl.map(t=>`<span data-trh="${esc(t)}">${esc(t)}</span>`).join(' · '):'אין מילות מפתח רגישות',x?.kd?'נבדק '+evDate(x.kd):'',tm)+
       row(!a?'…':aiYes.length?'!':'✓','הערכת AI','- ניחוש של מודל שפה, מוצג לעיון בלבד ולא משמש לסינון',
