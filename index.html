@@ -1432,9 +1432,9 @@ async function ddDetails(m,b){
     for(const n of names){const mt=dd.meta[n];if(!mt)continue;
       const sv=mt.sev;if(sv&&sv.total){const lv=sv.levels||[],pc=sv.percents||[];h+=`<p class="note" style="margin:4px 0"><b>עד כמה זה קשה:</b> ${lv.map((l,i)=>`${esc(SEVHE[String(l).toLowerCase()]||l)} ${Math.round(pc[i]||0)}%`).join(' · ')} <small>· ${sv.total} הצבעות</small></p>`}
       if(mt.tid&&mt.nc)rows.push(...arr(await dget(`/items/${dd.id}/ratings?topicId=${mt.tid}`)))}
-    const t2=(h1,m1,s1)=>[h1,m1,s1].some(v=>v!=null&&v!=='')?`${+h1||0}:${String(+m1||0).padStart(2,'0')}:${String(+s1||0).padStart(2,'0')}`:'';
+    const ok0=v=>v!=null&&v!==''&&+v>=0,t2=(h1,m1,s1)=>[h1,m1,s1].every(v=>v==null||v===''||+v>=0)&&[h1,m1,s1].some(v=>ok0(v)&&+v>0)?`${+h1||0}:${String(+m1||0).padStart(2,'0')}:${String(+s1||0).padStart(2,'0')}`:'';
     const tv=m.type==='tv',L=rows.filter(r=>r.triggerDescription||r.cueDescription||r.position1!=null||r.isRampant).slice(0,12);
-    if(L.length)h+=`<ul class="hist">${L.map(r=>{const when=[tv&&r.index1?`עונה ${r.index1}${r.index2?` פרק ${r.index2}`:''}`:'',t2(r.position1,r.position2,r.position3)?'בזמן \u2066'+t2(r.position1,r.position2,r.position3)+'\u2069':'',r.isRampant?'לאורך כל הסרט':''].filter(Boolean).join(' · ');
+    if(L.length)h+=`<ul class="hist">${L.map(r=>{const when=[tv&&+r.index1>0?`עונה ${r.index1}${+r.index2>0?` פרק ${r.index2}`:''}`:'',t2(r.position1,r.position2,r.position3)?'בזמן \u2066'+t2(r.position1,r.position2,r.position3)+'\u2069':'',r.isRampant?'לאורך כל הסרט':''].filter(Boolean).join(' · ');
       const txt=r.triggerDescription||r.cueDescription||'';return `<li>${when?`<b>${esc(when)}</b>${txt?' - ':''}`:''}${txt?`<span data-trh="${esc(txt)}" dir="auto">${esc(txt)}</span>`:''}</li>`}).join('')}</ul>`;
     box.innerHTML=h||'<p class="note" style="margin:4px 0">אין פירוט נוסף מהקהילה.</p>';trHe(box);
   }catch(e){box.innerHTML=`<p class="note" style="margin:4px 0">${e.message==='limit'?'נגמרו הבדיקות להיום.':'לא הצלחתי לטעון פרטים.'}</p>`}
@@ -1624,6 +1624,8 @@ const ddHe=t=>DDHE?.[String(t).toLowerCase().trim().replace(/[?.]$/,'')]||'';
 async function tr(t){
   const dh=ddHe(t);if(dh)return dh;
   if(trCache[t])return trCache[t];let out='';
+  try{const r=await fetch('/.netlify/functions/tr?q='+encodeURIComponent(t));if(r.ok)out=(await r.json()).t||''}catch(e){}
+  if(!out)
   try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=iw&dt=t&q='+encodeURIComponent(t));const j=await r.json();out=(j[0]||[]).map(x=>x[0]).join('')}catch(e){}
   if(!out)try{const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|he&q='+encodeURIComponent(t.slice(0,480)));const j=await r.json();if(j.responseStatus==200)out=j.responseData?.translatedText||''}catch(e){}
   if(out){trCache[t]=out;trSave()}return out;
