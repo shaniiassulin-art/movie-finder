@@ -79,6 +79,8 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .inf{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-inline-start:4px;border:0;background:none;color:var(--mute);cursor:pointer;vertical-align:middle;padding:0;opacity:.85}.inf svg{width:14px;height:14px;display:block}
 .tip{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:var(--chip);color:var(--ink);font-size:13px;line-height:1.5}
 .quota{margin:0 0 14px;margin-inline-end:52px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);color:var(--ink)}
+#reload.spinning svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 4px 16px #0004}
 .srow{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.srow small{color:var(--mute)}.sic{font-size:17px;line-height:1.3;width:20px;flex:none;text-align:center}.sic.bad{color:#b3261e}.sic.ok{color:#2e7d32}
 .nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
@@ -220,14 +222,10 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
 <div class="wrap">
   <form class="panel" id="f">
     <section class="blk">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-t="ai" aria-selected="true">מה בא לי</button>
-        <button type="button" role="tab" data-t="sim" aria-selected="false">דומה ל…</button>
-        <button type="button" role="tab" data-t="name" aria-selected="false">לפי שם</button>
-      </div>
       <div class="tp" data-t="ai">
-        <textarea class="field" id="ai" rows="2" placeholder="למשל: סרט קליל ומצחיק בלי עצב"></textarea>
-        <button type="button" class="go sm" id="aiGo">חפשי לפי התיאור</button>
+        <textarea class="field" id="ai" rows="3" placeholder="שם של סרט או סדרה · &quot;דומה ל...&quot; ושם שאהבת · או תיאור: קומדיה קלילה בלי עצב, סדרה קוריאנית לבינג"></textarea>
+        <input id="sim" type="hidden"><input id="q" type="hidden">
+        <button type="button" class="go sm" id="aiGo">חיפוש</button>
         <div id="aiSum" class="aisum" hidden></div>
         <details class="how"><summary>איך זה עובד?</summary>
       <p>מילים בתיאור הופכות לסינון, שמופיע למטה ואפשר לשנות:</p>
@@ -243,15 +241,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       </ul>
     </details>
       </div>
-      <div class="tp" data-t="sim" hidden>
-        <input class="field" id="sim" type="search" placeholder="סרט או סדרה שאהבת, למשל: Friends" autocomplete="off">
-        <button type="button" class="go sm" id="simGo">חפשי דומים</button>
-        <p class="hint">לפי ההמלצות של TMDB, עם הסינון שלך.</p>
-      </div>
-      <div class="tp" data-t="name" hidden>
-        <input class="field" id="q" type="search" placeholder="למשל: Paddington או שטיסל" autocomplete="off">
-        <button type="button" class="go sm" id="qGo">חפשי לפי שם</button>
-      </div>
+
     </section>
 
     <section class="blk">
@@ -599,8 +589,6 @@ async function similarTo(){
     if(!visCount)$('#list').insertAdjacentHTML('afterbegin','<p class="empty">אף כותר דומה לא עבר את הסינון.</p>');
   }catch(e){if(my===runId){$('#prog').hidden=true;busy2=false;setStatus('משהו השתבש בחיפוש. נסי שוב.',true)}}
 }
-$('#simGo').onclick=()=>{document.activeElement?.blur?.();similarTo()};
-$('#sim').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();similarTo()}});
 
 /* ---------- free-text description -> filters (a phrase dictionary, not AI) ---------- */
 const NEG=/(^|\s)(בלי|ללא|לא|אין|בלא|ולא|ובלי|וללא)\s+(\S+\s+)?$/;
@@ -675,10 +663,21 @@ async function fromText(){
   save();renderFilters();renderType();renderProv();renderGenres();renderKw();
   const box=$('#aiSum');box.hidden=false;
   box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('')+(said.length<2?'<span class="note">לא זיהיתי הרבה - נסי מילים כמו מצחיק, רומנטי, קצר, קוריאני.</span>':'');
+  if(!said.length){box.hidden=true;$('#q').value=raw;search(false);return} // nothing to understand: it's a name
   $('#q').value='';search(false);
 }
-$('#aiGo').onclick=()=>{document.activeElement?.blur?.();fromText()};
-$('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fromText()}});
+/* one search box: "דומה ל..." → similar titles; a known title name → name search; otherwise a description */
+const normT=t=>String(t||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[^a-z0-9א-ת]+/g,' ').trim();
+function searchGo(){
+  const raw=$('#ai').value.trim();if(!raw)return;document.activeElement?.blur?.();
+  const sim=/^\s*(דומה ל|דומים ל|כמו |בסגנון |משהו כמו |בדומה ל)\s*(.+)$/.exec(raw);
+  if(sim){$('#sim').value=sim[2].replace(/^["'״]|["'״]$/g,'').trim();similarTo();return}
+  const n=normT(raw);
+  if(n&&n.split(' ').length<=6&&CAT?.items?.some(x=>normT(x.t)===n||normT(x.o)===n)){$('#q').value=raw;search(false);return}
+  fromText();
+}
+$('#aiGo').onclick=searchGo;
+$('#ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();searchGo()}});
 
 /* ---------- daily catalog (built every night by a GitHub Action, see scripts/build-catalog.mjs) ---------- */
 let CAT=null,DDB=null,AIDB=null,DUBDB=null,ILDB=null,VIRAL=null,YT=null,TT=null,TTREC=null,WTREND=null,CATMAP=new Map(),localArr=[],localIdx=0,cachedDD=new Set();
@@ -1058,7 +1057,7 @@ async function dddFetch(m){
   return{t:Date.now(),id:it.id,s,meta:ddMeta(d)};
 }
 const dbStats=v=>v[1].map(e=>Array.isArray(e)?[DDB.topics[e[0]],e[1],e[2]]:[DDB.topics[e],1,0]);
-const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];const t=v&&v[2]?v[2]*864e5:Date.parse(DDB.updated||0)||0;return v===0?{t,none:true}:{t,id:v[0],s:dbStats(v),db:true}};
+const dddFromDB=k=>{if(!DDB||!(k in DDB.items))return null;const v=DDB.items[k];const t=v&&v[2]?v[2]*864e5:Date.parse(DDB.updated||0)||0;return v===0?{t,none:true}:{t,id:v[0],s:dbStats(v),db:true,meta:v[3]?Object.fromEntries(v[3].map(i=>[DDB.topics[i],{nc:1}])):null}};
 /* Only already-known results are used during a search (nightly file or this device's cache).
    A live check, which uses the monthly quota, runs only when a title's card is opened. */
 function dddQueue(m,live){
@@ -1418,6 +1417,9 @@ function quotaBox(m){
   if(!L.length)return'';
   return `<div class="quota"><p style="margin:0 0 6px"><b>⛔ נגמרה המכסה - חלק מהמידע חסר</b></p><ul class="hist">${L.map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div>`;
 }
+/* is there anything behind "פרטים"? (from the live check, the nightly data, or one lookup when the card opens) */
+const hasDet=(dd,n)=>{const x=dd?.meta?.[n];return !!x&&((x.nc||0)>0||(x.sev?.total||0)>0)};
+async function ddMetaLoad(m){const dd=m.ddd;if(!dd?.id||dd.meta||dd.metaLoading)return;dd.metaLoading=true;try{dd.meta=ddMeta(await dget('/items/'+dd.id))}catch(e){}dd.metaLoading=false;if(openKey===m.key)renderDet(m)}
 /* details of one community topic: how severe people rated it, and their comments with the time in the film (Does The Dog Die ratings) */
 const SEVHE={mild:'קל',moderate:'בינוני',severe:'חמור',none:'בלי',low:'נמוך',medium:'בינוני',high:'גבוה',extreme:'קיצוני'};
 async function ddDetails(m,b){
@@ -1426,7 +1428,7 @@ async function ddDetails(m,b){
   box.hidden=false;b.textContent='סגירה';box.innerHTML='<span class="spin"></span>';
   try{
     const dd=m.ddd||{};if(!dd.id){box.textContent='אין פרטים.';return}
-    if(!dd.meta){const d=await dget('/items/'+dd.id);dd.meta=ddMeta(d)}
+    if(!dd.meta||!Object.values(dd.meta).some(x=>x.tid)){const d=await dget('/items/'+dd.id);dd.meta=ddMeta(d)}
     const names=b.closest('li').querySelector('.av1')?.dataset.ts?JSON.parse(b.closest('li').querySelector('.av1').dataset.ts):[b.dataset.t];
     let h='';const rows=[];
     for(const n of names){const mt=dd.meta[n];if(!mt)continue;
@@ -1540,7 +1542,7 @@ function renderDet(m){
   else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
-      (ddList.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${ddList.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}${ddHe(n)&&st.autoTr?'':' dir="auto"'}>${st.autoTr&&ddHe(n)?esc(ddHe(n)):esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button> <button type="button" class="dd1" data-t="${esc(n)}">פרטים</button><div class="ddx" hidden></div></li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
+      (ddList.length?`<p class="note" style="margin-top:8px">מה הקהילה סימנה:</p><button type="button" class="trb" id="trb" aria-pressed="${!!st.autoTr}">${st.autoTr?'הצגת המקור באנגלית':'תרגום לעברית'}</button><ul class="warns">${ddList.map(([n,y,no])=>`<li class="${badSet.has(n)?'bad':''}"><span${trA(n)}${ddHe(n)&&st.autoTr?'':' dir="auto"'}>${st.autoTr&&ddHe(n)?esc(ddHe(n)):esc(n)}</span>${dd.db||(y===1&&no===0)?'':` <small>(${y}/${no})</small>`} <button type="button" class="av1" data-t="${esc(n)}" aria-pressed="${st.avoidT.includes(n)}">${st.avoidT.includes(n)?'✓ נמנעת':'להימנע'}</button> ${hasDet(dd,n)?`<button type="button" class="dd1" data-t="${esc(n)}">פרטים</button><div class="ddx" hidden></div>`:''}</li>`).join('')}</ul>`:'<p class="note">הקהילה לא סימנה אף טריגר.</p>')}
   if(keys.ddd&&dd&&!dd.loading&&!dd.unchecked){
     const kwl=m.kw||[],x=CATMAP.get(m.key),rdl=x&&x.r&&CAT.rd?x.r.map(i=>CAT.rd[i]):[],a=AIDB?.items?.[m.key];
     const aiYes=a?AIDB.cats.map((c,i)=>a[1][i]==='y'?(GROUPS.find(g=>g.id===c)||{he:c}).he:'').filter(Boolean):[];
@@ -1608,6 +1610,7 @@ function renderDet(m){
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
   for(const b of document.querySelectorAll('#det .dd1'))b.onclick=()=>ddDetails(m,b);
+  if(m.ddd?.id&&!m.ddd.meta&&keys.ddd)ddMetaLoad(m);
   for(const b of document.querySelectorAll('#det .av1'))b.onclick=()=>{const all=b.dataset.ts?JSON.parse(b.dataset.ts):[b.dataset.t];const on=st.avoidT.includes(all[0]);for(const t of all)if(st.avoidT.includes(t)===on)toggleAvoidT(t);renderDet(m)};
   if(st.autoTr)applyTr();
   trHe($('#det'));
@@ -1659,7 +1662,12 @@ function openSettings(){let srv=0,own=0;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
-$('#reload').onclick=()=>location.reload();
+/* refresh: the icon spins, and after the reload everything comes back – results, scroll position and the open card */
+$('#reload').onclick=()=>{$('#reload').classList.add('spinning');SS.set('mf_reload',{y:scrollY,open:openKey||'',t:Date.now()});saveResults?.();setTimeout(()=>location.reload(),250)};
+function afterReload(){const rl=SS.get('mf_reload',null);if(!rl||Date.now()-rl.t>60e3)return;sessionStorage.removeItem('mf_reload');
+  const want=rl.y||0;for(const ms of[300,900,1800,3000])setTimeout(()=>{if(Math.abs(scrollY-want)>40&&document.body.scrollHeight>want)scrollTo(0,want)},ms);
+  setTimeout(()=>{if(rl.open){const m=store.get(rl.open);if(m)openDet(m)}
+    const t=document.createElement('div');t.className='toast';t.textContent='עודכן ✓';document.body.appendChild(t);setTimeout(()=>t.remove(),1800)},700)}
 
 /* "!" next to every filter: which source it checks and what exactly */
 const TIPS={
@@ -1731,12 +1739,7 @@ $('#shareFriend').onclick=()=>shareUrl(location.origin+location.pathname,'מה �
 $('#shareOwner').onclick=()=>shareUrl(location.origin+location.pathname+'#owner='+encodeURIComponent(OWNER_T),'מה רואים הערב? - בעלים');
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
   $('#kT').value=k.tmdb||'';$('#kD').value=k.ddd||'';$('#kO').value=k.omdb||'';$('#kS').value=k.sa||'';$('#kM').value=k.mdb||'';$('#kV').value=k.tv||'';if(k.presets){presets=Object.assign(presets,k.presets);LS.set('mf_presets',presets);renderPresets()}if(k.list||k.seen){Object.assign(lib.list,k.list||{});Object.assign(lib.seen,k.seen||{});saveLib()}$('#bkMsg').textContent='שוחזר. ללחוץ על שמירה.'}catch(e){$('#bkMsg').textContent='הקוד לא תקין.'}};
-for(const b of document.querySelectorAll('.tabs [role=tab]'))b.onclick=()=>{
-  for(const x of document.querySelectorAll('.tabs [role=tab]'))x.setAttribute('aria-selected',x===b);
-  for(const p of document.querySelectorAll('.tp'))p.hidden=p.dataset.t!==b.dataset.t;
-  const inp=document.querySelector(`.tp[data-t="${b.dataset.t}"] .field`);if(inp)inp.focus()};
-$('#qGo').onclick=()=>{if(!$('#q').value.trim())return;document.activeElement?.blur?.();search(false)};
-$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qGo').click()}});
+
 /* ---------- saved filters (kept on this device until deleted) ---------- */
 const PRESET_KEYS=['type','prov','genres','noGenres','gAnd','cert','score','votes','sort','rent','onlyIL','cine','lang','yFrom','yTo','runtime','anim','noKids','avoid','avoidT','hideU','hideSeen','dubOnly','viral','wtrend','binge','kw'];
 let presets=LS.get('mf_presets',{});
@@ -1783,7 +1786,7 @@ renderFilters();renderAvoidT();renderKw();$('#bingeBox').hidden=st.type!=='tv';
 SRVP.then(()=>{
 if(localStorage.getItem('mf_role_note')){localStorage.removeItem('mf_role_note');setTimeout(()=>setStatus(SRV.owner?'המכשיר הזה מוגדר כבעלים - בלי הגבלות.':'קישור הבעלים לא תקין.',!SRV.owner),600)}
 if(keys.sa)loadTops().then(redrawAll).catch(()=>{});
-if(keys.tmdb)loadLists().then(ok=>{if(ok)CATP.then(restoreResults)});else{openSettings()}
+if(keys.tmdb)loadLists().then(ok=>{if(ok)CATP.then(()=>{restoreResults();afterReload()})});else{openSettings()}
 });
 }
 </script>

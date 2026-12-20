@@ -202,7 +202,10 @@ if (DDD) {
       if (!it) { db.items[x.k] = 0; continue; }
       const d = await get('/items/' + it.id);
       // keep only warnings the community confirmed (more yes than no votes), as topic numbers, to keep the file small
-      db.items[x.k] = [it.id, (d?.topicItemStats || []).filter((s) => (s.yesSum || 0) > (s.noSum || 0)).map((s) => topicId(s.topicName || s.topic?.name || '')), DAY];
+      const yes = (d?.topicItemStats || []).filter((s) => (s.yesSum || 0) > (s.noSum || 0));
+      // 4th field: topics that have community details (comments or severity votes), so the site shows "פרטים" only there
+      const det = yes.filter((s) => (s.numComments || 0) > 0 || (s.severity?.total || 0) > 0).map((s) => topicId(s.topicName || s.topic?.name || ''));
+      db.items[x.k] = [it.id, yes.map((s) => topicId(s.topicName || s.topic?.name || '')), DAY, det];
     } catch (e) { console.warn('DDD stop:', e.message); break; }
   }
   db.updated = new Date().toISOString(); db.format = 'yes-only';
