@@ -370,6 +370,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <div id="shareBox" hidden>
         <button type="button" class="more" id="shareFriend" style="margin:0 0 8px">שיתוף עם חבר</button>
         <p class="hint" style="margin:0 0 12px">רשימה משלו. בלי בדיקת דיבוב בזמן אמת ובלי חיפוש באתרי השירותים הישראליים (רואה מה שנבדק בלילה). עד 20 בדיקות תכנים חדשות ביום.</p>
+        <button type="button" class="more" id="asFriend" style="margin:0 0 8px">לראות את האתר כמו חבר</button>
         <button type="button" class="more" id="shareOwner" style="margin:0 0 8px">קישור בעלים - רק למכשירים שלך</button>
         <p class="hint" style="margin:0">בלי הגבלות. לא לשלוח לאחרים.</p>
       </div>
@@ -447,7 +448,9 @@ const langName=c=>{try{return langNames?.of(c)||c}catch(e){return c}};
 /* owner link (#owner=…): marks this phone as the owner's – no limits. Everyone else is a friend. */
 (()=>{const m=/[#&]owner=([A-Za-z0-9_-]{10,64})/.exec(location.hash);if(!m)return;localStorage.setItem('mf_owner',m[1]);localStorage.setItem('mf_role_note','owner');history.replaceState(null,'',location.pathname+location.search)})();
 if(!localStorage.getItem('mf_vid'))localStorage.setItem('mf_vid',Math.random().toString(36).slice(2)+Date.now().toString(36));
-const OWNER_T=localStorage.getItem('mf_owner')||'';
+/* 'view as a friend' (owner only, this tab only): the owner code is simply not sent */
+const AS_FRIEND=sessionStorage.getItem('mf_asFriend')==='1';
+const OWNER_T=AS_FRIEND?'':(localStorage.getItem('mf_owner')||'');
 const srvHeaders=()=>Object.assign({'X-Visitor':localStorage.getItem('mf_vid')||''},OWNER_T?{'X-Owner':OWNER_T}:{});
 /* invite link (#invite=…): brings the keys only - no list, no settings - and locks them on that phone */
 (()=>{const m=/[#&]invite=([^&]+)/.exec(location.hash);if(!m)return;
@@ -1600,7 +1603,8 @@ function openSettings(){let srv=0,own=0;
   $('#srvNote').textContent=lk?'המפתחות נעולים.':'המפתחות שמורים בשרת.';
   $('#lockBox').hidden=lk||!keys.tmdb||keys.tmdb==='@srv';
   $('#roleBox').hidden=!srvMode;
-  $('#roleTxt').textContent=SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)'+(OWNER_T?' · יש קוד בעלים במכשיר, אבל השרת לא אישר אותו':'');$('#shareBox').hidden=!SRV.owner;$('#ownerIn').hidden=!!SRV.owner;
+  $('#shareBox').hidden=!SRV.owner&&!AS_FRIEND;$('#asFriend').textContent=AS_FRIEND?'חזרה לתצוגת בעלים':'לראות את האתר כמו חבר';
+  $('#roleTxt').textContent=AS_FRIEND?'בעלים, בתצוגת חבר':SRV.owner?'בעלים - בלי הגבלות':'משתמש (חבר)'+(OWNER_T?' · יש קוד בעלים במכשיר, אבל השרת לא אישר אותו':'');$('#ownerIn').hidden=!!SRV.owner||AS_FRIEND;for(const el of $('#shareBox').children)if(el.id!=='asFriend')el.hidden=AS_FRIEND;
   $('#bkMsg').textContent='';$('#sheet').classList.add('on')}
 function closeSettings(){$('#sheet').classList.remove('on')}
 $('#gear').onclick=openSettings;
@@ -1671,6 +1675,7 @@ $('#invite').onclick=()=>{/* Streaming Availability stays out: its 100 requests 
 $('#lockKeys').onclick=()=>{if(!keys.tmdb)return;localStorage.setItem('mf_klock','1');openSettings();$('#bkMsg').textContent='המפתחות נעולים במכשיר הזה.'};
 const shareUrl=(u,title)=>{if(navigator.share)navigator.share({title,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>{$('#bkMsg').textContent='הקישור הועתק.'})};
 $('#ownerOk').onclick=()=>{const v=$('#ownerCode').value.trim(),m=/(?:owner=)?([A-Za-z0-9_-]{10,64})$/.exec(v);if(!m)return;localStorage.setItem('mf_owner',m[1]);localStorage.setItem('mf_role_note','owner');location.reload()};
+$('#asFriend').onclick=()=>{AS_FRIEND?sessionStorage.removeItem('mf_asFriend'):sessionStorage.setItem('mf_asFriend','1');location.reload()};
 $('#shareFriend').onclick=()=>shareUrl(location.origin+location.pathname,'מה רואים הערב?');
 $('#shareOwner').onclick=()=>shareUrl(location.origin+location.pathname+'#owner='+encodeURIComponent(OWNER_T),'מה רואים הערב? - בעלים');
 $('#imp').onclick=()=>{try{const t=$('#impTxt').value.trim().replace(/^MF1:/,'');const k=JSON.parse(decodeURIComponent(escape(atob(t))));
