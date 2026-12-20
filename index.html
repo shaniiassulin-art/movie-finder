@@ -463,7 +463,9 @@ const API='/.netlify/functions/api';let SRV={};
 const SRVP=fetch(API+'?s=status&t='+Date.now(),{headers:srvHeaders(),cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{SRV=j||{};
   for(const[k,s]of[['tmdb','tmdb'],['omdb','omdb'],['ddd','ddd'],['sa','sa'],['mdb','mdb'],['tv','tavily']])if(SRV[s])keys[k]='@srv';
   /* friends: no live dub checks and no live search on the Israeli services' sites */
-  if(SRV.tmdb&&!SRV.owner){if(keys.sa==='@srv')keys.sa='';if(keys.tv==='@srv')keys.tv=''}
+  if(SRV.tmdb&&!SRV.owner){if(keys.sa==='@srv')keys.sa='';if(keys.tv==='@srv')keys.tv='';
+    /* history (site-wide and per card) is for the owner only */
+    $('#news').hidden=true;$('#mine').style.gridColumn='1/-1'}
   /* a key the server has is not needed on this phone any more: remove the old browser copy */
   const own=Object.fromEntries(Object.entries(LS.get('mf_keys',{})).filter(([k,v])=>v&&keys[k]!=='@srv'));
   if(Object.keys(own).length)LS.set('mf_keys',own);else{localStorage.removeItem('mf_keys');localStorage.removeItem('mf_klock')}
@@ -1557,7 +1559,7 @@ function renderDet(m){
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
       ${isViral(m.key)?sec('למה מסומן "פופולרי בטיקטוק"',`<ul class="hist">${ttWhy(m.key).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`):''}
-      ${sec('היסטוריית עדכונים',histBox(m))}
+      ${SRV.tmdb&&!SRV.owner?'':sec('היסטוריית עדכונים',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
