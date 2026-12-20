@@ -752,7 +752,7 @@ function localCandidates(q){
   const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},x.k.startsWith('tv:')?'tv':'movie'),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
   return arr.map(x=>[sc(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 }
-const fromCat=x=>{const[type,id]=x.k.split(':');const m=makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type);if(x.w)m.kw=kwOf(x);return m};
+const fromCat=x=>{const[type,id]=x.k.split(':');const m=makeItem({id:+id,title:x.t,name:x.t,original_title:x.o||x.t,release_date:x.y?x.y+'-01-01':'',vote_average:x.v,vote_count:x.n,poster_path:x.p,original_language:x.l,genre_ids:x.g},type);if(x.w)m.kw=kwOf(x);if(x.d?.rt)m.rt=x.d.rt;return m};
 
 /* ---------- search ---------- */
 function discoverParams(pg){
@@ -1300,6 +1300,8 @@ function subs(w){
 }
 
 /* ---------- card ---------- */
+/* 169 → "2 ש' 49 ד'" */
+const dur=n=>n>=60?`${Math.floor(n/60)} ש'${n%60?` ${n%60} ד'`:''}`:`${n} דק'`;
 function draw(m){
   if(openKey===m.key)renderDet(m);
   const el=document.getElementById(cid(m));if(!el)return;
@@ -1332,7 +1334,7 @@ function draw(m){
   const tp=tops?.[m.key];if(tp)tags=tp.map(x=>`<span class="t ok">#${x.rank} בטופ 10 של ${esc(x.svc)}</span>`).join('')+tags;
   el.innerHTML=`<div class="pw">${m.poster?`<img class="pb" src="${IMG(m.poster,'w92')}" alt="" aria-hidden="true" loading="lazy"><img class="po" src="${IMG(m.poster,'w185')}" alt="" loading="lazy">`:'<div class="po"></div>'}</div>
     <div class="bd"><span class="rk">#${m.rank||''}</span><h3>${esc(m.title)}</h3>
-    <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}${m.type==='tv'&&m.d?.number_of_seasons?` · ${m.d.number_of_seasons} עונות${m.d.status==='Ended'?' · הסתיימה':m.d.status==='Returning Series'?' · עוד ממשיכה':''}`:''}</div>
+    <div class="sub">${m.type==='tv'?'סדרה · ':''}${m.orig&&m.orig!==m.title?esc(m.orig)+' · ':''}${esc(m.year)}${m.rt?' · '+dur(m.rt)+(m.type==='tv'?' לפרק':''):''}${m.type==='tv'&&m.d?.number_of_seasons?` · ${m.d.number_of_seasons} עונות${m.d.status==='Ended'?' · הסתיימה':m.d.status==='Returning Series'?' · עוד ממשיכה':''}`:''}</div>
     <div class="scs">${sc.join('')}</div>${pv}
     ${tags?`<div class="tags">${tags}</div>`:''}
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
@@ -1480,8 +1482,8 @@ function ilBox(m){
 function renderDet(m){
   const d=m.d||{},tv=m.type==='tv',h=hits(m),w=subs(m.watch),o=m.omdb||{},dd=m.ddd;
   const meta=[tv?'סדרה':'סרט',m.year,
-    tv?(d.number_of_seasons?`${d.number_of_seasons} עונות · ${d.number_of_episodes||'?'} פרקים`:''):(d.runtime?`${d.runtime} דק'`:''),
-    tv&&d.episode_run_time?.[0]?`${d.episode_run_time[0]} דק' לפרק`:'',m.cert,m.lang?langName(m.lang):'',
+    tv?(d.number_of_seasons?`${d.number_of_seasons} עונות · ${d.number_of_episodes||'?'} פרקים`:''):(d.runtime?dur(d.runtime):''),
+    tv&&d.episode_run_time?.[0]?`${dur(d.episode_run_time[0])} לפרק`:'',m.cert,m.lang?langName(m.lang):'',
     tv&&d.status?({'Returning Series':'עוד ממשיכה','Ended':'הסתיימה','Canceled':'בוטלה'}[d.status]||''):''].filter(Boolean).map(esc).join(' · ');
   const boxes=[`<div class="box"><span>TMDB</span><b>${m.vote.toFixed(1)}</b><small>${K(m.votes)} מדרגים</small></div>`];
   for(const r of o.r||[])boxes.push(`<div class="box"><span>${esc(RLAB[r.Source]||r.Source)}</span><b>${esc(String(r.Value).replace(/\/10+$/,''))}</b>${r.Source==='Internet Movie Database'&&o.votes?`<small>${esc(o.votes)} מדרגים</small>`:''}</div>`);
