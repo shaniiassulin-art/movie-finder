@@ -475,7 +475,9 @@ const SRVP=fetch(API+'?s=status&t='+Date.now(),{headers:srvHeaders(),cache:'no-s
   if(Object.keys(own).length)LS.set('mf_keys',own);else{localStorage.removeItem('mf_keys');localStorage.removeItem('mf_klock')}
   return SRV});
 const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path),{headers:srvHeaders()});
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:['sexscene','nudity','assault','violence'],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+/* "hide unchecked titles" only matters when something is marked to avoid */
+const hideUOn=()=>st.hideU&&(st.avoid.length>0||st.avoidT.length>0);
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:[],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
 const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr2',true)});
@@ -743,7 +745,7 @@ function localCandidates(q){
     if(DDB&&x.k in DDB.items){const v=DDB.items[x.k];if(v!==0){known=true;kws.push(...dbStats(v))}}
     else if(cachedDD.has(x.k))known=true;
     if(kws.length&&badOf(kws).bad.length)return false;
-    if(st.hideU&&!known)return false;
+    if(hideUOn()&&!known)return false;
     return true;
   });
   if(qn){const rel=x=>{const a=norm(x.t),b=norm(x.o||'');return (a===qn||b===qn?3:a.startsWith(qn)||b.startsWith(qn)?2:1)*1e6+Math.min(x.n,999999)};return arr.map(x=>[rel(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1])}
@@ -784,7 +786,7 @@ function makeItem(r,type){
 let buffer=[],visCount=0,checked=0,lastTotal=0,localMode=false;
 function readyFor(m){
   if(!m.det)return false;if(m.det!==true)return true;
-  if(keys.ddd&&!dddDown&&(st.avoid.length||st.avoidT.length||st.hideU)&&(!m.ddd||m.ddd.loading))return false;
+  if(keys.ddd&&!dddDown&&(st.avoid.length||st.avoidT.length)&&(!m.ddd||m.ddd.loading))return false;
   if(st.dubOnly&&dubState(m)==='pending')return false;
   if(m.wk&&m.wk.loading)return false;
   return true;
@@ -1331,7 +1333,7 @@ function draw(m){
     ${m.ov?`<p class="ov">${esc(m.ov)}</p>`:''}
     ${libBtns(m)}
     <div class="open">לכל הפרטים ›</div></div>`;
-  const gone=mode!=='mine'&&mode!=='hot'&&mode!=='cine'&&((st.hide&&h.bad.length>0)||(st.hideU&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw&&!hasInfo(m.key))||filteredOut(m));
+  const gone=mode!=='mine'&&mode!=='hot'&&mode!=='cine'&&((st.hide&&h.bad.length>0)||(hideUOn()&&!!d&&(d.none||d.unchecked||!!d.err)&&!m.kw&&!hasInfo(m.key))||filteredOut(m));
   el.classList.toggle('seen',!!lib.seen[m.key]);
   el.classList.toggle('flag',h.bad.length>0);el.classList.toggle('gone',gone);
   counts();
@@ -1630,7 +1632,7 @@ const TIPS={
   'אורך':'אורך סרט או פרק - TMDB.',
   'משנה':'TMDB.','עד שנה':'TMDB.',
   'ז\'אנרים':'TMDB.','בלי ז\'אנרים':'TMDB.',
-  'כותרים שעוד לא נבדקו':'כותר שאף מקור תוכן עוד לא בדק.',
+  'כותרים שעוד לא נבדקו':'כותר שאף מקור תוכן עוד לא בדק. פועל רק כשסימנת משהו ב"מה לא בא לי לראות".',
   'נושאים מהתיאור':'נושאים מהתיאור שכתבת - מילות מפתח של TMDB.',
   'מה שכבר צפיתי':'הסימון "צפיתי" שלך.',
   'מה לא בא לי לראות':'Does The Dog Die, ועדות סיווג ומילות מפתח של TMDB.'};
