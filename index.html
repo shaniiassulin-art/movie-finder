@@ -252,7 +252,7 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <span class="lbl">שירותי סטרימינג</span>
       <div class="dd" id="ddProv"></div>
       <div class="row">
-        <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">רק בישראל (סטרימינג או קולנוע)</option><option value="all">גם מחוץ לישראל</option><option value="cineIL">רק בקולנוע בישראל עכשיו</option><option value="cine">רק בקולנוע עכשיו (בעולם)</option></select></div>
+        <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">אפשר לראות בישראל</option><option value="all">גם מה שלא זמין בישראל</option><option value="cineIL">רק בקולנוע בישראל עכשיו</option><option value="cine">רק בקולנוע עכשיו (בעולם)</option></select></div>
         <div><label class="lbl" for="rent">סוג צפייה</label><select class="field" id="rent"><option value="0">מנוי וחינם</option><option value="1">גם השכרה</option></select></div>
         <div><label class="lbl" for="dubOnly">דיבוב לעברית</label><select class="field" id="dubOnly"><option value="0">לא משנה</option><option value="1">רק מדובב</option></select></div>
         <div><label class="lbl" for="viral">טיקטוק</label><select class="field" id="viral"><option value="0">לא משנה</option><option value="1">רק פופולריים בטיקטוק</option></select></div>
@@ -1672,7 +1672,7 @@ function afterReload(){const rl=SS.get('mf_reload',null);if(!rl||Date.now()-rl.t
 /* "!" next to every filter: which source it checks and what exactly */
 const TIPS={
   'שירותי סטרימינג':'TMDB (נתוני JustWatch). דיסני+ - לפי אירופה. סלקום, HOT, yes ופרטנר - חיפוש באתרים שלהם.',
-  'זמינות':'סטרימינג או קולנוע בישראל - TMDB.',
+  'זמינות':'"אפשר לראות בישראל" = בשירות שעובד בישראל (נטפליקס ישראל, דיסני+, אמזון, סלקום TV, HOT, yes ועוד) או בקולנוע. הקטלוג בישראל שונה מחו"ל. "גם מה שלא זמין בישראל" מוסיף כותרים שאין בשום שירות בישראל.',
   'סוג צפייה':'מנוי/חינם או השכרה - TMDB.',
   'דיבוב לעברית':'פסקול בעברית - Streaming Availability, ואם אין מידע JustWatch.',
   'טיקטוק':'כתבות על אדיטים או המלצות בטיקטוק מזכירות אותו, או אדיט עם 500 אלף לייקים.',
