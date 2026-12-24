@@ -252,7 +252,6 @@ ul.warns li.bad{color:var(--warn);font-weight:700}
       <span class="lbl">שירותי סטרימינג</span>
       <div class="dd" id="ddProv"></div>
       <div class="row">
-        <div><label class="lbl" for="notIL">זמינות</label><select class="field" id="notIL"><option value="only">אפשר לראות בישראל</option><option value="all">גם מה שלא זמין בישראל</option><option value="cineIL">רק בקולנוע בישראל עכשיו</option><option value="cine">רק בקולנוע עכשיו (בעולם)</option></select></div>
         <div><label class="lbl" for="rent">סוג צפייה</label><select class="field" id="rent"><option value="0">מנוי וחינם</option><option value="1">גם השכרה</option></select></div>
         <div><label class="lbl" for="dubOnly">דיבוב לעברית</label><select class="field" id="dubOnly"><option value="0">לא משנה</option><option value="1">רק מדובב</option></select></div>
         <div><label class="lbl" for="viral">טיקטוק</label><select class="field" id="viral"><option value="0">לא משנה</option><option value="1">רק פופולריים בטיקטוק</option></select></div>
@@ -467,10 +466,12 @@ const SRVP=fetch(API+'?s=status&t='+Date.now(),{headers:srvHeaders(),cache:'no-s
 const srvGet=(svc,path)=>fetch(API+'?s='+svc+'&p='+encodeURIComponent(path),{headers:srvHeaders()});
 /* "hide unchecked titles" only matters when something is marked to avoid */
 const hideUOn=()=>st.hideU&&(st.avoid.length>0||st.avoidT.length>0);
-const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:true,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:[],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
+/* availability is not a filter any more (its data misses titles on Israeli TV providers); the card warns instead */
+const noAvail=x=>{if(x){x.onlyIL=false;x.cine=''}return x};
+const DEF={type:'movie',prov:[],genres:[],noGenres:[],cert:'',score:'0',votes:'0',sort:'must',rent:false,onlyIL:false,lang:'',yFrom:'',yTo:'',runtime:'',anim:'',noKids:false,avoid:[],hide:true,hideU:true,hideSeen:false,dubOnly:false,cine:'',viral:false,wtrend:false,binge:'',kw:[],gAnd:false,avoidT:[]};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 try{localStorage.removeItem('mf_state')}catch(e){}
-const st=Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr2',true)});
+const st=noAvail(Object.assign({},DEF,SS.get('mf_state',{}),{autoTr:LS.get('mf_tr2',true)}));
 if(!['must','popularity','rating','new'].includes(st.sort)||!st.v2){st.sort='must';st.v2=1}
 const fixAvoid=o=>{if(Array.isArray(o.avoid)&&o.avoid.includes('sex'))o.avoid=[...new Set(o.avoid.flatMap(a=>a==='sex'?['sexscene','nudity']:[a]))]};fixAvoid(st);
 for(const k of['genres','noGenres','prov','avoid','avoidT','kw'])if(!Array.isArray(st[k]))st[k]=[];
@@ -546,7 +547,6 @@ function renderFilters(){
   renderType();
   $('#lang').innerHTML=LANGS.map(c=>`<option value="${c}">${c?esc(langName(c)):'כל השפות'}</option>`).join('');
   for(const id of['cert','score','votes','sort','lang','runtime','anim','yFrom','yTo','binge']){const el=$('#'+id);el.value=st[id];el.onchange=e=>{st[id]=e.target.value.trim();save();if(mode!=='search'||id==='cert')redrawAll()}}
-  $('#notIL').value=st.cine?(st.cine==='il'?'cineIL':'cine'):st.onlyIL?'only':'all';$('#notIL').onchange=e=>{const v=e.target.value;st.onlyIL=v==='only';st.cine=v==='cineIL'?'il':v==='cine'?'w':'';save();redrawAll()};
   st.hide=true;
   for(const id of['rent','noKids','hideU','hideSeen','dubOnly','viral','wtrend']){const el=$('#'+id);el.value=st[id]?'1':'0';el.onchange=e=>{st[id]=e.target.value==='1';save();if(id==='dubOnly')list.forEach(needDub);if(id!=='rent'&&id!=='noKids')redrawAll()}}
   if(st.lang||st.yFrom||st.yTo||st.runtime||st.votes!=='0'||st.score!=='0')$('#adv').open=true;
@@ -1326,6 +1326,7 @@ function draw(m){
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(WTREND?.items?.[m.key]){const old=(+m.year||9999)<=new Date().getFullYear()-2;tags+=`<span class="t ok">${old?'חזר לטרנד':'בטרנד עכשיו'}</span>`}
   {const cx=CATMAP.get(m.key);if(cx?.ci)tags+=`<span class="t ok">${cx.ci==='il'?'בקולנוע בישראל':'בקולנוע בעולם'}</span>`;else if(cx?.cu)tags+='<span class="t ok">בקרוב בקולנוע בישראל</span>'}
+  {const x=CATMAP.get(m.key);if(x&&!x.s.length&&!x.ci&&!x.cu&&!ILDB?.items?.[m.key]?.[1])tags+='<span class="t">לא נמצא בישראל</span>'}
   if(isViral(m.key))tags+='<span class="t ok">פופולרי בטיקטוק</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
@@ -1406,6 +1407,12 @@ function evText(e){
   }
   return e[1];
 }
+/* not found on any service in Israel: say so clearly – the data misses titles that are only on Israeli TV providers */
+function inIL(m){const x=CATMAP.get(m.key),w=m.watch||{};
+  return !!(x?.s?.length||x?.ci==='il'||x?.cu||(ILDB?.items?.[m.key]?.[1])||m.net?.svc?.length||['flatrate','free','ads','rent','buy'].some(k=>(w[k]||[]).length))}
+function notInIL(m){if(m.det!==true||inIL(m))return'';
+  const q=encodeURIComponent((m.title||'')+' '+(m.orig&&m.orig!==m.title?m.orig:''));
+  return `<div class="quota"><p style="margin:0 0 6px"><b>⚠ לא מצאתי את הכותר בשירותים בישראל</b></p><p style="margin:0">ייתכן שהוא בכל זאת בסלקום TV, HOT, yes, פרטנר או דיסני+ - כדאי לבדוק. <a href="https://www.justwatch.com/il/search?q=${q}" target="_blank" rel="noopener">JustWatch ישראל</a> · <a href="https://www.google.com/search?q=${q}+%D7%9C%D7%A6%D7%A4%D7%99%D7%99%D7%94" target="_blank" rel="noopener">חיפוש בגוגל</a></p></div>`}
 /* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
 function quotaBox(m){
   const L=[];
@@ -1594,7 +1601,7 @@ function renderDet(m){
         ${m.rank&&m.run===runId?`<p class="note">מקום ${m.rank} ברשימה הנוכחית (מיון לפי ${sortLab})</p>`:''}
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
         ${o.awards?`<p><b>פרסים:</b> <span dir="ltr"${trA(o.awards)}>${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
-      ${quotaBox(m)}
+      ${quotaBox(m)}${notInIL(m)}
       ${sec('איפה רואים בישראל',((c=>c?.ci==='il'?'<p><span class="yes">🎬 בקולנוע בישראל עכשיו</span></p>':c?.cu?'<p><span class="yes">🎬 בקרוב בקולנוע בישראל</span></p>':c?.ci?'<p>🎬 בקולנוע בעולם עכשיו (לא ברשימת הקולנוע בישראל)</p>':'')(CATMAP.get(m.key)))+(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?(ilAlt(m).length?'<p>לא נמצא בשירותי הסטרימינג הבינלאומיים, אבל ראו למטה.</p>':'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>'):'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`+ilBox(m))}
       ${sec('דיבוב וכתוביות',dub)}
       ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
@@ -1672,7 +1679,6 @@ function afterReload(){const rl=SS.get('mf_reload',null);if(!rl||Date.now()-rl.t
 /* "!" next to every filter: which source it checks and what exactly */
 const TIPS={
   'שירותי סטרימינג':'TMDB (נתוני JustWatch). דיסני+ - לפי אירופה. סלקום, HOT, yes ופרטנר - חיפוש באתרים שלהם.',
-  'זמינות':'"אפשר לראות בישראל" = בשירות שעובד בישראל (נטפליקס ישראל, דיסני+, אמזון, סלקום TV, HOT, yes ועוד) או בקולנוע. הקטלוג בישראל שונה מחו"ל. "גם מה שלא זמין בישראל" מוסיף כותרים שאין בשום שירות בישראל.',
   'סוג צפייה':'מנוי/חינם או השכרה - TMDB.',
   'דיבוב לעברית':'פסקול בעברית - Streaming Availability, ואם אין מידע JustWatch.',
   'טיקטוק':'כתבות על אדיטים או המלצות בטיקטוק מזכירות אותו, או אדיט עם 500 אלף לייקים.',
@@ -1757,7 +1763,7 @@ $('#presetSave').onclick=()=>{
 $('#presetName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#presetSave').click()}});
 $('#presetSel').onchange=()=>{
   const n=$('#presetSel').value;$('#presetDel').hidden=!n;if(!n)return;
-  Object.assign(st,JSON.parse(JSON.stringify(presets[n])));fixAvoid(st);save();
+  Object.assign(st,JSON.parse(JSON.stringify(presets[n])));fixAvoid(st);noAvail(st);save();
   renderFilters();renderType();renderProv();renderGenres();renderKw();renderAvoidT();
   $('#presetMsg').textContent=`הסינון "${n}" הופעל. לחצי "מצאי לי מה לראות".`;
 };
