@@ -1326,7 +1326,7 @@ function draw(m){
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(WTREND?.items?.[m.key]){const old=(+m.year||9999)<=new Date().getFullYear()-2;tags+=`<span class="t ok">${old?'חזר לטרנד':'בטרנד עכשיו'}</span>`}
   {const cx=CATMAP.get(m.key);if(cx?.ci)tags+=`<span class="t ok">${cx.ci==='il'?'בקולנוע בישראל':'בקולנוע בעולם'}</span>`;else if(cx?.cu)tags+='<span class="t ok">בקרוב בקולנוע בישראל</span>'}
-  {const x=CATMAP.get(m.key);if(x&&!x.s.length&&!x.ci&&!x.cu&&!ILDB?.items?.[m.key]?.[1])tags+='<span class="t">לא נמצא בישראל</span>'}
+  {const x=CATMAP.get(m.key);if(x&&!x.s.length&&!x.ci&&!x.cu&&!ILDB?.items?.[m.key]?.[1])tags+='<span class="t">לא נמצא במאגרים בישראל</span>'}
   if(isViral(m.key))tags+='<span class="t ok">פופולרי בטיקטוק</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
@@ -1412,7 +1412,7 @@ function inIL(m){const x=CATMAP.get(m.key),w=m.watch||{};
   return !!(x?.s?.length||x?.ci==='il'||x?.cu||(ILDB?.items?.[m.key]?.[1])||m.net?.svc?.length||['flatrate','free','ads','rent','buy'].some(k=>(w[k]||[]).length))}
 function notInIL(m){if(m.det!==true||inIL(m))return'';
   const q=encodeURIComponent((m.title||'')+' '+(m.orig&&m.orig!==m.title?m.orig:''));
-  return `<div class="quota"><p style="margin:0 0 6px"><b>⚠ לא מצאתי את הכותר בשירותים בישראל</b></p><p style="margin:0">ייתכן שהוא בכל זאת בסלקום TV, HOT, yes, פרטנר או דיסני+ - כדאי לבדוק. <a href="https://www.justwatch.com/il/search?q=${q}" target="_blank" rel="noopener">JustWatch ישראל</a> · <a href="https://www.google.com/search?q=${q}+%D7%9C%D7%A6%D7%A4%D7%99%D7%99%D7%94" target="_blank" rel="noopener">חיפוש בגוגל</a></p></div>`}
+  return `<div class="quota"><p style="margin:0 0 6px"><b>⚠ לא נמצא במאגרים בישראל</b></p><p style="margin:0">ייתכן שהוא בכל זאת בסלקום TV, HOT, yes, פרטנר או דיסני+ - כדאי לבדוק. <a href="https://www.justwatch.com/il/search?q=${q}" target="_blank" rel="noopener">JustWatch ישראל</a> · <a href="https://www.google.com/search?q=${q}+%D7%9C%D7%A6%D7%A4%D7%99%D7%99%D7%94" target="_blank" rel="noopener">חיפוש בגוגל</a></p></div>`}
 /* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
 function quotaBox(m){
   const L=[];
