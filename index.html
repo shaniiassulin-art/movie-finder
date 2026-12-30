@@ -139,6 +139,7 @@ details.adv>summary{font:700 16px Rubik,Arial,sans-serif;cursor:pointer;min-heig
 .sc small{font-weight:400;color:var(--mute)}
 .sc.c{background:transparent;border:1px solid var(--line)}
 .pv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.pv .pay{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pv img{width:32px;height:32px;border-radius:8px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .t{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--chip)}
@@ -1039,7 +1040,7 @@ async function omdb(m){
 }
 
 /* ---------- Does The Dog Die (free tier: 30 req/min) ---------- */
-const DDD='https://www.doesthedogdie.com/api/v3';let dq=[],busy=false,last=0,dddDown='';
+const DDD='https://www.doesthedogdie.com/api/v3';let dq=[],busy=false,dddDown='',dddWait=0;
 let viaProxy=location.protocol.startsWith('http');
 async function rawDdd(path){
   if(keys.ddd==='@srv')return srvGet('ddd',path);
@@ -1051,9 +1052,11 @@ async function rawDdd(path){
   return fetch(DDD+path,{headers:{'X-API-KEY':keys.ddd}});
 }
 async function dget(path){
-  const w=last+2100-Date.now();if(w>0)await sleep(w);last=Date.now();
-  let r;try{r=await rawDdd(path)}catch(e){throw new Error('blocked')}
-  if(r.status===429){const ra=+r.headers.get('Retry-After')||30;if(ra>120)throw new Error('limit');await sleep(ra*1000);return dget(path)}
+  /* up to 24 requests in any minute (their limit is 30), without pauses in between */
+  for(;;){const now=Date.now();dget.t=(dget.t||[]).filter(t=>now-t<6e4);if(dget.t.length<24)break;const w=dget.t[0]+6e4-now+50;dddWait=now+w;await sleep(w)}
+  dget.t.push(Date.now());dddWait=0;
+  let r;try{r=await Promise.race([rawDdd(path),sleep(15000).then(()=>{throw new Error('slow')})])}catch(e){throw new Error(e.message==='slow'?'slow':'blocked')}
+  if(r.status===429){const ra=+r.headers.get('Retry-After')||30;if(ra>120)throw new Error('limit');dddWait=Date.now()+ra*1000;await sleep(ra*1000);dddWait=0;return dget(path)}
   if(r.status===401)throw new Error('key');if(r.status===404)return null;if(!r.ok)throw new Error('http');return r.json();
 }
 const ddMeta=d=>Object.fromEntries((d?.topicItemStats||[]).map(x=>[x.topicName||x.topic?.name||'',{tid:x.topicId||x.topic?.id,nc:x.numComments||0,sev:x.severity||null}]));
@@ -1076,16 +1079,23 @@ function dddQueue(m,live){
   const best=[fromDB,c].filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0];
   if(best&&!(live&&Date.now()-(best.t||0)>14*864e5)){m.ddd=best;draw(m);return}
   if(!live){m.ddd={unchecked:true};draw(m);return}
-  if(dddDown){m.ddd={err:dddDown};draw(m);return}
-  m.ddd={loading:true};draw(m);dq.push(m);pump();
+  /* an older result stays on screen while a fresh one is fetched, and also if the refresh fails */
+  if(dddDown){m.ddStale=!!best;m.ddd=best||{err:dddDown};draw(m);return}
+  if(m.dBusy)return;
+  m.dBusy=Date.now();m.ddd=best||{loading:true};draw(m);dq.push(m);pump();
 }
+/* live wait text: says how long it usually takes, and counts down when the service asked to wait */
+const waitTxt=t0=>dddWait>Date.now()?`Does The Dog Die עמוס, ממשיכה בעוד ${Math.ceil((dddWait-Date.now())/1000)} שניות`:Date.now()-t0>8000?'בודקת תכנים… לוקח יותר מהרגיל, עוד כמה שניות':'בודקת תכנים… בדרך כלל עד 5 שניות';
+const waitHtml=t0=>`<p class="note"><span class="spin"></span><span class="dwait" data-t="${t0}">${waitTxt(t0)}</span></p>`;
+setInterval(()=>{for(const e of document.querySelectorAll('.dwait')){const t=waitTxt(+e.dataset.t);if(e.textContent!==t)e.textContent=t}},500);
+function dddRetry(m){dddDown='';m.ddd={unchecked:true};dddQueue(m,true)}
 async function pump(){
   if(busy)return;busy=true;
   while(dq.length){
-    const m=dq.shift();if(m.run!==runId&&m.key!==openKey){m.ddd=null;continue}
+    const m=dq.shift();if(m.run!==runId&&m.key!==openKey){m.dBusy=0;if(m.ddd?.loading)m.ddd={unchecked:true};continue}
     try{m.ddd=await dddFetch(m);LS.set('dd2:'+m.key,m.ddd)}
-    catch(e){m.ddd={err:e.message};if(['blocked','key','limit'].includes(e.message)){dddDown=e.message;for(const x of dq){x.ddd={err:e.message};draw(x)}dq=[]}}
-    draw(m);
+    catch(e){const fail=x=>{x.dBusy=0;if(!x.ddd||x.ddd.loading)x.ddd={err:e.message};else x.ddStale=true};fail(m);if(['blocked','key','limit'].includes(e.message)){dddDown=e.message;for(const x of dq){fail(x);draw(x)}dq=[]}}
+    m.dBusy=0;draw(m);
   }
   busy=false;
 }
@@ -1303,11 +1313,12 @@ function filteredOut(m){
   return false;
 }
 const tooOld=m=>st.cert&&m.cert&&AGE[m.cert]!=null&&AGE[m.cert]>AGE[st.cert];
-const DOWN={blocked:'האתר של DDD לא מאפשר גישה מהדפדפן - אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
+const DOWN={slow:'הבדיקה לא הסתיימה בזמן',blocked:'האתר של DDD לא מאפשר גישה מהדפדפן - אפשר לבדוק בקישור',key:'מפתח DDD לא תקין',limit:'נגמרה מכסת הבדיקות של DDD לחודש',http:'שגיאה בבדיקה'};
 const RLAB={'Internet Movie Database':'IMDb','Rotten Tomatoes':'Rotten Tomatoes','Metacritic':'Metacritic'};
 function subs(w){
-  const seen=new Set(),u=a=>(a||[]).filter(p=>!seen.has(p.provider_id)&&seen.add(p.provider_id));
-  return{sub:u([...(w?.flatrate||[]),...(w?.free||[]),...(w?.ads||[])]),rent:u(w?.rent),buy:u(w?.buy)};
+  const uq=(a,not=[])=>(a||[]).filter((p,i,A)=>A.findIndex(q=>q.provider_id===p.provider_id)===i&&!not.some(q=>q.provider_id===p.provider_id));
+  const sub=uq([...(w?.flatrate||[]),...(w?.free||[]),...(w?.ads||[])]);
+  return{sub,rent:uq(w?.rent,sub),buy:uq(w?.buy,sub)};
 }
 
 /* ---------- card ---------- */
@@ -1324,11 +1335,13 @@ function draw(m){
   if(m.cert)sc.push(`<span class="sc c">${esc(m.cert)}</span>`);
   if(m.mdb?.age)sc.push(`<span class="sc c">Common Sense ${esc(m.mdb.age)}+</span>`);
   let pv='';
-  if(m.watch){pv=`<div class="pv">${w.sub.map(p=>`<img src="${IMG(p.logo_path,'w92')}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`).join('')}${[...w.rent,...w.buy].length?`<span>${w.sub.length?'+ ':''}השכרה/קנייה</span>`:''}</div>`}
+  if(m.watch){const ic=p=>p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="${esc(p.provider_name)}" title="${esc(p.provider_name)}">`:`<span>${esc(p.provider_name)}</span>`;
+    const pay=subs({flatrate:[...w.rent,...w.buy]}).sub,lab=[w.rent.length?'השכרה':'',w.buy.length?'קנייה':''].filter(Boolean).join('/');
+    pv=`<div class="pv">${w.sub.map(ic).join('')}${pay.length?`<span class="pay"><span>${lab}:</span>${pay.map(ic).join('')}</span>`:''}</div>`}
   else if(m.det===true)pv='<div class="pv">לא זמין בסטרימינג בישראל כרגע</div>';
   let tags='';
   if(keys.ddd){
-    if(!d||d.loading)tags='<span class="t">בודקת תכנים…</span>';
+    if(!d||d.loading)tags='<span class="t"><span class="spin"></span>בודקת תכנים…</span>';
     else if(d.err)tags=`<span class="t">${esc(DOWN[d.err]||DOWN.http)}</span>`;
     else if((d.unchecked||d.none)&&!m.kw&&!hasInfo(m.key))tags=`<span class="t">${d.none?'אין מידע על תכנים':'תכנים: לא נבדק עדיין'}</span>`;
     else{tags=h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('');if(!h.bad.length&&st.avoid.length)tags+='<span class="t ok">✓ נקי ממה שסימנת</span>'}
@@ -1337,7 +1350,7 @@ function draw(m){
   else if(st.dubOnly&&mode!=='mine'&&dubState(m)==='pending')tags+='<span class="t">בודקת דיבוב…</span>';
   if(WTREND?.items?.[m.key]){const old=(+m.year||9999)<=new Date().getFullYear()-2;tags+=`<span class="t ok">${old?'חזר לטרנד':'בטרנד עכשיו'}</span>`}
   {const cx=CATMAP.get(m.key);if(cx?.ci)tags+=`<span class="t ok">${cx.ci==='il'?'בקולנוע בישראל':'בקולנוע בעולם'}</span>`;else if(cx?.cu)tags+='<span class="t ok">בקרוב בקולנוע בישראל</span>'}
-  {const x=CATMAP.get(m.key);if(x&&!x.s.length&&!x.ci&&!x.cu&&!ILDB?.items?.[m.key]?.[1])tags+='<span class="t">לא נמצא במאגרים בישראל</span>'}
+  {const x=CATMAP.get(m.key);if(x&&!x.ci&&!inIL(m))tags+='<span class="t">לא נמצא במאגרים בישראל</span>'}
   if(isViral(m.key))tags+='<span class="t ok">פופולרי בטיקטוק</span>';
   if(lib.seen[m.key])tags='<span class="t ok">✓ צפיתי</span>'+tags;
   if(mustScore({vote_average:m.vote,vote_count:m.votes},m.type)>=7.6)tags='<span class="t ok">חובה לראות</span>'+tags;
@@ -1370,7 +1383,7 @@ $('#list').onkeydown=e=>{if(e.key==='Enter'){const c=e.target.closest('.tk');if(
 
 /* ---------- detail sheet ---------- */
 async function openDet(m){
-  if(!m)return;openKey=m.key;$('#detBg').classList.add('on');document.body.classList.add('lock');
+  if(!m)return;openKey=m.key;m.dT0=Date.now();$('#detBg').classList.add('on');document.body.classList.add('lock');
   renderDet(m);$('#det').scrollTop=0;
   if(!m.started){m.started=true;m.run=runId;await enrich(m)}
   const i=dq.indexOf(m);if(i>0){dq.splice(i,1);dq.unshift(m)}
@@ -1427,7 +1440,7 @@ function notInIL(m){if(m.det!==true||inIL(m))return'';
 /* when a service's quota has run out, the card says so plainly: what is missing and when it comes back */
 function quotaBox(m){
   const L=[];
-  if(m.ddd?.err==='limit')L.push(['תכנים רגישים (Does The Dog Die)',SRV.tmdb&&!SRV.owner?'נגמרו הבדיקות היומיות לחברים. מוצג רק מה שנבדק בלילה. חוזר מחר.':'מוצג רק מה שנבדק בלילה. חוזר בתחילת החודש.']);
+  if(m.ddd?.err==='limit'||(m.ddStale&&dddDown==='limit'))L.push(['תכנים רגישים (Does The Dog Die)',SRV.tmdb&&!SRV.owner?'נגמרו הבדיקות היומיות לחברים. מוצג רק מה שנבדק בלילה. חוזר מחר.':'מוצג רק מה שנבדק בלילה. חוזר בתחילת החודש.']);
   if(m.sa?.err==='limit')L.push(['דיבוב וכתוביות (Streaming Availability)','מוצג מהבדיקה הלילית או מ-JustWatch. חוזר מחר.']);
   if(m.omdb?.err==='limit')L.push(['ציוני IMDb, ‏Rotten Tomatoes ו-Metacritic (OMDb)','חוזר מחר.']);
   if(m.mdb?.err==='limit')L.push(['ציוני Letterboxd, Trakt וגיל Common Sense (MDBList)','חוזר מחר.']);
@@ -1560,9 +1573,8 @@ function renderDet(m){
   const ddList=(()=>{const seen=new Set();return h.yes.filter(e=>!e[3]&&!seen.has(e[0])&&seen.add(e[0]))})();
   let warn='';
   if(!keys.ddd)warn='<p class="note">כדי לבדוק תכנים צריך מפתח Does The Dog Die בהגדרות.</p>';
-  else if(!dd||dd.loading)warn='<p class="note">בודקת תכנים…</p>';
-  else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}</p>`;
-  else if(dd.unchecked)warn='<p class="note"><span class="spin"></span>בודקת עכשיו…</p>';
+  else if(!dd||dd.loading||dd.unchecked)warn=waitHtml(m.dBusy||(m.dT0=m.dT0||Date.now()));
+  else if(dd.err)warn=`<p class="note">${esc(DOWN[dd.err]||DOWN.http)}${['limit','key'].includes(dd.err)?'':' <button type="button" class="tl" id="ddAgain">לנסות שוב</button>'}</p>`;
   else if(dd.none&&!m.kw&&!hasInfo(m.key))warn='<p class="note">אין עדיין מידע על הכותר הזה ב-DDD.</p>';
   else{const badSet=new Set(h.bad.flatMap(b=>b.f.map(x=>x[0])));
     warn=(h.bad.length?`<div class="tags">${h.bad.map(b=>`<span class="t bad">${esc(b.g.he)}</span>`).join('')}</div>`:st.avoid.length?'<div class="tags"><span class="t ok">✓ נקי ממה שסימנת</span></div>':'')+
@@ -1631,6 +1643,7 @@ function renderDet(m){
       ${SRV.tmdb&&!SRV.owner?'':sec('בדיקות ועדכונים',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
+  if($('#ddAgain'))$('#ddAgain').onclick=()=>dddRetry(m);
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
   for(const b of document.querySelectorAll('#det .ab'))b.onclick=()=>toggleLib(m,b.dataset.act);
   for(const b of document.querySelectorAll('#det .dd1'))b.onclick=()=>ddDetails(m,b);
