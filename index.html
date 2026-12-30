@@ -83,6 +83,7 @@ details.how ul{padding-inline-start:18px;margin:6px 0}
 .toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 4px 16px #0004}
 .srow{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.srow small{color:var(--mute)}.sic{font-size:17px;line-height:1.3;width:20px;flex:none;text-align:center}.sic.bad{color:#b3261e}.sic.ok{color:#2e7d32}
 .nrun{border-top:1px solid var(--line,#ddd);padding:10px 0}.nrun h3{margin:0 0 4px;font-size:16px}.nrun details{margin:4px 0}.nrun summary{cursor:pointer}.nrun li{margin:3px 0}.tl{background:none;border:0;padding:0;color:var(--acc,#7a1d2b);font:inherit;text-decoration:underline;cursor:pointer}
+.hrows{list-style:none;margin:0;padding:0;font-size:14px}.hrows li{border-top:1px solid var(--line,#ddd);padding:9px 0}.hrows li:first-child{border-top:0}.hh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.hh span,.hd{color:var(--mute);font-size:13px;white-space:nowrap}.hrows p{margin:3px 0 0}.hrows .no{color:var(--mute)}
 .hist{margin:0;padding:0 18px 0 0;font-size:14px}.hist li{margin:3px 0}
 .srcs{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}.srcs p{margin:4px 0}
 .presets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.presets .more{margin:0;padding:0 18px}
@@ -883,6 +884,17 @@ const cid=m=>'c_'+m.type+'_'+m.id;
 /* "must-watch" score: TMDB rating weighted by how many people rated it (Bayesian average) */
 function mustScore(r,type){const R=r.vote_average||0,v=r.vote_count||0,mm=type==='tv'?300:1500,C=6.6;return v/(v+mm)*R+mm/(v+mm)*C}
 
+/* Disney+ has no Israeli feed: it joins the regular provider icons (right after Netflix) when its Israeli site or the European catalog has the title */
+function addDisney(m){
+  if(m.det!==true)return;
+  const fl=m.watch?.flatrate||[],e=ILDB?.items?.[m.key];
+  const il=!!(e&&e[1].split(',').includes('disney'))||!!m.net?.svc?.includes('disney');
+  if(il&&m.dz)m.dz='il';
+  if(fl.some(p=>p.provider_id===337)||!(il||CATMAP?.get(m.key)?.ds))return;
+  m.dz=il?'il':'eu';
+  const i=fl.findIndex(p=>/^netflix/i.test(p.provider_name))+1;
+  m.watch={...(m.watch||{}),flatrate:[...fl.slice(0,i),{provider_id:337,provider_name:'Disney+',logo_path:CAT?.dzLogo||''},...fl.slice(i)]};
+}
 async function enrich(m){
   try{
     const tv=m.type==='tv';
@@ -897,8 +909,7 @@ async function enrich(m){
     else{const rd=d.release_dates?.results||[];m.cert=(rd.find(r=>r.iso_3166_1==='US')?.release_dates||[]).map(x=>x.certification).find(Boolean)||''}
     m.g=(d.genres||[]).map(x=>x.id);m.rt=d.runtime||d.episode_run_time?.[0]||0;
     m.watch=d['watch/providers']?.results?.IL||null;m.det=true;
-    {const x=CATMAP?.get(m.key),e=ILDB?.items?.[m.key],ok=e&&e[1].split(',').includes('disney');
-     if((x?.ds||ok)&&!(m.watch?.flatrate||[]).some(p=>p.provider_id===337)){m.watch=m.watch||{};m.watch.flatrate=[{provider_id:337,provider_name:ok?'Disney+ (נמצא באתר דיסני+ ישראל)':'Disney+ (לפי הקטלוג באירופה)',logo_path:CAT?.dzLogo||''},...(m.watch.flatrate||[])]}}
+    addDisney(m);
   }catch(e){m.det='err'}
   draw(m);afterDetails(m);
 }
@@ -1366,7 +1377,7 @@ async function openDet(m){
   if(!m.jw){jw(m).then(()=>draw(m))}
   if(keys.ddd&&(!m.ddd||m.ddd.unchecked||(m.ddd.t&&Date.now()-m.ddd.t>14*864e5)))dddQueue(m,true);
   if(!m.wk)wikiIL(m).then(()=>draw(m));
-  if(!m.net)netIL(m).then(()=>draw(m));
+  if(!m.net)netIL(m).then(()=>{addDisney(m);draw(m)});
   if(!m.sa){const d=saFromDB(m);if(d)m.sa=d;else if(keys.sa)sa(m).then(()=>draw(m))}
 }
 function closeDet(){openKey='';$('#detBg').classList.remove('on');document.body.classList.remove('lock')}
@@ -1460,21 +1471,27 @@ async function trHe(root){const els=[...root.querySelectorAll('[data-trh]')];let
 let HIST=null,histLoading=false;
 function loadHist(m){if(HIST||histLoading)return;histLoading=true;
   fetch('/data/history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:{}}).catch(()=>({items:{}})).then(j=>{HIST=j;histLoading=false;if(openKey===m.key)renderDet(m)})}
+/* one row per source: when it was last checked, and under it what was found or changed there */
 function histBox(m){
-  let h='';
-  if(!HIST){loadHist(m);h+='<p class="note"><span class="spin"></span>טוענת…</p>'}
-  else{const ev=HIST.items?.[m.key]||[];
-    h+=ev.length?`<ul class="hist">${ev.map(e=>`<li><b>${evDate(e[0])}</b> · ${evHtml(e)}</li>`).join('')}</ul>`:'<p class="note">לא נרשמו שינויים בכותר הזה מאז שהתחיל המעקב (16.12.2026).</p>'}
-  const x=CATMAP?.get(m.key),last=[];
-  if(x?.a)last.push(['נכנס למאגר',x.a]);
-  if(x?.kd)last.push(['מילות מפתח ותיאורי סיווג',x.kd]);
-  const dd=DDB?.items?.[m.key];if(dd&&dd[2])last.push(['Does The Dog Die',dd[2]]);
-  const ai=AIDB?.items?.[m.key];if(ai)last.push(['הערכת AI',ai[0]]);
-  const du=DUBDB?.items?.[m.key];if(du)last.push(['דיבוב',du[0]]);
-  const il=ILDB?.items?.[m.key];if(il)last.push(['אתרי השירותים הישראליים',il[0]]);
-  const tt=TT?.items?.[m.key];if(tt)last.push(['אדיטים בטיקטוק',tt[0]]);
-  if(last.length)h+=`<p class="note" style="margin-top:8px"><b>בדיקה אחרונה:</b> ${last.map(([n,d])=>`${esc(n)} ${evDate(d)}`).join(' · ')}</p>`;
-  return h;
+  if(!HIST){loadHist(m);return'<p class="note"><span class="spin"></span>טוענת…</p>'}
+  const k=m.key,x=CATMAP?.get(k),ev=HIST.items?.[k]||[],day=d=>d?Math.floor(new Date(d).getTime()/864e5):0;
+  const rows=[
+    ['זמינות וקולנוע',['new','gone','svc+','svc-','cine'],x?day(CAT?.updated):0],
+    ['דיבוב לעברית',['dub'],DUBDB?.items?.[k]?.[0]],
+    ['אתרי השירותים הישראליים',['il'],ILDB?.items?.[k]?.[0]],
+    ['Does The Dog Die',['ddd'],DDB?.items?.[k]?.[2]],
+    ['תיאורי תוכן רגיש',['kw'],x?.kd],
+    ['הערכת AI',['ai'],AIDB?.items?.[k]?.[0]],
+    ['טיקטוק וטרנדים',null,TT?.items?.[k]?.[0]]];
+  const known=new Set(rows.flatMap(r=>r[1]||[]));
+  /* the row's name already says which source it is */
+  const cut=t=>t.replace(/^(נבדק ב-Does The Dog Die: |הערכת AI: |נבדק דיבוב: |נבדק באתרים של [^:]*: |תיאורי תוכן רגיש - )/,'');
+  const h=rows.map(([n,types,chk])=>{
+    const L=ev.filter(e=>types?types.includes(e[1]):!known.has(e[1])).sort((a,b)=>b[0]-a[0]);
+    if(!chk&&!L.length)return'';
+    const at=Math.max(chk||0,L[0]?.[0]||0);
+    return `<li><div class="hh"><b><bdi>${n}</bdi></b><span>נבדק ${evDate(at)}</span></div>${L.length?L.map(e=>`<p>${L.length>1||e[0]!==at?`<span class="hd">${evDate(e[0])}</span> `:''}${cut(evHtml(e))}</p>`).join(''):'<p class="no">אין שינויים</p>'}</li>`}).join('');
+  return h?`<ul class="hrows">${h}</ul>`:'<p class="note">הכותר עוד לא נבדק.</p>';
 }
 /* site-wide history: data runs (data/sitelog.json) and site changes (data/changelog.json) */
 const RUNN={nightly:'בדיקה לילית (מאגר, Does The Dog Die, דיבוב, קולנוע, טרנדים)',gemini:'בדיקות AI (הערכת תוכן, אתרי שירותים ישראליים, רשימות טיקטוק)',trends:'עדכון טרנדים',edits:'עדכון רשימות טיקטוק',update:'עדכון'};
@@ -1506,10 +1523,10 @@ function ilBox(m){
   else h+='<p class="note"><span class="spin"></span>בודקת בוויקיפדיה העברית…</p>';
   const when=n?.db?` (בדיקה לילית, ${new Date(n.t).toLocaleDateString('he-IL')})`:'';
   if(!n&&!keys.tv)h+='<p class="note">עוד לא נבדק באתרי השירותים הישראליים.</p>';
-  else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
+  else if(!n||n.loading)h+='<p class="note"><span class="spin"></span>מחפשת באתרים של סלקום TV, ‏HOT, ‏yes ופרטנר…</p>';
   else if(n.err)h+=`<p class="note">${n.err==='key'?'מפתח Tavily לא תקין':n.err==='limit'?'נגמרה המכסה החודשית של Tavily':'החיפוש ברשת נכשל'}</p>`;
-  else if(n.svc?.length)h+=`<p><span class="yes">נמצא באתר של: ${esc(n.svc.map(k=>IL_HE[k]).join(', '))}${esc(when)}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul>`;
-  else h+=`<p class="note">לא נמצא באתרים של דיסני+ ישראל, סלקום TV, ‏HOT, ‏yes ופרטנר${esc(when)}.</p>`;
+  else if(n.prov?.length)h+=`<p><span class="yes">נמצא באתר של: ${esc(n.prov.join(', '))}${esc(when)}</span></p><ul class="note" style="padding-inline-start:18px">${n.found.filter(x=>svcOfUrl(x.url)!=='disney').map(x=>`<li>${esc(x.prov.join(', '))}: ${ext(x.url,esc(String(x.title||x.url).slice(0,70)))}</li>`).join('')}</ul>`;
+  else h+=`<p class="note">לא נמצא באתרים של סלקום TV, ‏HOT, ‏yes ופרטנר${esc(when)}.</p>`;
   return h;
 }
 function renderDet(m){
@@ -1522,7 +1539,7 @@ function renderDet(m){
   for(const r of o.r||[])boxes.push(`<div class="box"><span>${esc(RLAB[r.Source]||r.Source)}</span><b>${esc(String(r.Value).replace(/\/10+$/,''))}</b>${r.Source==='Internet Movie Database'&&o.votes?`<small>${esc(o.votes)} מדרגים</small>`:''}</div>`);
   for(const[l,v,n]of mdbBoxes(m))boxes.push(`<div class="box"><span>${esc(l)}</span><b>${esc(v)}</b>${n?`<small>${K(n)} מדרגים</small>`:''}</div>`);
   const sortLab={must:'סרטי החובה',popularity:'הפופולריים',rating:'המדורגים',new:'החדשים'}[st.sort];
-  const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`:'';
+  const prov=(lab,a)=>a.length?`<div class="wl"><em>${lab}</em>${a.map(p=>`<span>${p.logo_path?`<img src="${IMG(p.logo_path,'w92')}" alt="">`:''}<bdi>${esc(p.provider_name)}</bdi></span>`).join('')}</div>`:'';
   const TYP={subscription:'מנוי',free:'חינם',rent:'השכרה',buy:'קנייה',addon:'תוספת'};
   let dub='',S=m.sa;
   if(!keys.sa)dub=KLOCK()?'<p class="note">מידע הדיבוב מגיע מהבדיקה הלילית ומ-JustWatch.</p>':'<p class="note">אין מידע על דיבוב.</p>';
@@ -1602,7 +1619,7 @@ function renderDet(m){
         ${tops?.[m.key]?`<p>${tops[m.key].map(x=>`<span class="yes">מקום ${x.rank} בטופ 10 של ${esc(x.svc)} בישראל</span>`).join(' · ')}</p>`:''}
         ${o.awards?`<p><b>פרסים:</b> <span dir="ltr"${trA(o.awards)}>${esc(o.awards)}</span></p>`:''}${keys.omdb||keys.mdb?'':'<p class="note">ציונים נוספים יופיעו אחרי הוספת מפתח OMDb או MDBList.</p>'}`)}
       ${quotaBox(m)}${notInIL(m)}
-      ${sec('איפה רואים בישראל',((c=>c?.ci==='il'?'<p><span class="yes">🎬 בקולנוע בישראל עכשיו</span></p>':c?.cu?'<p><span class="yes">🎬 בקרוב בקולנוע בישראל</span></p>':c?.ci?'<p>🎬 בקולנוע בעולם עכשיו (לא ברשימת הקולנוע בישראל)</p>':'')(CATMAP.get(m.key)))+(m.watch?prov('מנוי / חינם',w.sub)+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?(ilAlt(m).length?'<p>לא נמצא בשירותי הסטרימינג הבינלאומיים, אבל ראו למטה.</p>':'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>'):'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`+ilBox(m))}
+      ${sec('איפה רואים בישראל',((c=>c?.ci==='il'?'<p><span class="yes">🎬 בקולנוע בישראל עכשיו</span></p>':c?.cu?'<p><span class="yes">🎬 בקרוב בקולנוע בישראל</span></p>':c?.ci?'<p>🎬 בקולנוע בעולם עכשיו (לא ברשימת הקולנוע בישראל)</p>':'')(CATMAP.get(m.key)))+(m.watch?prov('מנוי / חינם',w.sub)+(m.dz==='eu'?'<p class="note">דיסני+ מוצג לפי הקטלוג באירופה, כדאי לוודא באפליקציה.</p>':'')+prov('השכרה',w.rent)+prov('קנייה',w.buy):m.det===true?(ilAlt(m).length?'<p>לא נמצא בשירותי הסטרימינג הבינלאומיים, אבל ראו למטה.</p>':'<p>לא נמצא בשירותי הסטרימינג שהמאגרים עוקבים אחריהם.</p>'):'')+`<p class="note">סלקום TV, ‏HOT, ‏yes ופרטנר TV לא מופיעים במאגרים. לבדיקה אצלם: ${[['סלקום TV','סלקום tv'],['HOT','hot vod'],['yes','yes+'],['פרטנר TV','פרטנר tv']].map(([l,q])=>ext('https://www.google.com/search?q='+encodeURIComponent((m.title||'')+' '+q),l)).join(' · ')}</p>`+ilBox(m))}
       ${sec('דיבוב וכתוביות',dub)}
       ${sec('תכנים רגישים',(m.mdb?.age?`<p><b>Common Sense Media:</b> מתאים מגיל ${esc(m.mdb.age)}+</p>`:'')+warn)}
       ${sec('עלילה',m.ov?`<p>${esc(m.ov)}</p>`:o.plot?`<p dir="ltr" style="text-align:left"${trA(o.plot)}>${esc(o.plot)}</p>`:'')}
@@ -1611,7 +1628,7 @@ function renderDet(m){
       ${recs.length?sec('אם אהבת את זה',`<div class="recs">${recs.map(r=>`<button type="button" class="rec" data-id="${r.id}" data-t="${esc(r.media_type||m.type)}">${r.poster_path?`<img src="${IMG(r.poster_path,'w185')}" alt="" loading="lazy">`:'<i></i>'}${esc(r.title||r.name)}</button>`).join('')}</div>`):''}
       ${sec('קישורים',`<div class="lk">${L.join('')}</div>`)}
       ${isViral(m.key)?sec('למה מסומן "פופולרי בטיקטוק"',`<ul class="hist">${ttWhy(m.key).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`):''}
-      ${SRV.tmdb&&!SRV.owner?'':sec('היסטוריית עדכונים',histBox(m))}
+      ${SRV.tmdb&&!SRV.owner?'':sec('בדיקות ועדכונים',histBox(m))}
     </div>`;
   $('#x').onclick=closeDet;
   if($('#trb'))$('#trb').onclick=()=>{st.autoTr=!st.autoTr;save();renderDet(m)};
