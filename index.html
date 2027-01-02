@@ -624,7 +624,7 @@ async function fromText(){
   if(!providers.movie.length&&!(await loadLists()))return;
   const t=' '+raw.replace(/[֑-ׇ]/g,'').replace(/[.,!?;:()\-–"]/g,' ').replace(/\s+/g,' ')+' ';
   const at=re=>{const m=re.exec(t);return m?{i:m.index,neg:NEG.test(t.slice(Math.max(0,m.index-16),m.index))}:null};
-  const said=[];
+  const said=[],was=JSON.stringify(st);
   // type
   let type=st.type;const ser=at(/סדר(ה|ות)|עונות|בינג|מיני ?סדר/),mov=at(/סרט/);
   if(ser&&(!mov||ser.i<mov.i))type='tv';else if(mov)type='movie';
@@ -662,20 +662,24 @@ async function fromText(){
   if(at(/פופולרי|מפורסם|כולם מדברים|להיט|טרנד/)){st.sort='popularity';said.push('הכי פופולריים')}
   const topics=TOPICS.filter(([re])=>at(re));
   for(const[,en,he]of topics){const id=await kwId(en);if(id){st.kw.push({id,he});said.push('נושא: '+he)}}
+  /* no describing word at all: it's a name (or part of one). The filters stay as they were */
+  const name=raw.replace(/(^|\s)ה?(סרטים|סרט|סדרות|סדרה|סדרת)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  if(said.length<2&&name){Object.assign(st,JSON.parse(was));byName(name);return}
   save();renderFilters();renderType();renderProv();renderGenres();renderKw();
   const box=$('#aiSum');box.hidden=false;
-  box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('')+(said.length<2?'<span class="note">לא זיהיתי הרבה - נסי מילים כמו מצחיק, רומנטי, קצר, קוריאני.</span>':'');
-  if(!said.length){box.hidden=true;$('#q').value=raw;search(false);return} // nothing to understand: it's a name
+  box.innerHTML='<b>הבנתי:</b> '+said.map(x=>`<span class="t">${esc(x)}</span>`).join('');
   $('#q').value='';search(false);
 }
 /* one search box: "דומה ל..." → similar titles; a known title name → name search; otherwise a description */
 const normT=t=>String(t||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[^a-z0-9א-ת]+/g,' ').trim();
+function byName(name){$('#aiSum').hidden=true;$('#q').value=name;search(false)}
 function searchGo(){
   const raw=$('#ai').value.trim();if(!raw)return;document.activeElement?.blur?.();
   const sim=/^\s*(דומה ל|דומים ל|כמו |בסגנון |משהו כמו |בדומה ל)\s*(.+)$/.exec(raw);
   if(sim){$('#sim').value=sim[2].replace(/^["'״]|["'״]$/g,'').trim();similarTo();return}
-  const n=normT(raw);
-  if(n&&n.split(' ').length<=6&&CAT?.items?.some(x=>normT(x.t)===n||normT(x.o)===n)){$('#q').value=raw;search(false);return}
+  /* a full title, or the first 2+ words of one ("מלחמת הכוכבים"), is a name even if it contains a genre word */
+  const n=normT(raw),nw=n.split(' ').length;
+  if(n&&CAT?.items?.some(x=>[x.t,x.o].some(t=>{const a=normT(t);return a===n||(nw>1&&!/^(סרט|סדר)/.test(n)&&a.startsWith(n+' '))}))){byName(raw);return}
   fromText();
 }
 $('#aiGo').onclick=searchGo;
@@ -712,15 +716,34 @@ const hasInfo=k=>{const x=CATMAP.get(k);return !!(x&&(x.w||x.r))||(AI_FILTER&&!!
 const kwOf=x=>x&&x.w?x.w.map(i=>CAT.kw[i]).filter(Boolean):null;
 function attachKw(m){const x=CATMAP.get(m.key);if(x&&x.w)m.kw=kwOf(x)}
 const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05C7'"״׳`’:.,!?\-–]/g,'').replace(/\s+/g,' ').trim();
+/* does a title match the typed name? whole words from any word on, the last one may be partial: "ted la" → Ted Lasso, not "Created Land".
+   3 = the exact name, 2 = starts with it, 1 = contains it */
+function nameHit(q,...titles){
+  const n=normT(q),c=n.replace(/ /g,'');let best=0;if(!c)return 0;
+  for(const t of titles){const a=normT(t);if(!a)continue;const ac=a.replace(/ /g,'');
+    best=Math.max(best,ac===c?3:ac.startsWith(c)||a.startsWith('ה'+n)?2:(' '+a).includes(' '+n)||(n.length>2&&(' '+a).includes(' ה'+n))?1:0)}
+  return best;
+}
+/* name search: matching titles of the catalog + TMDB's search (it also knows other names of a title, like "Squid Game") */
+async function nameResults(q){
+  let rows=[];try{const d=await T('/search/multi',{query:q,language:'he-IL',page:1,include_adult:'false'});rows=(d.results||[]).filter(r=>(r.media_type==='movie'||r.media_type==='tv')&&!r.adult)}catch(e){}
+  const hit=r=>nameHit(q,r.title||r.name,r.original_title||r.original_name),key=r=>r.media_type+':'+r.id;
+  const alt=new Set(rows.filter(r=>CATMAP.has(key(r))).map(key));
+  const all=(CAT?.items||[]).filter(x=>alt.has(x.k)||nameHit(q,x.t,x.o)),ok=new Set(CAT?localCandidates(q,alt).map(x=>x.k):[]);
+  let other=rows.filter(r=>!CATMAP.has(key(r))&&hit(r));
+  if(!all.length&&!other.length)other=rows; // a typo or another spelling: TMDB's best guesses
+  const L=[...all.filter(x=>ok.has(x.k)).map(x=>[(nameHit(q,x.t,x.o)||2)*1e7+x.n,fromCat(x)]),...other.map(r=>[(hit(r)||1)*1e7+(r.vote_count||0),makeItem(r,r.media_type)])];
+  return{total:all.length+other.length,items:[...new Set(L.sort((a,b)=>b[0]-a[0]).map(x=>x[1]))]};
+}
 function useLocal(q){return !!CAT&&!st.rent&&!st.kw.length&&!st.prov.some(x=>typeof x==='string')}
-function localCandidates(q){
+function localCandidates(q,alt){
   cachedDD=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dd2:')){const v=LS.get(k,null);if(v&&!v.none&&!v.err)cachedDD.add(k.slice(4))}}}catch(e){}
   const now=new Date().getFullYear(),qn=q?norm(q):'';
   const intlSel=st.prov.filter(x=>typeof x==='number');
   const inc=qn?[]:st.genres,exBase=qn?[]:[...st.noGenres,...(st.anim==='no'?[16]:[])];
   const arr=CAT.items.filter(x=>{
     const type=x.k.startsWith('tv:')?'tv':'movie',tv=type==='tv';
-    if(qn){if(!(norm(x.t).includes(qn)||norm(x.o||'').includes(qn)))return false}else if(type!==st.type)return false;
+    if(qn){if(!alt?.has(x.k)&&!nameHit(q,x.t,x.o))return false}else if(type!==st.type)return false;
     const ex=st.noKids&&!qn?[...exBase,...KIDS[type]]:exBase;
     const ilE=ILDB?.items?.[x.k]?.[1]||'';
     if(st.onlyIL&&!x.s.length&&!ilE&&x.ci!=='il'&&!x.cu)return false;
@@ -749,7 +772,7 @@ function localCandidates(q){
     if(hideUOn()&&!known)return false;
     return true;
   });
-  if(qn){const rel=x=>{const a=norm(x.t),b=norm(x.o||'');return (a===qn||b===qn?3:a.startsWith(qn)||b.startsWith(qn)?2:1)*1e6+Math.min(x.n,999999)};return arr.map(x=>[rel(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1])}
+  if(qn)return arr;
   const sc={must:x=>mustScore({vote_average:x.v,vote_count:x.n},x.k.startsWith('tv:')?'tv':'movie'),popularity:x=>x.pop,rating:x=>x.n>=50?x.v:x.v-5,new:x=>x.y*1e4+Math.min(x.pop,9999)}[st.sort];
   return arr.map(x=>[sc(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 }
@@ -759,7 +782,7 @@ const fromCat=x=>{const[type,id]=x.k.split(':');const m=makeItem({id:+id,title:x
 function discoverParams(pg){
   const tv=st.type==='tv',dk=tv?'first_air_date':'primary_release_date',p={language:'he-IL',include_adult:'false',page:pg};
   const intlSel=st.prov.filter(x=>typeof x==='number');
-  if(st.onlyIL&&!st.prov.some(x=>typeof x==='string')){p.watch_region='IL';p.with_watch_providers=(intlSel.length?intlSel:providers[st.type].map(x=>x.provider_id)).join('|');
+  if(intlSel.length&&!st.prov.some(x=>typeof x==='string')){p.watch_region='IL';p.with_watch_providers=(intlSel.length?intlSel:providers[st.type].map(x=>x.provider_id)).join('|');
     p.with_watch_monetization_types=st.rent?'flatrate|free|ads|rent|buy':'flatrate|free|ads'}
   const inc=[...st.genres],ex=[...st.noGenres];
   if(st.anim==='no')ex.push(16);if(st.noKids)ex.push(...KIDS[st.type]);
@@ -784,7 +807,7 @@ function makeItem(r,type){
   store.set(key,m);if(CATMAP.size)attachKw(m);return m;
 }
 /* Results are checked first (details, content warnings, dub, Israeli services) and only then shown */
-let buffer=[],visCount=0,checked=0,lastTotal=0,localMode=false;
+let nameTotal=0,buffer=[],visCount=0,checked=0,lastTotal=0,localMode=false;
 function readyFor(m){
   if(!m.det)return false;if(m.det!==true)return true;
   if(keys.ddd&&!dddDown&&(st.avoid.length||st.avoidT.length)&&(!m.ddd||m.ddd.loading))return false;
@@ -842,8 +865,7 @@ function restoreResults(){
 function revealCards(){setTimeout(saveResults,50);busy2=false;peek=false;$('#peek').hidden=true;for(const el of document.querySelectorAll('#list .tk.stage'))el.classList.remove('stage');$('#prog').hidden=true;counts()}
 async function fetchMore(my,q){
   let data,rows;page++;
-  if(q){data=await T('/search/multi',{query:q,language:'he-IL',page,include_adult:'false'});rows=(data.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>[r,r.media_type])}
-  else{
+  {
     data=await T('/discover/'+st.type,discoverParams(page));rows=(data.results||[]).map(r=>[r,st.type]);
     if(st.sort==='must'){
       const extra=[];for(let i=1;i<5&&page+i<=Math.min(data.total_pages||1,500);i++)extra.push(T('/discover/'+st.type,discoverParams(page+i)));
@@ -852,7 +874,7 @@ async function fetchMore(my,q){
   }
   if(my!==runId)return;
   totalPages=Math.min(data.total_pages||1,500);lastTotal=data.total_results||0;
-  if(st.sort==='must'||q)rows.sort((a,b)=>mustScore(b[0],b[1])-mustScore(a[0],a[1]));
+  if(st.sort==='must')rows.sort((a,b)=>mustScore(b[0],b[1])-mustScore(a[0],a[1]));
   for(const[r,type]of rows){if(r.adult)continue;const m=makeItem(r,type);if(!list.includes(m)&&!buffer.includes(m))buffer.push(m)}
 }
 async function search(more){
@@ -861,10 +883,11 @@ async function search(more){
   if(!providers.movie.length&&!(await loadLists()))return;
   const q=$('#q').value.trim();
   if(!more&&!CAT&&CATP){setStatus('טוענת את המאגר…');try{await CATP}catch(e){}}
-  if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';localMode=useLocal(q);if(localMode){localArr=localCandidates(q);localIdx=0;if(q&&!localArr.length)localMode=false}$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
+  if(!more){runId++;page=0;totalPages=1;list=[];buffer=[];visCount=0;checked=0;mode='search';nameTotal=0;localMode=!q&&useLocal(q);if(localMode){localArr=localCandidates(q);localIdx=0}$('#list').innerHTML='';$('#list').classList.remove('all');$('#hidLine').hidden=true;$('#status').scrollIntoView({behavior:'smooth'})}
   const my=runId,target=visCount+(q?50:localMode?30:15);
   $('#more').hidden=true;setStatus('מחפשת…');
   try{
+    if(q&&!more){const R=await nameResults(q);if(my!==runId)return;nameTotal=R.total;buffer=R.items;totalPages=0;if(!buffer.length)page=1}
     while(visCount<target){
       if(!buffer.length){
         if(localMode){if(localIdx>=localArr.length)break;for(const x of localArr.slice(localIdx,localIdx+40)){const m=fromCat(x);if(!list.includes(m))buffer.push(m)}localIdx+=40;continue}
@@ -877,8 +900,9 @@ async function search(more){
   if(my!==runId)return;
   revealCards();
   const moreLeft=buffer.length>0||(localMode?localIdx<localArr.length:page<totalPages);
-  if(!visCount){$('#list').insertAdjacentHTML('afterbegin','<p class="empty">לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.</p>')}
-  setStatus(localMode?`${q?'תוצאות עבור "'+q+'": ':''}נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד - "עוד תוצאות" למטה':''));
+  if(!visCount){$('#list').insertAdjacentHTML('afterbegin',`<p class="empty">${q&&!nameTotal?'לא מצאתי כותר בשם הזה. אפשר לנסות באנגלית או רק חלק מהשם.':'לא נמצא שום כותר שמתאים לכל הסינונים. אפשר לרכך את הסינון.'}</p>`)}
+  if(q){const h=nameTotal-visCount-buffer.length;setStatus(`${visCount+buffer.length===1?'תוצאה אחת':visCount+buffer.length+' תוצאות'} לשם "${q}"`+(h>0?` · עוד ${h} הוסתרו בגלל הסינון שלך`:''));$('#more').hidden=!moreLeft;return}
+  setStatus(localMode?`נמצאו ${localArr.length.toLocaleString('he-IL')} כותרים שמתאימים לכל הסינונים${st.dubOnly?' (הדיבוב נבדק תוך כדי גלילה)':''}`:`נמצאו ${visCount} כותרים שמתאימים לכל הסינונים`+(moreLeft?' · יש עוד - "עוד תוצאות" למטה':''));
   $('#more').hidden=!moreLeft;
 }
 const cid=m=>'c_'+m.type+'_'+m.id;
@@ -1283,8 +1307,8 @@ function filteredOut(m){
   if(st.wtrend&&!WTREND?.items?.[m.key])return true;
   if(tooOld(m))return true;
   {const cx=CATMAP.get(m.key);if(st.cine==='il'&&cx?.ci!=='il')return true;if(st.cine==='w'&&!cx?.ci)return true;if(st.onlyIL&&(cx?.ci==='il'||cx?.cu))return false}
-  if(m.det===true&&st.onlyIL){
-    const w=subs(m.watch),ids=[...w.sub,...(st.rent?[...w.rent,...w.buy]:[])].map(p=>p.provider_id);
+  if(m.det===true&&st.prov.length&&!localMode){
+    const w=subs(m.watch),ids=[...w.sub,...w.rent,...w.buy].map(p=>p.provider_id);
     const intlSel=st.prov.filter(x=>typeof x==='number'),ilNames=IL_SVC.filter(x=>st.prov.includes(x.id)).map(x=>x.name);
     const any=!st.prov.length;
     const okIntl=ids.length&&(any||ids.some(i=>intlSel.includes(i)));
@@ -1296,8 +1320,9 @@ function filteredOut(m){
     if(st.binge==='mini'&&!(d.type==='Miniseries'||(ended&&n===1)))return true;}
   if(mode==='search'&&!$('#q').value.trim()&&!localMode)return false;
   if(mode==='hot'&&m.type!==st.type)return true;
-  const g=m.g||[];
-  if(m.g){
+  const g=m.g||[],byNm=mode==='search'&&!!$('#q').value.trim();
+  if(byNm){if(m.g&&st.anim==='only'&&!g.includes(16))return true}
+  else if(m.g){
     if(st.genres.length&&!st.genres.some(x=>g.includes(x)))return true;
     if(st.noGenres.some(x=>g.includes(x)))return true;
     if(st.anim==='only'&&!g.includes(16))return true;if(st.anim==='no'&&g.includes(16))return true;
